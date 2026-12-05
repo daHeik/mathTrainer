@@ -129,6 +129,18 @@ nonnegative integer choices with a nearby distractor. Show rule and post-answer
 steps; honor choice/input/adaptive, standard retries, rewards, repeat/abort,
 normalization and backup. Independent of normal mixed-round number filters.
 
+`brackets` and `bracketSet` are class-5 modes with `k:understandBasic`,
+`k:understandNested`, `k:placeBasic` and `k:placeNested` records in
+`profile.bracketSkills`; both use history operation `brackets`. Their exercises
+use only multiplication, addition and subtraction with nonnegative integer
+results <= 100. Keep nested parentheses in both understanding and placement
+tasks. `bracketSet` stays locked until both understanding records reach
+`MAX_BOX - 1`, then `profile.bracketSetUnlocked` remains true permanently.
+Build the placement form from tap targets and evaluate with the small
+recursive-descent parser; never use `eval`. Unbalanced expressions are
+correctable without a scored attempt; valid wrong results use normal retries.
+Include all four records in defaults, migration/backup and reward totals.
+
 Ordinary remainder division is mode `remainder`, keys such as `rd:3x7`,
 with independent `fact.remainder` learning records and
 history operation `remainderDivide`. Use configured/active fact families;
@@ -290,7 +302,7 @@ only enough to keep the focused modal input visible. Unlike the source, keep
 pinch zoom enabled per this project's accessibility convention.
 Run `node tests/offline.test.js` for the cached asset graph and open
 `tests/layout-preview.html` for narrow portrait/landscape visual checks.
-Home learning modes run advanced/new to basic: precedence, semi, written,
+Home learning modes run advanced/new to basic: precedence, brackets, semi, written,
 riddles, remainder, hundreds, terms, table; mixed 1x1 follows below on mobile
 and in the right column on desktop. Preserve DOM/keyboard order, not CSS order.
 The offline suite also guards essential shell, responsive, learning-form and

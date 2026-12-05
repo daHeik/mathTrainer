@@ -3,9 +3,9 @@
 | Projektinformationen | Stand |
 | --- | --- |
 | Projektablage | `/Users/heik/Dev/repos/mathServer` |
-| Version | Basis `f2478b1` mit Kugel-Merge und Blockhafen, PWA-Cache `1x1-trainer-v75`, keine separate semantische App-Version |
-| Letzte Quellcodeänderung | 2026-11-24 |
-| Letzte Projekt-/README-Änderung | 2026-11-24 |
+| Version | Basis `a590f93` (2026-11-24), lokale Änderungen an Lernmodi und Dokumentation, PWA-Cache `1x1-trainer-v76`; keine separate semantische App-Version |
+| Letzte Quellcodeänderung | 2026-12-05 |
+| Letzte Projekt-/README-Änderung | 2026-12-05 |
 | HTML-Anleitung | [mathTrainer-Dokumentation.html](../manuals/mathTrainer-Dokumentation.html) |
 
 ## TL;DR – so funktioniert mathTrainer
@@ -139,9 +139,9 @@ Der Elternbereich öffnet direkt den Reiter **Lernen**. Jedes Profil hat seinen 
 
 | Vorschlag | Freigegebene Themen |
 | --- | --- |
-| Klasse 4 | Alle Themen außer halbschriftlicher Division mit selbst eingetragenen Anteilen und mit Rest; römischer Zahlenbereich 1–1000 |
-| Klasse 5 | Punkt vor Strich, schriftliche Division, halbschriftliche Division mit selbst eingetragenen Anteilen/mit Rest, Division mit Rest, römische Zahlen; römischer Zahlenbereich 100–3999 |
-| Alle Themen | Alle 17 Themen; römischer Zahlenbereich 1–3999 |
+| Klasse 4 | Alle Themen außer Klammern verstehen/setzen und halbschriftlicher Division mit selbst eingetragenen Anteilen und mit Rest; römischer Zahlenbereich 1–1000 |
+| Klasse 5 | Punkt vor Strich, Klammern verstehen/setzen, schriftliche Division, halbschriftliche Division mit selbst eingetragenen Anteilen/mit Rest, Division mit Rest, römische Zahlen; römischer Zahlenbereich 100–3999 |
+| Alle Themen | Alle verfügbaren Themen; römischer Zahlenbereich 1–3999 |
 
 Diese Vorschläge sind **keine vollständigen Klassenlehrpläne**. Sie wählen aus den vorhandenen Aufgabenfamilien aus. Insbesondere bleiben schriftliche und halbschriftliche Divisionsaufgaben dreistellig; Bruchrechnung, Dezimalzahlen und weitere Klasse-5-Themen werden dadurch nicht ergänzt. Die Vorschläge ändern außer Themen und römischem Zahlenbereich keine bisherigen Detaileinstellungen. Passe die Auswahl an den tatsächlichen Unterricht an.
 
@@ -288,6 +288,7 @@ Neue-Aufgaben-Limit gilt pro Runde. `newFactsPerDay` bleibt nur als Kompatibilit
 | Rechenbegriffe | `t:`, `profile.termSkills` | Textantworten verwenden Auswahl |
 | Zahlenrätsel | `r:`, `profile.riddleSkills` | Eigene Generatoren und Historie |
 | Punkt vor Strich | `p:type`, `profile.precedenceSkills` | Elf aktive Muster, alte 14 Speicherkeys bleiben erhalten |
+| Klammern verstehen/setzen | `k:understand*`, `k:place*`, `profile.bracketSkills` | Zwei Lernstufen, einfache und verschachtelte Muster; Setzmodus wird nach sicherem Verständnis dauerhaft freigeschaltet |
 | Division mit Rest | `rd:3x7`, `fact.remainder` | Rest explizit eingeben, auch wenn er null ist |
 | Schriftliche Division | `w:divisor:digits`, `profile.writtenSkills` | 16 Stände für Divisoren 2–9 und zwei-/dreistellige Ergebnisse |
 | Halbschriftliche Division | `sd:mode:divisor`, `profile.semiSkills` | Drei Stufen × acht Divisoren, insgesamt 24 Stände |
@@ -295,6 +296,14 @@ Neue-Aufgaben-Limit gilt pro Runde. `newFactsPerDay` bleibt nur als Kompatibilit
 `today.mode` erhält den Modus beim Wiederholen; der normale Startknopf beginnt eine neue gemischte Runde. Zusätzliche Lernstände müssen in Normalisierung, Belohnungssumme, Statistik und Backup enthalten bleiben. Historische Schlüssel dürfen nicht bloß wegen geänderter Generatoren gelöscht werden.
 
 Punkt-vor-Strich-Aufgaben bestehen aus genau zwei Operationen, auch in Klammern, mit nichtnegativen ganzzahligen Ergebnissen bis 100. Die Auswertung verwendet kein `eval`. Vier eindeutige Auswahlantworten enthalten typische Fehlvorstellungen; ab zwei Fragen werden Klammer- und Nichtklammermuster gemischt. Alte Warteschlangenschlüssel erzeugen kompatible einfachere Aufgaben.
+
+### Klammern verstehen und setzen
+
+Der Klasse-5-Vorschlag enthält zwei aufeinander aufbauende Modi. **Klammern verstehen** übt gemischte Aufgaben mit Mal, Plus und Minus. Es gibt einfache Klammern wie `4 · (3 + 2) − 5` sowie verschachtelte Formen wie `2 · (3 · (4 + 1) − 2)`. Im ersten Modus wird das Ergebnis berechnet; die Erklärung führt von der innersten Klammer nach außen. Zahlen bleiben klein und Ergebnisse nichtnegative ganze Zahlen bis 100.
+
+**Klammern setzen** startet zunächst gesperrt. Es wird dauerhaft freigeschaltet, sobald sowohl das einfache als auch das verschachtelte Verständnis-Muster die bestehende Lernstufe „sitzt“ erreichen. Danach steht auf der Startseite ein Aufgabenmodus bereit, in dem das Ergebnis vorgegeben ist. Antippbare `(`- und `)`-Marken setzen oder entfernen Klammern an den Stellen zwischen Zahlen und Rechenzeichen. Die Aufgabe lässt sich vor dem Prüfen zurücksetzen. Klammern dürfen ineinanderliegen.
+
+Die Eingabe wird mit einem kleinen rekursiven Auswerter für Plus, Minus, Mal und runde Klammern geprüft; es kommt kein `eval` zum Einsatz. Nicht zusammenpassende Klammern werden erklärt und nicht als falsche Antwort gezählt. Eine gültige Klammerung mit falschem Ergebnis zählt als Fehlversuch und wird wie andere Lernaufgaben später erneut gestellt. Beide Modi teilen `profile.bracketSkills`, die Historienoperation `brackets` und die vorhandene lokale Sicherung/Belohnungslogik; alte Profile erhalten sichere neue Standardwerte.
 
 ## Technischer Deep-Dive – schriftliche und halbschriftliche Division
 
@@ -426,7 +435,7 @@ Beim Wechsel ins Blattarchiv gibt der Editor die Strichliste, den Wiederholen-St
 
 ## Technischer Deep-Dive – Offline, Aktualisierung und Hosting
 
-`sw.js` installiert eine feste App-Dateiliste unter `1x1-trainer-v75`, entfernt alte Cacheversionen dieses Projekts und verwendet anschließend Netzwerk zuerst mit Cache-Fallback für die aufgelisteten App-Dateien. Bei Netzfehlern und HTTP-5xx liefert er die vorhandene Kopie aus dem aktuellen Projektcache. Offline-Demoaufrufe mit Query-Parametern nutzen die gecachte Startseite. Erfolgreiche direkte Abrufe aktualisieren den Cache, fehlende Skripte behalten ihren Fehlerstatus. Das Manifest und die Icons erlauben eine Home-Bildschirm-Installation. Zuverlässiger Service-Worker-Betrieb benötigt localhost oder HTTPS; HTTP auf einer Pi-LAN-IP allein garantiert keine Offline-PWA auf iOS.
+`sw.js` installiert eine feste App-Dateiliste unter `1x1-trainer-v76`, entfernt alte Cacheversionen dieses Projekts und verwendet anschließend Netzwerk zuerst mit Cache-Fallback für die aufgelisteten App-Dateien. Bei Netzfehlern und HTTP-5xx liefert er die vorhandene Kopie aus dem aktuellen Projektcache. Offline-Demoaufrufe mit Query-Parametern nutzen die gecachte Startseite. Erfolgreiche direkte Abrufe aktualisieren den Cache, fehlende Skripte behalten ihren Fehlerstatus. Das Manifest und die Icons erlauben eine Home-Bildschirm-Installation. Zuverlässiger Service-Worker-Betrieb benötigt localhost oder HTTPS; HTTP auf einer Pi-LAN-IP allein garantiert keine Offline-PWA auf iOS.
 
 Statische Bereitstellung benötigt keinen Appprozess. Für einen dauerhaft laufenden Pi sind nginx/Apache oder ein ausdrücklich eingerichteter systemd-Testserver möglich. Der vorhandene Pages-Workflow veröffentlicht bei Push auf `main` das Repository als statische Seite. Vor Veröffentlichung daher den ausgelieferten Dateiumfang prüfen; technische Dokumentation mit privaten Projektpfaden ist nicht automatisch für die Öffentlichkeit bestimmt. Diese Dokumentationsarbeit löst keinen Push oder Deployment aus.
 

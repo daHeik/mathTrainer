@@ -77,7 +77,10 @@
             <button class="secondary-btn" id="semiBtn">Halbschriftlich dividieren</button>
             <button class="secondary-btn" id="writtenBtn">Schriftlich dividieren</button>
             <button class="secondary-btn" id="precedenceBtn">Punkt vor Strich</button>
+            <button class="secondary-btn" id="bracketsBtn">Klammern verstehen</button>
+            <button class="secondary-btn" id="bracketSetBtn" aria-describedby="bracketSetStatus">Klammern setzen</button>
           </div>
+          <p class="topic-hint" id="bracketSetStatus">Wird freigeschaltet, wenn beide Klammer-Muster sicher sitzen.</p>
         </section>
         <section class="home-topic-group" id="homeGroupApplication" aria-labelledby="homeTitleApplication">
           <h2 id="homeTitleApplication"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="icons.svg#chat"/></svg> Sachaufgaben & Rätsel</h2>
@@ -87,7 +90,7 @@
           </div>
         </section>
       </div>
-      <p class="app-version" id="appVersion">Version 75</p>
+      <p class="app-version" id="appVersion">Version 76</p>
     </div>
 
     <div class="screen" id="screen-paper">
@@ -172,6 +175,7 @@
 
       <div class="progress-dots" id="progressDots"></div>
       <p class="written-hint" id="precedenceHint" hidden>Klammer vor Punkt vor Strich. Bei gleichem Rang rechnest du von links nach rechts.</p>
+      <p class="written-hint" id="bracketHint" hidden>Rechne bei verschachtelten Klammern zuerst ganz innen. Danach arbeitest du dich nach außen vor.</p>
       <div class="question" id="questionText">7 · 8</div>
       <form id="curriculumForm" class="curriculum-form" hidden></form>
       <form id="remainderDivisionForm" class="remainder-division" autocomplete="off" hidden aria-label="Ergebnis und Rest eintragen" novalidate></form>
