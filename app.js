@@ -87,11 +87,12 @@
   var curriculum = window.TestCurriculum;
   var curriculumModes = {semiMultiply:'multiply',numbers10000:'numbers',wordProblems:'stories',numberTheory:'rest',exam1126:null};
   var questionHadHelp = false;
-  var SESSION_MODES = ['mixed', 'table', 'hundreds', 'terms', 'riddles', 'written', 'semi', 'semiFree', 'semiRest', 'remainder', 'precedence', 'roman', 'semiMultiply', 'numbers10000', 'wordProblems', 'numberTheory', 'exam1126', 'squares'];
+  var SESSION_MODES = ['mixed', 'table', 'hundreds', 'terms', 'riddles', 'written', 'semi', 'semiFree', 'semiRest', 'remainder', 'precedence', 'brackets', 'bracketSet', 'roman', 'semiMultiply', 'numbers10000', 'wordProblems', 'numberTheory', 'exam1126', 'squares'];
+  var LEGACY_FULL_MODES = ['mixed','table','hundreds','terms','riddles','written','semi','semiFree','semiRest','remainder','precedence','roman'];
   var MODE_LABELS = {mixed:'Gemischtes 1×1',table:'Einzelne Zahlenreihen',hundreds:'Rechnen mit 100ern',
     terms:'Rechenbegriffe',riddles:'Zahlenrätsel',written:'Schriftlich dividieren',semi:'Halbschriftlich · mit Hilfe',
     semiFree:'Halbschriftlich · selbst aufteilen',semiRest:'Halbschriftlich · mit Rest',remainder:'Division mit Rest',
-    semiMultiply:'Halbschriftlich multiplizieren',numbers10000:'Zahlen bis 10.000',wordProblems:'Sachaufgaben',numberTheory:'Teiler und Rest verstehen',exam1126:'Test 11/26',precedence:'Punkt vor Strich',roman:'Römische Zahlen',squares:'Quadrate & Wurzeln'};
+    semiMultiply:'Halbschriftlich multiplizieren',numbers10000:'Zahlen bis 10.000',wordProblems:'Sachaufgaben',numberTheory:'Teiler und Rest verstehen',exam1126:'Test 11/26',precedence:'Punkt vor Strich',brackets:'Klammern verstehen',bracketSet:'Klammern setzen',roman:'Römische Zahlen',squares:'Quadrate & Wurzeln'};
 
   function normalizedModes(value){
     if (!Array.isArray(value)) return SESSION_MODES.slice();
@@ -107,6 +108,17 @@
   var PRECEDENCE_PRACTICE_TYPES = PRECEDENCE_TYPES.filter(function(type){
     return ['bracketMixed','allMixed','bracketAll'].indexOf(type) === -1;
   });
+  var BRACKET_TYPES = ['understandBasic','understandNested','placeBasic','placeNested'];
+  var BRACKET_UNDERSTANDING_TYPES = ['understandBasic','understandNested'];
+  var BRACKET_SET_TYPES = ['placeBasic','placeNested'];
+  function bracketSkillKey(type){ return 'k:' + type; }
+  function bracketComprehensionMastered(profile){
+    var skills = profile && profile.bracketSkills || {};
+    return BRACKET_UNDERSTANDING_TYPES.every(function(type){
+      var record = skills[type];
+      return !!record && record.seen && record.box >= MAX_BOX - 1;
+    });
+  }
   var RIDDLE_TYPES = ['halfAdd', 'doubleAdd', 'halfSubtract', 'doubleSubtract',
     'sumDouble', 'differenceHalf', 'productAdd', 'quotientAdd'];
   var TERM_CONCEPTS = ['addition', 'subtraction', 'multiplication', 'division',
@@ -240,6 +252,8 @@
       squareSkills: {},
       romanSkills: {},
       precedenceSkills: {},
+      bracketSkills: {},
+      bracketSetUnlocked: false,
       writtenSkills: {},
       semiSkills: {},
       curriculum: { unlockedTables: [] },
@@ -307,6 +321,9 @@
     PRECEDENCE_TYPES.forEach(function(type){
       if (profile.precedenceSkills && profile.precedenceSkills[type]) total += Number(profile.precedenceSkills[type].correctCount) || 0;
     });
+    BRACKET_TYPES.forEach(function(type){
+      if (profile.bracketSkills && profile.bracketSkills[type]) total += Number(profile.bracketSkills[type].correctCount) || 0;
+    });
     RIDDLE_TYPES.forEach(function(type){
       if (riddleSkills[type]) total += Number(riddleSkills[type].correctCount) || 0;
     });
@@ -337,7 +354,7 @@
     if (!p.config) p.config = defaultProfile().config;
     p.config.childName=String(p.config.childName||'').slice(0,80);
     p.config.avatar=normalizeAvatar(p.config.avatar);
-    if (!p.config.curriculumVersion && Array.isArray(p.config.allowedModes) && SESSION_MODES.slice(0,12).every(function(mode){return p.config.allowedModes.indexOf(mode)!==-1;})) p.config.allowedModes=SESSION_MODES.slice();
+    if (!p.config.curriculumVersion && Array.isArray(p.config.allowedModes) && LEGACY_FULL_MODES.every(function(mode){return p.config.allowedModes.indexOf(mode)!==-1;})) p.config.allowedModes=SESSION_MODES.slice();
     p.config.curriculumVersion = 1;
     p.config.allowedModes = normalizedModes(p.config.allowedModes);
     p.config.romanMin = Math.max(1, Math.min(3999, parseInt(p.config.romanMin,10) || 1));
@@ -408,6 +425,12 @@
       if (!p.precedenceSkills[type]) p.precedenceSkills[type] = learningDefaults(normalizationDate);
       normalizeLearningRecord(p.precedenceSkills[type], normalizationDate);
     });
+    if (!p.bracketSkills || typeof p.bracketSkills !== 'object' || Array.isArray(p.bracketSkills)) p.bracketSkills = {};
+    BRACKET_TYPES.forEach(function(type){
+      if (!p.bracketSkills[type] || typeof p.bracketSkills[type] !== 'object' || Array.isArray(p.bracketSkills[type])) p.bracketSkills[type] = learningDefaults(normalizationDate);
+      normalizeLearningRecord(p.bracketSkills[type], normalizationDate);
+    });
+    p.bracketSetUnlocked = p.bracketSetUnlocked === true || bracketComprehensionMastered(p);
     RIDDLE_TYPES.forEach(function(type){
       if (!p.riddleSkills[type]) p.riddleSkills[type] = learningDefaults(normalizationDate);
       normalizeLearningRecord(p.riddleSkills[type], normalizationDate);
@@ -645,6 +668,10 @@
     PRECEDENCE_TYPES.forEach(function(type){
       if (!state.precedenceSkills[type]) state.precedenceSkills[type] = learningDefaults(today);
     });
+    if (!state.bracketSkills) state.bracketSkills = {};
+    BRACKET_TYPES.forEach(function(type){
+      if (!state.bracketSkills[type]) state.bracketSkills[type] = learningDefaults(today);
+    });
     RIDDLE_TYPES.forEach(function(type){
       if (!state.riddleSkills[type]) state.riddleSkills[type] = learningDefaults(today);
     });
@@ -784,6 +811,12 @@
       return {key:key,kind:'precedence',operation:'precedence',precedenceType:precedenceType,
         fact:null,record:state.precedenceSkills[precedenceType]};
     }
+    if (key.indexOf('k:') === 0){
+      var bracketType = key.slice(2);
+      if (BRACKET_TYPES.indexOf(bracketType) === -1 || !state.bracketSkills[bracketType]) return null;
+      return {key:key,kind:'bracket',operation:'brackets',bracketType:bracketType,
+        fact:null,record:state.bracketSkills[bracketType]};
+    }
     if (key.indexOf('rd:') === 0){
       var remainderFact = state.facts[key.slice(3)];
       if (!remainderFact || remainderFact.b <= 1 || !remainderFact.remainder) return null;
@@ -877,6 +910,8 @@
     }
     if (mode === 'roman') return ['roman:toRoman','roman:toArabic'].map(practiceSkill);
     if (mode === 'precedence') return PRECEDENCE_PRACTICE_TYPES.map(function(type){return practiceSkill('p:' + type);});
+    if (mode === 'brackets') return BRACKET_UNDERSTANDING_TYPES.map(function(type){return practiceSkill(bracketSkillKey(type));});
+    if (mode === 'bracketSet') return BRACKET_SET_TYPES.map(function(type){return practiceSkill(bracketSkillKey(type));});
     if (mode === 'remainder') return factsInRange().filter(function(fact){ return fact.b > 1; })
       .map(function(fact){ return practiceSkill('rd:' + factKey(fact.a, fact.b)); });
     if (isSemiMode(mode)) return semiSkillKeys(mode).map(practiceSkill);
@@ -931,7 +966,7 @@
     // A focused table round should cover as many different members of the
     // selected row as its configured size permits. Mixed rounds keep the
     // normal limit for newly introduced facts.
-    var broadMode = Object.prototype.hasOwnProperty.call(curriculumModes,mode) || !!focusTable || mode === 'hundreds' || mode === 'terms' || mode === 'riddles' || mode === 'written' || mode === 'remainder' || mode === 'precedence' || mode === 'roman' || mode === 'squares' || isSemiMode(mode);
+    var broadMode = Object.prototype.hasOwnProperty.call(curriculumModes,mode) || !!focusTable || mode === 'hundreds' || mode === 'terms' || mode === 'riddles' || mode === 'written' || mode === 'remainder' || mode === 'precedence' || mode === 'brackets' || mode === 'bracketSet' || mode === 'roman' || mode === 'squares' || isSemiMode(mode);
     var newLimit = Math.min(size, broadMode ? size : state.config.newFactsPerRound);
     var dueReviews = pool.filter(function(skill){ return skill.record.seen && skill.record.dueDate <= today; });
     var newCandidates = pool.filter(function(skill){ return !skill.record.seen; });
@@ -1037,6 +1072,10 @@
           queueKeys[bracket ? 0 : 1] = candidates[0].key;
         }
       });
+    }
+    if ((mode === 'brackets' || mode === 'bracketSet') && size >= 2 && pool.length){
+      var bracketTypes = mode === 'brackets' ? BRACKET_UNDERSTANDING_TYPES : BRACKET_SET_TYPES;
+      bracketTypes.forEach(function(type,index){queueKeys[index] = bracketSkillKey(type);});
     }
     return spreadQueueKeys(queueKeys);
   }
@@ -1164,6 +1203,7 @@
     var skill = practiceSkill(key);
     if (!skill) return { mastered:false, divisionUnlocked:false };
     var f = skill.record;
+    var bracketWasUnlocked = !!state.bracketSetUnlocked;
     if (learningElapsedMs === undefined) learningElapsedMs = elapsedMs;
     f.seen = true;
     var today = todayStr();
@@ -1212,9 +1252,11 @@
       skill.fact.division.unlocked = true;
       divisionUnlocked = true;
     }
+    if (!state.bracketSetUnlocked && bracketComprehensionMastered(state)) state.bracketSetUnlocked = true;
     return {
       mastered:isCorrect && !wasMastered && f.box >= MAX_BOX - 1,
-      divisionUnlocked:divisionUnlocked
+      divisionUnlocked:divisionUnlocked,
+      bracketSetJustUnlocked:!bracketWasUnlocked && state.bracketSetUnlocked
     };
   }
 
@@ -1449,6 +1491,77 @@
     choicesWrap.appendChild(form);
   }
 
+  function renderBracketSetQuestion(key, exercise){
+    var revision = sessionRevision, opens = [], closes = [], toggles = [];
+    questionText.classList.add('word-question');
+    choicesWrap.classList.remove('word-choices','keypad');
+    choicesWrap.innerHTML = '';
+    feedbackText.textContent = '';feedbackText.className = 'feedback';awaitTap = false;
+    questionExplanation = exercise.explanation;questionStartTime = Date.now();
+    setQuestionText('Tippe die Klammern an die passenden Stellen.');
+    var form = document.createElement('form');form.className = 'bracket-set-form';form.noValidate = true;
+    var target = document.createElement('p');target.className = 'bracket-target';
+    target.textContent = 'Das Ergebnis soll ' + exercise.correct + ' sein.';
+    var instruction = document.createElement('p');instruction.className = 'bracket-instruction';
+    instruction.textContent = 'Tippe auf ( oder ) zwischen den Zahlen und Rechenzeichen. Verschachtelte Klammern sind möglich.';
+    var line = document.createElement('div');line.className = 'bracket-expression';line.setAttribute('role','group');line.setAttribute('aria-label','Rechnung mit antippbaren Klammerstellen');
+    var preview = document.createElement('p');preview.className = 'bracket-preview';preview.setAttribute('aria-live','polite');
+    function live(){return answering && revision === sessionRevision;}
+    function renderPreview(){
+      var value = '';
+      for (var i = 0; i <= exercise.tokens.length; i++){
+        if (closes[i]) value += ')';
+        if (opens[i]) value += '(';
+        if (i < exercise.tokens.length) value += exercise.tokens[i];
+      }
+      preview.textContent = value ? 'Deine Rechnung: ' + value : 'Deine Rechnung: ' + exercise.prompt;
+      toggles.forEach(function(button){
+        var active = button.dataset.kind === 'open' ? !!opens[Number(button.dataset.gap)] : !!closes[Number(button.dataset.gap)];
+        button.classList.toggle('selected',active);button.setAttribute('aria-pressed',active ? 'true' : 'false');
+      });
+    }
+    function addToggle(gap,kind){
+      var button = document.createElement('button');button.type = 'button';button.className = 'bracket-toggle';
+      button.textContent = kind === 'open' ? '(' : ')';button.dataset.gap = String(gap);button.dataset.kind = kind;
+      button.setAttribute('aria-pressed','false');
+      button.setAttribute('aria-label',(kind === 'open' ? 'Öffnende' : 'Schließende')+' Klammer an Stelle '+(gap+1)+' setzen');
+      button.addEventListener('click',function(){
+        if (!live()) return;
+        if (kind === 'open') opens[gap] = !opens[gap]; else closes[gap] = !closes[gap];
+        renderPreview();
+      });
+      toggles.push(button);return button;
+    }
+    for (var gap = 0; gap <= exercise.tokens.length; gap++){
+      var marker = document.createElement('span');marker.className = 'bracket-gap';
+      marker.appendChild(addToggle(gap,'close'));marker.appendChild(addToggle(gap,'open'));line.appendChild(marker);
+      if (gap < exercise.tokens.length){
+        var token = document.createElement('span');token.className = 'bracket-token';token.textContent = exercise.tokens[gap];line.appendChild(token);
+      }
+    }
+    var actions = document.createElement('div');actions.className = 'bracket-actions';
+    var reset = document.createElement('button');reset.type = 'button';reset.className = 'secondary-btn';reset.textContent = 'Zurücksetzen';
+    reset.addEventListener('click',function(){if(!live())return;opens=[];closes=[];renderPreview();feedbackText.textContent='';feedbackText.className='feedback';});
+    var check = document.createElement('button');check.type = 'submit';check.className = 'primary-btn';check.textContent = 'Klammern prüfen';
+    form.appendChild(target);form.appendChild(instruction);form.appendChild(line);form.appendChild(preview);actions.appendChild(reset);actions.appendChild(check);form.appendChild(actions);
+    form.addEventListener('submit',function(event){
+      event.preventDefault();if(!live())return;
+      var expression='';
+      for(var i=0;i<=exercise.tokens.length;i++){
+        if(closes[i])expression+=')';
+        if(opens[i])expression+='(';
+        if(i<exercise.tokens.length)expression+=exercise.tokens[i];
+      }
+      var result=evaluateBracketExpression(expression);
+      if(result===null){
+        questionHadHelp=true;feedbackText.className='feedback bad';feedbackText.textContent='Prüfe, ob jede Klammer ein Gegenstück hat und alle Zahlen verbunden sind.';return;
+      }
+      toggles.forEach(function(button){button.disabled=true;});reset.disabled=true;check.disabled=true;
+      onAnswer(key,result,exercise.correct,null,true,'Klammern setzen');
+    });
+    choicesWrap.appendChild(form);renderPreview();
+  }
+
   function specialQuestion(skill){
     var a, b, correct, prompt, explanation;
     if (skill.kind === 'square'){
@@ -1460,6 +1573,7 @@
           'Eine Zahl mal sich selbst ergibt ihr Quadrat: ' + n + ' · ' + n + ' = ' + squared + '.'};
     }
     if (skill.kind === 'precedence') return precedenceQuestion(skill.precedenceType);
+    if (skill.kind === 'bracket') return bracketQuestion(skill.bracketType);
     if (skill.kind === 'riddle') return riddleQuestion(skill.riddleType);
     if (skill.kind === 'hundreds'){
       var swap = Math.random() < 0.5;
@@ -1585,6 +1699,95 @@
     return {prompt:prompt,gen:{correct:correct,options:shuffle(options)},
       explanation:'Klammern zuerst, dann Mal und Geteilt, danach Plus und Minus. '+steps.join('; ')+'.',
       products:products,divisions:divisions,mistakes:mistakes};
+  }
+
+  function evaluateBracketExpression(expression){
+    var compact = String(expression).replace(/\s+/g,'');
+    var tokens = compact.match(/\d+|[+−·()]/g) || [];
+    if (!tokens.length || tokens.join('') !== compact) return null;
+    var index = 0, invalid = false;
+    function factor(){
+      var token = tokens[index];
+      if (token === '('){
+        index++;
+        var value = sum();
+        if (tokens[index] !== ')'){invalid = true;return 0;}
+        index++;
+        return value;
+      }
+      if (!/^\d+$/.test(token || '')){invalid = true;return 0;}
+      index++;
+      return Number(token);
+    }
+    function product(){
+      var value = factor();
+      while (tokens[index] === '·'){
+        index++;
+        value *= factor();
+      }
+      return value;
+    }
+    function sum(){
+      var value = product();
+      while (tokens[index] === '+' || tokens[index] === '−'){
+        var operator = tokens[index++], right = product();
+        value = operator === '+' ? value + right : value - right;
+      }
+      return value;
+    }
+    var result = sum();
+    if (invalid || index !== tokens.length || !Number.isFinite(result) || result % 1 !== 0) return null;
+    return result;
+  }
+
+  function bracketChoices(correct, mistakes){
+    var options = [correct];
+    mistakes.forEach(function(value){
+      if (options.length < 4 && Number.isFinite(value) && value >= 0 && value % 1 === 0 && options.indexOf(value) === -1) options.push(value);
+    });
+    var anchor = options[options.length - 1];
+    for (var distance = 1; options.length < 4; distance++){
+      [anchor - distance,anchor + distance].forEach(function(value){
+        if (options.length < 4 && value >= 0 && options.indexOf(value) === -1) options.push(value);
+      });
+    }
+    return shuffle(options);
+  }
+
+  function bracketQuestion(type){
+    function number(min,max){ return min + Math.floor(Math.random() * (max - min + 1)); }
+    var a,b,c,d,e,correct,prompt,example,explanation,tokens;
+    if (type === 'understandBasic'){
+      a=number(2,6);b=number(1,5);c=number(1,5);correct=a*(b+c);
+      d=number(1,Math.min(8,correct-1));correct-=d;
+      prompt=a+' · ('+b+' + '+c+') − '+d;
+      explanation='Rechne zuerst in der Klammer: '+b+' + '+c+' = '+(b+c)+'. Dann '+a+' · '+(b+c)+' = '+(a*(b+c))+' und zuletzt − '+d+' = '+correct+'.';
+      return {prompt:prompt,gen:{correct:correct,options:bracketChoices(correct,[a+b*c-d,a*(b+c-d),a*b+c-d])},explanation:explanation};
+    }
+    if (type === 'understandNested'){
+      a=number(1,3);b=number(1,3);c=number(1,4);d=number(1,4);var inside=b*(c+d);
+      e=number(1,Math.min(8,inside-1));correct=a*(inside-e);
+      prompt=a+' · ('+b+' · ('+c+' + '+d+') − '+e+')';
+      explanation='Beginne ganz innen: '+c+' + '+d+' = '+(c+d)+'. Dann '+b+' · '+(c+d)+' = '+inside+', danach − '+e+' = '+(inside-e)+'. Zum Schluss '+a+' · '+(inside-e)+' = '+correct+'.';
+      return {prompt:prompt,gen:{correct:correct,options:bracketChoices(correct,[a*b*(c+d)-e,a*(b*c+d-e),a*b*c+d-e])},explanation:explanation};
+    }
+    if (type === 'placeBasic'){
+      a=number(2,6);b=number(1,6);c=number(2,5);d=number(1,Math.min(8,a+b*c-1));
+      correct=(a+b)*c-d;prompt=a+' + '+b+' · '+c+' − '+d;
+      example='('+a+' + '+b+') · '+c+' − '+d;
+      tokens=prompt.match(/\d+|[+−·]/g);
+      explanation='Zum Beispiel: '+example+' = '+correct+'. Rechne zuerst '+a+' + '+b+' in der Klammer.';
+      return {placement:true,prompt:prompt,tokens:tokens,correct:correct,example:example,explanation:explanation};
+    }
+    a=number(2,3);b=number(2,4);c=number(1,4);d=number(1,4);
+    e=number(1,Math.min(8,b*(c+d)-1,a*b*c+d-1));
+    correct=a*(b*(c+d)-e);prompt=a+' · '+b+' · '+c+' + '+d+' − '+e;
+    var unbracketed=a*b*c+d-e;
+    if (unbracketed === correct){e=1;correct=a*(b*(c+d)-e);prompt=a+' · '+b+' · '+c+' + '+d+' − '+e;}
+    example=a+' · ('+b+' · ('+c+' + '+d+') − '+e+')';
+    tokens=prompt.match(/\d+|[+−·]/g);
+    explanation='Setze zuerst die innere Klammer um '+c+' + '+d+' und danach die äußere Klammer um den Rest. Zum Beispiel: '+example+' = '+correct+'.';
+    return {placement:true,prompt:prompt,tokens:tokens,correct:correct,example:example,explanation:explanation};
   }
 
   function riddleChoices(correct, mistakes){
@@ -1977,6 +2180,8 @@
     if (state.today.mode === 'squares') return 'Noch einmal: Quadrate & Wurzeln 🔁';
     if (state.today.mode === 'roman') return 'Noch einmal: Römische Zahlen 🔁';
     if (state.today.mode === 'precedence') return 'Noch einmal: Punkt vor Strich 🔁';
+    if (state.today.mode === 'brackets') return 'Noch einmal: Klammern verstehen 🔁';
+    if (state.today.mode === 'bracketSet') return 'Noch einmal: Klammern setzen 🔁';
     if (state.today.mode === 'remainder') return 'Noch einmal: Division mit Rest 🔁';
     if (isSemiMode(state.today.mode)) return 'Noch einmal: ' + semiModeLabel(state.today.mode) + ' 🔁';
     if (state.today.mode === 'hundreds') return 'Noch einmal: Rechnen mit 100ern 🔁';
@@ -2207,6 +2412,12 @@
       var button = el(mode === 'mixed' ? 'startBtn' : mode === 'table' ? 'tablePracticeBtn' : mode + 'Btn');
       if (button) button.hidden = !modeAllowed(mode);
     });
+    el('bracketSetBtn').disabled = !state.bracketSetUnlocked;
+    el('bracketSetBtn').textContent = state.bracketSetUnlocked ? 'Klammern setzen' : 'Klammern setzen 🔒';
+    el('bracketSetBtn').title = state.bracketSetUnlocked ? '' : 'Übe zuerst beide Muster in „Klammern verstehen“. Sie werden freigeschaltet, wenn sie sicher sitzen.';
+    el('bracketSetStatus').hidden = state.bracketSetUnlocked || !modeAllowed('bracketSet');
+    if (state.bracketSetUnlocked) el('bracketSetBtn').removeAttribute('aria-describedby');
+    else el('bracketSetBtn').setAttribute('aria-describedby','bracketSetStatus');
     el('semiBtn').hidden = !['semi','semiFree','semiRest'].some(modeAllowed);
     ['semi','semiFree','semiRest'].forEach(function(mode){el(mode+'StartBtn').hidden = !modeAllowed(mode);});
     el('mixedLearning').hidden = !modeAllowed('mixed');
@@ -2218,7 +2429,7 @@
     [
       ['homeGroupNumbers',['numbers10000Btn','romanBtn','termsBtn']],
       ['homeGroupArithmetic',['tablePracticeBtn','squaresBtn','hundredsBtn','remainderBtn','numberTheoryBtn']],
-      ['homeGroupMethods',['semiMultiplyBtn','semiBtn','writtenBtn','precedenceBtn']],
+      ['homeGroupMethods',['semiMultiplyBtn','semiBtn','writtenBtn','precedenceBtn','bracketsBtn','bracketSetBtn']],
       ['homeGroupApplication',['wordProblemsBtn','riddlesBtn']]
     ].forEach(function(group){
       var visible = group[1].some(function(id){return !el(id).hidden;});
@@ -2233,12 +2444,12 @@
 
   function startSession(bonus, focusTable, mode){
     var requestedMode = mode || (focusTable ? 'table' : 'mixed');
-    if (!modeAllowed(requestedMode)) return;
+    if (!modeAllowed(requestedMode) || (requestedMode === 'bracketSet' && !state.bracketSetUnlocked)) return;
     sessionRevision++;
     sessionRewardUnlocks = 0;
     var selectedTable = parseInt(focusTable, 10);
     var focused = configuredTables().indexOf(selectedTable) !== -1;
-    var specialMode = Object.prototype.hasOwnProperty.call(curriculumModes,mode) || mode === 'hundreds' || mode === 'terms' || mode === 'riddles' || mode === 'written' || mode === 'remainder' || mode === 'precedence' || mode === 'roman' || mode === 'squares' || isSemiMode(mode);
+    var specialMode = Object.prototype.hasOwnProperty.call(curriculumModes,mode) || mode === 'hundreds' || mode === 'terms' || mode === 'riddles' || mode === 'written' || mode === 'remainder' || mode === 'precedence' || mode === 'brackets' || mode === 'bracketSet' || mode === 'roman' || mode === 'squares' || isSemiMode(mode);
     if (bonus || focused || specialMode || state.today.mode !== requestedMode){
       state.today.focusTable = focused ? selectedTable : null;
       state.today.mode = specialMode ? mode : (focused ? 'table' : 'mixed');
@@ -2338,6 +2549,7 @@
     el('examQuestionLabel').hidden = state.today.mode !== 'exam1126';
     el('examQuestionLabel').textContent = 'Test 11/26 · '+(curriculum.chapters[chapterForKey(key)] || {label:''}).label+' · Aufgabe '+(state.today.index+1)+' / '+state.today.queue.length;
     el('precedenceHint').hidden = skill.kind !== 'precedence';
+    el('bracketHint').hidden = skill.kind !== 'bracket';
     writtenForm.hidden = skill.kind !== 'written';
     el('semiDivisionForm').hidden = skill.kind !== 'semi';
     el('remainderDivisionForm').hidden = skill.kind !== 'remainder';
@@ -2370,7 +2582,15 @@
     }
     questionText.classList.toggle('word-question', skill.kind === 'term' || skill.kind === 'riddle');
     choicesWrap.classList.toggle('word-choices', skill.kind === 'term');
-    if (skill.kind === 'square' || skill.kind === 'hundreds' || skill.kind === 'term' || skill.kind === 'riddle' || skill.kind === 'precedence'){
+    if (skill.kind === 'bracket'){
+      var bracketExercise = bracketQuestion(skill.bracketType);
+      if (bracketExercise.placement){renderBracketSetQuestion(key,bracketExercise);return;}
+      gen = bracketExercise.gen;
+      questionExplanation = bracketExercise.explanation || '';
+      fmt = function(val){ return bracketExercise.prompt + ' = ' + val; };
+      placeholder = '?';
+      setQuestionText(bracketExercise.prompt);
+    } else if (skill.kind === 'square' || skill.kind === 'hundreds' || skill.kind === 'term' || skill.kind === 'riddle' || skill.kind === 'precedence'){
       var special = specialQuestion(skill);
       gen = special.gen;
       questionExplanation = special.explanation || '';
@@ -2849,7 +3069,7 @@
   }
 
   function onAnswer(key, chosen, correct, btnEl, wasTyped, masteryLabel){
-    if (!answering || !modeAllowed(state.today.mode)) return;
+    if (!answering || !modeAllowed(state.today.mode) || (state.today.mode === 'bracketSet' && !state.bracketSetUnlocked)) return;
     answering = false;
     var elapsed = Date.now() - questionStartTime;
     var learningElapsed = wasTyped ? Math.max(0, elapsed - INPUT_TIME_COMPENSATION_MS) : elapsed;
@@ -2885,6 +3105,9 @@
       }
       if (answerResult.divisionUnlocked && state.config.divisionEnabled){
         feedbackText.textContent += " ➗ Division freigeschaltet!";
+      }
+      if (answerResult.bracketSetJustUnlocked){
+        feedbackText.textContent += " 🔓 Klammern setzen ist jetzt freigeschaltet!";
       }
       feedbackText.className = 'feedback good';
     } else {
@@ -3007,8 +3230,8 @@
           : (wasBonus ? "Noch eine Runde geschafft! Extra-Übung hilft immer. 🌈"
             : "Du hast alle Aufgaben für heute geschafft.")));
     doneStreakVal.textContent = state.streak;
-    if (!recoveryPending && !streakRecovered && ['hundreds', 'terms', 'riddles', 'written','semi','semiFree','semiRest','remainder','precedence','roman','squares'].indexOf(state.today.mode) !== -1){
-      doneSubtitle.textContent = { squares:'Quadrate und Wurzeln geübt! 🌟', roman:'Römische Zahlen geübt! 🌟', precedence:'Punkt vor Strich geübt! 🌟', remainder:'Division mit Rest geübt! 🌟', hundreds:'Rechnen mit 100ern geschafft! 🌟',
+    if (!recoveryPending && !streakRecovered && ['hundreds', 'terms', 'riddles', 'written','semi','semiFree','semiRest','remainder','precedence','brackets','bracketSet','roman','squares'].indexOf(state.today.mode) !== -1){
+      doneSubtitle.textContent = { squares:'Quadrate und Wurzeln geübt! 🌟', roman:'Römische Zahlen geübt! 🌟', precedence:'Punkt vor Strich geübt! 🌟', brackets:'Klammern verstanden! 🌟', bracketSet:'Klammern gesetzt! 🌟', remainder:'Division mit Rest geübt! 🌟', hundreds:'Rechnen mit 100ern geschafft! 🌟',
         terms:'Rechenbegriffe geübt! 🌟', riddles:'Zahlenrätsel gelöst! 🌟', written:'Schriftlich dividiert! 🌟',semi:'Halbschriftlich dividiert! 🌟',semiFree:'Deinen eigenen Rechenweg gefunden! 🌟',semiRest:'Mit Rest dividiert! 🌟' }[state.today.mode];
     }
     el('examDoneResults').hidden = state.today.mode !== 'exam1126';
@@ -3090,6 +3313,8 @@
   el('squaresBtn').addEventListener('click', function(){startSession(state.today.completed,null,'squares');});
   el('romanBtn').addEventListener('click', function(){startSession(state.today.completed,null,'roman');});
   el('precedenceBtn').addEventListener('click', function(){ startSession(state.today.completed, null, 'precedence'); });
+  el('bracketsBtn').addEventListener('click', function(){ startSession(state.today.completed, null, 'brackets'); });
+  el('bracketSetBtn').addEventListener('click', function(){ startSession(state.today.completed, null, 'bracketSet'); });
   el('semiBtn').addEventListener('click',function(){if (['semi','semiFree','semiRest'].some(modeAllowed)) showScreen(el('screen-semi-intro'));});
   ['semi','semiFree','semiRest'].forEach(function(mode){
     el(mode+'StartBtn').addEventListener('click',function(){startSession(state.today.completed,null,mode);});
@@ -6254,8 +6479,8 @@
   }
   ['4','5','All'].forEach(function(level){
     el('plan'+level+'Btn').addEventListener('click',function(){
-      var modes = level === '5' ? ['precedence','written','semiFree','semiRest','remainder','roman'] : SESSION_MODES.slice();
-      if (level === '4') modes = modes.filter(function(mode){return mode !== 'semiFree' && mode !== 'semiRest';});
+      var modes = level === '5' ? ['precedence','brackets','bracketSet','written','semiFree','semiRest','remainder','roman'] : SESSION_MODES.slice();
+      if (level === '4') modes = modes.filter(function(mode){return mode !== 'semiFree' && mode !== 'semiRest' && mode !== 'brackets' && mode !== 'bracketSet';});
       renderLearningPlan(modes);
       el('romanMin').value = level === '5' ? 100 : 1;el('romanMax').value = level === '4' ? 1000 : 3999;
     });
@@ -6383,6 +6608,7 @@
 
     var allowed = selectedLearningModes();
     if (!allowed.length){el('learningPlanError').textContent = 'Bitte mindestens ein Thema auswählen.';return;}
+    if (allowed.indexOf('bracketSet') !== -1 && !state.bracketSetUnlocked && allowed.indexOf('brackets') === -1) allowed.push('brackets');
     state.config.allowedModes = allowed;
     state.config.romanMin = Math.max(1,Math.min(3999,parseInt(el('romanMin').value,10)||1));
     state.config.romanMax = Math.max(state.config.romanMin,Math.min(3999,parseInt(el('romanMax').value,10)||3999));
