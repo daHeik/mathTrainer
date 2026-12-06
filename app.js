@@ -112,13 +112,6 @@
   var BRACKET_UNDERSTANDING_TYPES = ['understandBasic','understandNested'];
   var BRACKET_SET_TYPES = ['placeBasic','placeNested'];
   function bracketSkillKey(type){ return 'k:' + type; }
-  function bracketComprehensionMastered(profile){
-    var skills = profile && profile.bracketSkills || {};
-    return BRACKET_UNDERSTANDING_TYPES.every(function(type){
-      var record = skills[type];
-      return !!record && record.seen && record.box >= MAX_BOX - 1;
-    });
-  }
   var RIDDLE_TYPES = ['halfAdd', 'doubleAdd', 'halfSubtract', 'doubleSubtract',
     'sumDouble', 'differenceHalf', 'productAdd', 'quotientAdd'];
   var TERM_CONCEPTS = ['addition', 'subtraction', 'multiplication', 'division',
@@ -253,7 +246,6 @@
       romanSkills: {},
       precedenceSkills: {},
       bracketSkills: {},
-      bracketSetUnlocked: false,
       writtenSkills: {},
       semiSkills: {},
       curriculum: { unlockedTables: [] },
@@ -430,7 +422,7 @@
       if (!p.bracketSkills[type] || typeof p.bracketSkills[type] !== 'object' || Array.isArray(p.bracketSkills[type])) p.bracketSkills[type] = learningDefaults(normalizationDate);
       normalizeLearningRecord(p.bracketSkills[type], normalizationDate);
     });
-    p.bracketSetUnlocked = p.bracketSetUnlocked === true || bracketComprehensionMastered(p);
+    delete p.bracketSetUnlocked;
     RIDDLE_TYPES.forEach(function(type){
       if (!p.riddleSkills[type]) p.riddleSkills[type] = learningDefaults(normalizationDate);
       normalizeLearningRecord(p.riddleSkills[type], normalizationDate);
@@ -1203,7 +1195,6 @@
     var skill = practiceSkill(key);
     if (!skill) return { mastered:false, divisionUnlocked:false };
     var f = skill.record;
-    var bracketWasUnlocked = !!state.bracketSetUnlocked;
     if (learningElapsedMs === undefined) learningElapsedMs = elapsedMs;
     f.seen = true;
     var today = todayStr();
@@ -1252,11 +1243,9 @@
       skill.fact.division.unlocked = true;
       divisionUnlocked = true;
     }
-    if (!state.bracketSetUnlocked && bracketComprehensionMastered(state)) state.bracketSetUnlocked = true;
     return {
       mastered:isCorrect && !wasMastered && f.box >= MAX_BOX - 1,
-      divisionUnlocked:divisionUnlocked,
-      bracketSetJustUnlocked:!bracketWasUnlocked && state.bracketSetUnlocked
+      divisionUnlocked:divisionUnlocked
     };
   }
 
@@ -1756,38 +1745,64 @@
 
   function bracketQuestion(type){
     function number(min,max){ return min + Math.floor(Math.random() * (max - min + 1)); }
-    var a,b,c,d,e,correct,prompt,example,explanation,tokens;
-    if (type === 'understandBasic'){
-      a=number(2,6);b=number(1,5);c=number(1,5);correct=a*(b+c);
-      d=number(1,Math.min(8,correct-1));correct-=d;
-      prompt=a+' · ('+b+' + '+c+') − '+d;
-      explanation='Rechne zuerst in der Klammer: '+b+' + '+c+' = '+(b+c)+'. Dann '+a+' · '+(b+c)+' = '+(a*(b+c))+' und zuletzt − '+d+' = '+correct+'.';
-      return {prompt:prompt,gen:{correct:correct,options:bracketChoices(correct,[a+b*c-d,a*(b+c-d),a*b+c-d])},explanation:explanation};
+    var a,b,c,d,e,correct,raw,example,explanation,mistakes,variant;
+    var placement = type === 'placeBasic' || type === 'placeNested';
+    var nested = type === 'understandNested' || type === 'placeNested';
+    if (!nested){
+      variant=number(0,3);
+      if (variant === 0){
+        a=number(2,6);b=number(1,6);c=number(2,5);d=number(1,Math.min(8,a+b*c-1,(a+b)*c-1));
+        raw=a+' + '+b+' · '+c+' − '+d;example='('+a+' + '+b+') · '+c+' − '+d;
+        correct=(a+b)*c-d;mistakes=[a+b*c-d,a*(b+c-d),a*b+c-d];
+        explanation='Rechne zuerst '+a+' + '+b+' = '+(a+b)+'. Dann mal '+c+' und zuletzt minus '+d+'.';
+      }else if (variant === 1){
+        a=number(1,10);b=number(2,5);c=number(2,9);d=number(1,c-1);
+        raw=a+' + '+b+' · '+c+' − '+d;example=a+' + '+b+' · ('+c+' − '+d+')';
+        correct=a+b*(c-d);mistakes=[a+b*c-d,a+b*c+d,a+b*(c+d)];
+        explanation='Rechne zuerst '+c+' − '+d+' = '+(c-d)+'. Dann mal '+b+' und addiere '+a+'.';
+      }else if (variant === 2){
+        a=number(2,6);b=number(2,9);c=number(1,b-1);d=number(1,9);
+        raw=a+' · '+b+' − '+c+' + '+d;example=a+' · ('+b+' − '+c+') + '+d;
+        correct=a*(b-c)+d;mistakes=[a*b-c+d,a*b+c+d,a+b-c+d];
+        explanation='Rechne zuerst '+b+' − '+c+' = '+(b-c)+'. Dann mal '+a+' und addiere '+d+'.';
+      }else{
+        a=number(1,8);b=number(3,9);c=number(1,b-1);d=number(2,5);
+        raw=a+' + '+b+' − '+c+' · '+d;example=a+' + ('+b+' − '+c+') · '+d;
+        correct=a+(b-c)*d;mistakes=[a+b-c*d,a+b*c-d,(a+b-c)*d];
+        explanation='Rechne zuerst '+b+' − '+c+' = '+(b-c)+'. Dann mal '+d+' und addiere '+a+'.';
+      }
+    }else{
+      variant=number(0,3);
+      if (variant === 0){
+        a=number(2,3);b=number(2,4);c=number(1,4);d=number(1,4);var inside=b*(c+d);
+        e=number(1,Math.min(8,inside-1));
+        raw=a+' · '+b+' · '+c+' + '+d+' − '+e;example=a+' · ('+b+' · ('+c+' + '+d+') − '+e+')';
+        correct=a*(inside-e);var flat=a*b*c+d-e;
+        if(flat===correct){e=1;raw=a+' · '+b+' · '+c+' + '+d+' − '+e;example=a+' · ('+b+' · ('+c+' + '+d+') − '+e+')';correct=a*(inside-e);}
+        mistakes=[flat,a*(b*c+d-e),a*b*(c+d)-e];
+        explanation='Beginne ganz innen: '+c+' + '+d+' = '+(c+d)+'. Dann mal '+b+', minus '+e+' und zum Schluss mal '+a+'.';
+      }else if (variant === 1){
+        a=number(2,3);b=number(2,4);c=number(2,8);d=number(1,c-1);e=1;
+        raw=a+' · '+b+' · '+c+' − '+d+' + '+e;example=a+' · ('+b+' · ('+c+' − '+d+') + '+e+')';
+        correct=a*(b*(c-d)+e);mistakes=[a*b*c-d+e,a*b*(c-d)+e,a*(b*c-d+e)];
+        explanation='Rechne zuerst '+c+' − '+d+' = '+(c-d)+'. Dann mal '+b+', addiere '+e+' und zuletzt mal '+a+'.';
+      }else if (variant === 2){
+        a=number(1,5);b=number(2,4);c=number(2,6);d=1;e=2;
+        raw=a+' + '+b+' · '+c+' − '+d+' · '+e;example='('+a+' + '+b+' · ('+c+' − '+d+')) · '+e;
+        correct=(a+b*(c-d))*e;mistakes=[a+b*c-d*e,(a+b*c-d)*e,a+(b*c-d)*e];
+        explanation='Rechne innen '+c+' − '+d+' = '+(c-d)+'. Dann mal '+b+', addiere '+a+' und multipliziere die äußere Klammer mit '+e+'.';
+      }else{
+        a=number(2,3);b=number(1,4);c=number(1,4);d=2;e=1;
+        raw=a+' · '+b+' + '+c+' · '+d+' − '+e;example=a+' · ('+b+' + '+c+' · ('+d+' − '+e+'))';
+        correct=a*(b+c*(d-e));mistakes=[a*b+c*d-e,a*(b+c*d-e),a*b+c*(d-e)];
+        explanation='Rechne zuerst '+d+' − '+e+' = '+(d-e)+'. Dann mal '+c+', addiere '+b+' und zuletzt mal '+a+'.';
+      }
     }
-    if (type === 'understandNested'){
-      a=number(1,3);b=number(1,3);c=number(1,4);d=number(1,4);var inside=b*(c+d);
-      e=number(1,Math.min(8,inside-1));correct=a*(inside-e);
-      prompt=a+' · ('+b+' · ('+c+' + '+d+') − '+e+')';
-      explanation='Beginne ganz innen: '+c+' + '+d+' = '+(c+d)+'. Dann '+b+' · '+(c+d)+' = '+inside+', danach − '+e+' = '+(inside-e)+'. Zum Schluss '+a+' · '+(inside-e)+' = '+correct+'.';
-      return {prompt:prompt,gen:{correct:correct,options:bracketChoices(correct,[a*b*(c+d)-e,a*(b*c+d-e),a*b*c+d-e])},explanation:explanation};
+    if (placement){
+      return {placement:true,prompt:raw,tokens:raw.match(/\d+|[+−·]/g),correct:correct,example:example,
+        explanation:'Zum Beispiel: '+example+' = '+correct+'. '+explanation};
     }
-    if (type === 'placeBasic'){
-      a=number(2,6);b=number(1,6);c=number(2,5);d=number(1,Math.min(8,a+b*c-1));
-      correct=(a+b)*c-d;prompt=a+' + '+b+' · '+c+' − '+d;
-      example='('+a+' + '+b+') · '+c+' − '+d;
-      tokens=prompt.match(/\d+|[+−·]/g);
-      explanation='Zum Beispiel: '+example+' = '+correct+'. Rechne zuerst '+a+' + '+b+' in der Klammer.';
-      return {placement:true,prompt:prompt,tokens:tokens,correct:correct,example:example,explanation:explanation};
-    }
-    a=number(2,3);b=number(2,4);c=number(1,4);d=number(1,4);
-    e=number(1,Math.min(8,b*(c+d)-1,a*b*c+d-1));
-    correct=a*(b*(c+d)-e);prompt=a+' · '+b+' · '+c+' + '+d+' − '+e;
-    var unbracketed=a*b*c+d-e;
-    if (unbracketed === correct){e=1;correct=a*(b*(c+d)-e);prompt=a+' · '+b+' · '+c+' + '+d+' − '+e;}
-    example=a+' · ('+b+' · ('+c+' + '+d+') − '+e+')';
-    tokens=prompt.match(/\d+|[+−·]/g);
-    explanation='Setze zuerst die innere Klammer um '+c+' + '+d+' und danach die äußere Klammer um den Rest. Zum Beispiel: '+example+' = '+correct+'.';
-    return {placement:true,prompt:prompt,tokens:tokens,correct:correct,example:example,explanation:explanation};
+    return {prompt:example,gen:{correct:correct,options:bracketChoices(correct,mistakes)},explanation:explanation};
   }
 
   function riddleChoices(correct, mistakes){
@@ -2412,12 +2427,6 @@
       var button = el(mode === 'mixed' ? 'startBtn' : mode === 'table' ? 'tablePracticeBtn' : mode + 'Btn');
       if (button) button.hidden = !modeAllowed(mode);
     });
-    el('bracketSetBtn').disabled = !state.bracketSetUnlocked;
-    el('bracketSetBtn').textContent = state.bracketSetUnlocked ? 'Klammern setzen' : 'Klammern setzen 🔒';
-    el('bracketSetBtn').title = state.bracketSetUnlocked ? '' : 'Übe zuerst beide Muster in „Klammern verstehen“. Sie werden freigeschaltet, wenn sie sicher sitzen.';
-    el('bracketSetStatus').hidden = state.bracketSetUnlocked || !modeAllowed('bracketSet');
-    if (state.bracketSetUnlocked) el('bracketSetBtn').removeAttribute('aria-describedby');
-    else el('bracketSetBtn').setAttribute('aria-describedby','bracketSetStatus');
     el('semiBtn').hidden = !['semi','semiFree','semiRest'].some(modeAllowed);
     ['semi','semiFree','semiRest'].forEach(function(mode){el(mode+'StartBtn').hidden = !modeAllowed(mode);});
     el('mixedLearning').hidden = !modeAllowed('mixed');
@@ -2444,7 +2453,7 @@
 
   function startSession(bonus, focusTable, mode){
     var requestedMode = mode || (focusTable ? 'table' : 'mixed');
-    if (!modeAllowed(requestedMode) || (requestedMode === 'bracketSet' && !state.bracketSetUnlocked)) return;
+    if (!modeAllowed(requestedMode)) return;
     sessionRevision++;
     sessionRewardUnlocks = 0;
     var selectedTable = parseInt(focusTable, 10);
@@ -3069,7 +3078,7 @@
   }
 
   function onAnswer(key, chosen, correct, btnEl, wasTyped, masteryLabel){
-    if (!answering || !modeAllowed(state.today.mode) || (state.today.mode === 'bracketSet' && !state.bracketSetUnlocked)) return;
+    if (!answering || !modeAllowed(state.today.mode)) return;
     answering = false;
     var elapsed = Date.now() - questionStartTime;
     var learningElapsed = wasTyped ? Math.max(0, elapsed - INPUT_TIME_COMPENSATION_MS) : elapsed;
@@ -3105,9 +3114,6 @@
       }
       if (answerResult.divisionUnlocked && state.config.divisionEnabled){
         feedbackText.textContent += " ➗ Division freigeschaltet!";
-      }
-      if (answerResult.bracketSetJustUnlocked){
-        feedbackText.textContent += " 🔓 Klammern setzen ist jetzt freigeschaltet!";
       }
       feedbackText.className = 'feedback good';
     } else {
@@ -6608,7 +6614,6 @@
 
     var allowed = selectedLearningModes();
     if (!allowed.length){el('learningPlanError').textContent = 'Bitte mindestens ein Thema auswählen.';return;}
-    if (allowed.indexOf('bracketSet') !== -1 && !state.bracketSetUnlocked && allowed.indexOf('brackets') === -1) allowed.push('brackets');
     state.config.allowedModes = allowed;
     state.config.romanMin = Math.max(1,Math.min(3999,parseInt(el('romanMin').value,10)||1));
     state.config.romanMax = Math.max(state.config.romanMin,Math.min(3999,parseInt(el('romanMax').value,10)||3999));

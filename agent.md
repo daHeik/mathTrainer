@@ -134,8 +134,9 @@ normalization and backup. Independent of normal mixed-round number filters.
 `profile.bracketSkills`; both use history operation `brackets`. Their exercises
 use only multiplication, addition and subtraction with nonnegative integer
 results <= 100. Keep nested parentheses in both understanding and placement
-tasks. `bracketSet` stays locked until both understanding records reach
-`MAX_BOX - 1`, then `profile.bracketSetUnlocked` remains true permanently.
+tasks. `bracketSet` has no mastery gate; it is available whenever the profile's
+learning plan allows the mode. Vary bracket positions across four simple and
+four nested templates in each stage; do not collapse them to one fixed layout.
 Build the placement form from tap targets and evaluate with the small
 recursive-descent parser; never use `eval`. Unbalanced expressions are
 correctable without a scored attempt; valid wrong results use normal retries.
