@@ -1502,7 +1502,7 @@
         button.textContent=state===1?'(':state===2?')':'';
         button.classList.toggle('opening',state===1);button.classList.toggle('closing',state===2);
         button.setAttribute('aria-pressed',state?'true':'false');
-        button.setAttribute('aria-label',state===1?'Öffnende Klammer entfernen oder schließen, Stelle '+(gap+1):state===2?'Schließende Klammer entfernen, Stelle '+(gap+1):'Klammer an Stelle '+(gap+1)+' setzen');
+        button.setAttribute('aria-label',state===1?(gap===0?'Öffnende Klammer entfernen, Stelle '+(gap+1):'Öffnende Klammer entfernen oder schließen, Stelle '+(gap+1)):state===2?'Schließende Klammer entfernen, Stelle '+(gap+1):'Klammer an Stelle '+(gap+1)+' setzen');
       });
     }
     for (var gap = 0; gap <= exercise.tokens.length; gap++){
@@ -1513,6 +1513,9 @@
           if(!live())return;
           var state=gapStates[gapIndex]||0,depth=0;
           for(var left=0;left<gapIndex;left++){if(gapStates[left]===1)depth++;else if(gapStates[left]===2&&depth>0)depth--;}
+          // Leftmost gap can only open, rightmost gap can only close; a second tap removes the bracket.
+          if(gapIndex===0){gapStates[gapIndex]=state===0?1:0;renderGaps();return;}
+          if(gapIndex===exercise.tokens.length){gapStates[gapIndex]=state===0?2:0;renderGaps();return;}
           // Open bracket to the left: first tap closes it, next tap opens a new one.
           if(state===0)gapStates[gapIndex]=depth>0?2:1;
           else if(state===1){
