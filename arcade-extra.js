@@ -505,7 +505,7 @@
       {name:'Hyperraum',color:'#fa8cad',points:[[232,170],[464,109],[450,491],[319,696]],time:1.25,exit:[-240,220],pointsWon:250}
     ];
     // Coin row at the top: yellow 25, green 50, purple 100 points; each cleared row brings the next colour.
-    var coinTiers=[{name:'gelb',value:25,color:'#ffd23f',rim:'#b9861a'},{name:'grün',value:50,color:'#58d77a',rim:'#25903f'},{name:'lila',value:100,color:'#b07cff',rim:'#6b3fb8'}];
+    var coinTiers=[{name:'gelb',value:25,color:'#ffbd68',rim:'#a8681e'},{name:'grün',value:50,color:'#8eead6',rim:'#2f8a7a'},{name:'lila',value:100,color:'#d6a4ff',rim:'#7a4aa8'}];
     function fillCoins(s){s.coins=[];for(var i=0;i<8;i++)s.coins.push({x:65+i*50,y:84,alive:true});}
     function hitCoins(s,b){
       var tier=coinTiers[s.coinTier];
