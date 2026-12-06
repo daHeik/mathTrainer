@@ -3,7 +3,7 @@
 | Projektinformationen | Stand |
 | --- | --- |
 | Projektablage | `/Users/heik/Dev/repos/mathServer` |
-| Version | Basis `a590f93` (2026-11-24), lokale Änderungen an Lernmodi und Dokumentation, PWA-Cache `1x1-trainer-v76`; keine separate semantische App-Version |
+| Version | Basis `a590f93` (2026-11-24), lokale Änderungen an Lernmodi und Dokumentation, PWA-Cache `1x1-trainer-v77`; keine separate semantische App-Version |
 | Letzte Quellcodeänderung | 2026-12-05 |
 | Letzte Projekt-/README-Änderung | 2026-12-05 |
 | HTML-Anleitung | [mathTrainer-Dokumentation.html](../manuals/mathTrainer-Dokumentation.html) |
@@ -288,7 +288,7 @@ Neue-Aufgaben-Limit gilt pro Runde. `newFactsPerDay` bleibt nur als Kompatibilit
 | Rechenbegriffe | `t:`, `profile.termSkills` | Textantworten verwenden Auswahl |
 | Zahlenrätsel | `r:`, `profile.riddleSkills` | Eigene Generatoren und Historie |
 | Punkt vor Strich | `p:type`, `profile.precedenceSkills` | Elf aktive Muster, alte 14 Speicherkeys bleiben erhalten |
-| Klammern verstehen/setzen | `k:understand*`, `k:place*`, `profile.bracketSkills` | Zwei Lernstufen, einfache und verschachtelte Muster; Setzmodus wird nach sicherem Verständnis dauerhaft freigeschaltet |
+| Klammern verstehen/setzen | `k:understand*`, `k:place*`, `profile.bracketSkills` | Zwei Modi mit vier variierenden einfachen und vier verschachtelten Musterformen; Setzmodus hat keine Lernstufen-Sperre |
 | Division mit Rest | `rd:3x7`, `fact.remainder` | Rest explizit eingeben, auch wenn er null ist |
 | Schriftliche Division | `w:divisor:digits`, `profile.writtenSkills` | 16 Stände für Divisoren 2–9 und zwei-/dreistellige Ergebnisse |
 | Halbschriftliche Division | `sd:mode:divisor`, `profile.semiSkills` | Drei Stufen × acht Divisoren, insgesamt 24 Stände |
@@ -299,9 +299,9 @@ Punkt-vor-Strich-Aufgaben bestehen aus genau zwei Operationen, auch in Klammern,
 
 ### Klammern verstehen und setzen
 
-Der Klasse-5-Vorschlag enthält zwei aufeinander aufbauende Modi. **Klammern verstehen** übt gemischte Aufgaben mit Mal, Plus und Minus. Es gibt einfache Klammern wie `4 · (3 + 2) − 5` sowie verschachtelte Formen wie `2 · (3 · (4 + 1) − 2)`. Im ersten Modus wird das Ergebnis berechnet; die Erklärung führt von der innersten Klammer nach außen. Zahlen bleiben klein und Ergebnisse nichtnegative ganze Zahlen bis 100.
+Der Klasse-5-Vorschlag enthält zwei Modi. **Klammern verstehen** übt gemischte Aufgaben mit Mal, Plus und Minus. Klammern stehen an wechselnden Stellen, zum Beispiel am Anfang, zwischen den Rechenzeichen oder in einer Rechnung mit verschachtelten Formen wie `2 · (3 · (4 + 1) − 2)`. Im ersten Modus wird das Ergebnis berechnet; die Erklärung führt von der innersten Klammer nach außen. Zahlen bleiben klein und Ergebnisse nichtnegative ganze Zahlen bis 100.
 
-**Klammern setzen** startet zunächst gesperrt. Es wird dauerhaft freigeschaltet, sobald sowohl das einfache als auch das verschachtelte Verständnis-Muster die bestehende Lernstufe „sitzt“ erreichen. Danach steht auf der Startseite ein Aufgabenmodus bereit, in dem das Ergebnis vorgegeben ist. Antippbare `(`- und `)`-Marken setzen oder entfernen Klammern an den Stellen zwischen Zahlen und Rechenzeichen. Die Aufgabe lässt sich vor dem Prüfen zurücksetzen. Klammern dürfen ineinanderliegen.
+**Klammern setzen** ist ohne Lernstufen-Sperre verfügbar. Das Ergebnis steht schon da. Antippbare `(`- und `)`-Marken setzen oder entfernen Klammern an den Stellen zwischen Zahlen und Rechenzeichen. Die Aufgaben variieren die Position der passenden Klammern; im verschachtelten Muster liegen sie unterschiedlich tief und an wechselnden Stellen. Die Aufgabe lässt sich vor dem Prüfen zurücksetzen.
 
 Die Eingabe wird mit einem kleinen rekursiven Auswerter für Plus, Minus, Mal und runde Klammern geprüft; es kommt kein `eval` zum Einsatz. Nicht zusammenpassende Klammern werden erklärt und nicht als falsche Antwort gezählt. Eine gültige Klammerung mit falschem Ergebnis zählt als Fehlversuch und wird wie andere Lernaufgaben später erneut gestellt. Beide Modi teilen `profile.bracketSkills`, die Historienoperation `brackets` und die vorhandene lokale Sicherung/Belohnungslogik; alte Profile erhalten sichere neue Standardwerte.
 
@@ -435,7 +435,7 @@ Beim Wechsel ins Blattarchiv gibt der Editor die Strichliste, den Wiederholen-St
 
 ## Technischer Deep-Dive – Offline, Aktualisierung und Hosting
 
-`sw.js` installiert eine feste App-Dateiliste unter `1x1-trainer-v76`, entfernt alte Cacheversionen dieses Projekts und verwendet anschließend Netzwerk zuerst mit Cache-Fallback für die aufgelisteten App-Dateien. Bei Netzfehlern und HTTP-5xx liefert er die vorhandene Kopie aus dem aktuellen Projektcache. Offline-Demoaufrufe mit Query-Parametern nutzen die gecachte Startseite. Erfolgreiche direkte Abrufe aktualisieren den Cache, fehlende Skripte behalten ihren Fehlerstatus. Das Manifest und die Icons erlauben eine Home-Bildschirm-Installation. Zuverlässiger Service-Worker-Betrieb benötigt localhost oder HTTPS; HTTP auf einer Pi-LAN-IP allein garantiert keine Offline-PWA auf iOS.
+`sw.js` installiert eine feste App-Dateiliste unter `1x1-trainer-v77`, entfernt alte Cacheversionen dieses Projekts und verwendet anschließend Netzwerk zuerst mit Cache-Fallback für die aufgelisteten App-Dateien. Bei Netzfehlern und HTTP-5xx liefert er die vorhandene Kopie aus dem aktuellen Projektcache. Offline-Demoaufrufe mit Query-Parametern nutzen die gecachte Startseite. Erfolgreiche direkte Abrufe aktualisieren den Cache, fehlende Skripte behalten ihren Fehlerstatus. Das Manifest und die Icons erlauben eine Home-Bildschirm-Installation. Zuverlässiger Service-Worker-Betrieb benötigt localhost oder HTTPS; HTTP auf einer Pi-LAN-IP allein garantiert keine Offline-PWA auf iOS.
 
 Statische Bereitstellung benötigt keinen Appprozess. Für einen dauerhaft laufenden Pi sind nginx/Apache oder ein ausdrücklich eingerichteter systemd-Testserver möglich. Der vorhandene Pages-Workflow veröffentlicht bei Push auf `main` das Repository als statische Seite. Vor Veröffentlichung daher den ausgelieferten Dateiumfang prüfen; technische Dokumentation mit privaten Projektpfaden ist nicht automatisch für die Öffentlichkeit bestimmt. Diese Dokumentationsarbeit löst keinen Push oder Deployment aus.
 
