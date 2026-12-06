@@ -1259,7 +1259,6 @@ body.learning-input-viewport {position:fixed;top:var(--app-top,0px);left:0;right
 .topic-hint { margin:8px 0 0; color:var(--ink-soft); font-size:.78rem; line-height:1.45; }
 .bracket-set-form { display:grid; justify-items:start; gap:10px; width:100%; max-width:none; margin:0; }
 #screen-question .choices.bracket-set-choices { display:block; }
-.bracket-instruction { margin:0; color:var(--ink-soft); font-size:.86rem; line-height:1.45; text-align:left; }
 .bracket-expression { display:flex; flex-wrap:nowrap; align-items:center; justify-content:flex-start; gap:0; width:100%; min-width:0; overflow-x:auto; padding:4px 0; background:transparent; white-space:nowrap; -webkit-overflow-scrolling:touch; }
 .bracket-gap { display:inline-flex; flex:0 0 26px; align-items:center; justify-content:center; width:26px; min-width:26px; height:44px; margin:0; padding:0; border:0; border-bottom:1px dotted var(--theme-border); border-radius:6px; background:transparent; color:var(--bg-1); font-size:1.22rem; font-weight:800; line-height:1; }
 .bracket-gap:hover { background:var(--theme-soft); }
@@ -1339,3 +1338,10 @@ body.paper-view #app {grid-row:1;}
 .arcade-leaders li {display:flex;justify-content:space-between;padding:2px 8px;border-radius:8px;background:rgba(0,0,0,.08);border:1px solid transparent;font-variant-numeric:tabular-nums;}
 .arcade-leaders li.frog-current {background:#ffedb4;border-color:#ce9632;color:#805315;}
 @media(max-height:500px) and (orientation:landscape){.arcade-leaderboard {display:none;}}
+
+/* Klammern setzen: kompakter Aufbau, Zurücksetzen bewusst abseits der Aufgabe. */
+#screen-question .question.bracket-set-question { margin:4px 0 2px; }
+.bracket-set-form { gap:4px; }
+.bracket-actions { flex-direction:column; align-items:flex-start; gap:0; width:100%; }
+.bracket-actions .primary-btn { min-width:180px; }
+.bracket-actions .secondary-btn { margin-top:36px; min-width:0; min-height:36px; padding:4px 14px; font-size:.82rem; opacity:.8; }

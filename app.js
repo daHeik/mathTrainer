@@ -1492,10 +1492,8 @@
     choicesWrap.innerHTML = '';
     feedbackText.textContent = '';feedbackText.className = 'feedback';awaitTap = false;
     questionExplanation = exercise.explanation;questionStartTime = Date.now();
-    setQuestionText('Setze die Klammern so, dass die Rechnung stimmt.');
+    setQuestionText('Setze die Klammern so, dass die Rechnung stimmt. Tippe dazu zwischen die Zeichen.');
     var form = document.createElement('form');form.className = 'bracket-set-form';form.noValidate = true;
-    var instruction = document.createElement('p');instruction.className = 'bracket-instruction';
-    instruction.textContent = 'Tippe in einen Zwischenraum, um eine Klammer zu setzen. Bei mehreren Klammern kannst du öffnen, schließen und wieder entfernen.';
     var line = document.createElement('div');line.className = 'bracket-expression';line.setAttribute('role','group');line.setAttribute('aria-label','Rechnung mit antippbaren Zwischenräumen für Klammern');
     function live(){return answering && revision === sessionRevision;}
     function renderGaps(){
@@ -1534,7 +1532,7 @@
     var reset = document.createElement('button');reset.type = 'button';reset.className = 'secondary-btn';reset.textContent = 'Zurücksetzen';
     reset.addEventListener('click',function(){if(!live())return;gapStates=[];renderGaps();feedbackText.textContent='';feedbackText.className='feedback';});
     var check = document.createElement('button');check.type = 'submit';check.className = 'primary-btn';check.textContent = 'Klammern prüfen';
-    form.appendChild(instruction);form.appendChild(line);actions.appendChild(reset);actions.appendChild(check);form.appendChild(actions);
+    form.appendChild(line);actions.appendChild(check);actions.appendChild(reset);form.appendChild(actions);
     form.addEventListener('submit',function(event){
       event.preventDefault();if(!live())return;
       var expression='';
