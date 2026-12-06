@@ -1481,74 +1481,70 @@
   }
 
   function renderBracketSetQuestion(key, exercise){
-    var revision = sessionRevision, opens = [], closes = [], toggles = [];
-    questionText.classList.add('word-question');
+    var revision = sessionRevision, gapStates = [], gapButtons = [];
+    questionText.classList.add('word-question','bracket-set-question');
+    choicesWrap.classList.add('bracket-set-choices');
     choicesWrap.classList.remove('word-choices','keypad');
     choicesWrap.innerHTML = '';
     feedbackText.textContent = '';feedbackText.className = 'feedback';awaitTap = false;
     questionExplanation = exercise.explanation;questionStartTime = Date.now();
-    setQuestionText('Tippe die Klammern an die passenden Stellen.');
+    setQuestionText('Setze die Klammern so, dass die Rechnung stimmt.');
     var form = document.createElement('form');form.className = 'bracket-set-form';form.noValidate = true;
-    var target = document.createElement('p');target.className = 'bracket-target';
-    target.textContent = 'Das Ergebnis soll ' + exercise.correct + ' sein.';
     var instruction = document.createElement('p');instruction.className = 'bracket-instruction';
-    instruction.textContent = 'Tippe auf ( oder ) zwischen den Zahlen und Rechenzeichen. Verschachtelte Klammern sind möglich.';
-    var line = document.createElement('div');line.className = 'bracket-expression';line.setAttribute('role','group');line.setAttribute('aria-label','Rechnung mit antippbaren Klammerstellen');
-    var preview = document.createElement('p');preview.className = 'bracket-preview';preview.setAttribute('aria-live','polite');
+    instruction.textContent = 'Tippe in einen Zwischenraum, um eine Klammer zu setzen. Bei mehreren Klammern kannst du öffnen, schließen und wieder entfernen.';
+    var line = document.createElement('div');line.className = 'bracket-expression';line.setAttribute('role','group');line.setAttribute('aria-label','Rechnung mit antippbaren Zwischenräumen für Klammern');
     function live(){return answering && revision === sessionRevision;}
-    function renderPreview(){
-      var value = '';
-      for (var i = 0; i <= exercise.tokens.length; i++){
-        if (closes[i]) value += ')';
-        if (opens[i]) value += '(';
-        if (i < exercise.tokens.length) value += exercise.tokens[i];
-      }
-      preview.textContent = value ? 'Deine Rechnung: ' + value : 'Deine Rechnung: ' + exercise.prompt;
-      toggles.forEach(function(button){
-        var active = button.dataset.kind === 'open' ? !!opens[Number(button.dataset.gap)] : !!closes[Number(button.dataset.gap)];
-        button.classList.toggle('selected',active);button.setAttribute('aria-pressed',active ? 'true' : 'false');
+    function renderGaps(){
+      gapButtons.forEach(function(button,gap){
+        var state=gapStates[gap]||0;
+        button.textContent=state===1?'(':state===2?')':'';
+        button.classList.toggle('opening',state===1);button.classList.toggle('closing',state===2);
+        button.setAttribute('aria-pressed',state?'true':'false');
+        button.setAttribute('aria-label',state===1?'Öffnende Klammer entfernen oder schließen, Stelle '+(gap+1):state===2?'Schließende Klammer entfernen, Stelle '+(gap+1):'Klammer an Stelle '+(gap+1)+' setzen');
       });
-    }
-    function addToggle(gap,kind){
-      var button = document.createElement('button');button.type = 'button';button.className = 'bracket-toggle';
-      button.textContent = kind === 'open' ? '(' : ')';button.dataset.gap = String(gap);button.dataset.kind = kind;
-      button.setAttribute('aria-pressed','false');
-      button.setAttribute('aria-label',(kind === 'open' ? 'Öffnende' : 'Schließende')+' Klammer an Stelle '+(gap+1)+' setzen');
-      button.addEventListener('click',function(){
-        if (!live()) return;
-        if (kind === 'open') opens[gap] = !opens[gap]; else closes[gap] = !closes[gap];
-        renderPreview();
-      });
-      toggles.push(button);return button;
     }
     for (var gap = 0; gap <= exercise.tokens.length; gap++){
-      var marker = document.createElement('span');marker.className = 'bracket-gap';
-      marker.appendChild(addToggle(gap,'close'));marker.appendChild(addToggle(gap,'open'));line.appendChild(marker);
+      (function(gapIndex){
+        var button=document.createElement('button');button.type='button';button.className='bracket-gap';button.dataset.gap=String(gapIndex);
+        button.setAttribute('aria-pressed','false');button.setAttribute('aria-label','Klammer an Stelle '+(gapIndex+1)+' setzen');
+        button.addEventListener('click',function(){
+          if(!live())return;
+          var state=gapStates[gapIndex]||0;
+          if(state===0)gapStates[gapIndex]=1;
+          else if(state===1){
+            var anotherOpen=gapStates.some(function(current,index){return index!==gapIndex && current===1;});
+            gapStates[gapIndex]=anotherOpen?2:0;
+          }else gapStates[gapIndex]=0;
+          renderGaps();
+        });
+        gapButtons.push(button);line.appendChild(button);
+      })(gap);
       if (gap < exercise.tokens.length){
         var token = document.createElement('span');token.className = 'bracket-token';token.textContent = exercise.tokens[gap];line.appendChild(token);
       }
     }
+    var result=document.createElement('span');result.className='bracket-result';result.textContent='= '+exercise.correct;line.appendChild(result);
     var actions = document.createElement('div');actions.className = 'bracket-actions';
     var reset = document.createElement('button');reset.type = 'button';reset.className = 'secondary-btn';reset.textContent = 'Zurücksetzen';
-    reset.addEventListener('click',function(){if(!live())return;opens=[];closes=[];renderPreview();feedbackText.textContent='';feedbackText.className='feedback';});
+    reset.addEventListener('click',function(){if(!live())return;gapStates=[];renderGaps();feedbackText.textContent='';feedbackText.className='feedback';});
     var check = document.createElement('button');check.type = 'submit';check.className = 'primary-btn';check.textContent = 'Klammern prüfen';
-    form.appendChild(target);form.appendChild(instruction);form.appendChild(line);form.appendChild(preview);actions.appendChild(reset);actions.appendChild(check);form.appendChild(actions);
+    form.appendChild(instruction);form.appendChild(line);actions.appendChild(reset);actions.appendChild(check);form.appendChild(actions);
     form.addEventListener('submit',function(event){
       event.preventDefault();if(!live())return;
       var expression='';
       for(var i=0;i<=exercise.tokens.length;i++){
-        if(closes[i])expression+=')';
-        if(opens[i])expression+='(';
+        if(gapStates[i]===2)expression+=')';
+        if(gapStates[i]===1)expression+='(';
         if(i<exercise.tokens.length)expression+=exercise.tokens[i];
       }
       var result=evaluateBracketExpression(expression);
       if(result===null){
-        questionHadHelp=true;feedbackText.className='feedback bad';feedbackText.textContent='Prüfe, ob jede Klammer ein Gegenstück hat und alle Zahlen verbunden sind.';return;
+        questionHadHelp=true;feedbackText.className='feedback bad';feedbackText.textContent='Prüfe, ob jede öffnende Klammer geschlossen ist und Zahlen sowie Rechenzeichen zusammenpassen.';return;
       }
-      toggles.forEach(function(button){button.disabled=true;});reset.disabled=true;check.disabled=true;
+      gapButtons.forEach(function(button){button.disabled=true;});reset.disabled=true;check.disabled=true;
       onAnswer(key,result,exercise.correct,null,true,'Klammern setzen');
     });
-    choicesWrap.appendChild(form);renderPreview();
+    choicesWrap.appendChild(form);renderGaps();
   }
 
   function specialQuestion(skill){
@@ -2534,6 +2530,8 @@
 
   function renderQuestion(){
     answerFeedbackToken++;awaitTap=false;questionHadHelp=false;
+    questionText.classList.remove('bracket-set-question');
+    choicesWrap.classList.remove('bracket-set-choices');
     if (state.today.index >= state.today.queue.length){
       finishSession();
       return;

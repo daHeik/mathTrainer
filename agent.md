@@ -60,7 +60,8 @@ toolchain just for a small change unless the task specifically requires it.
 - Prefer DOM APIs and `textContent` for dynamic user data. Only use
   `innerHTML` for content assembled entirely from trusted application values.
 - Maintain the responsive, touch-first layout, iOS safe-area handling, and
-  accessibility behavior. In particular, do not disable pinch zoom.
+  accessibility behavior. The trainer's page zoom is disabled by explicit
+  product direction; do not re-enable pinch zoom without a new user request.
 - Keep controls usable on both touch devices and desktop browsers.
 - Facts are stored canonically with `a <= b`; display order may be randomized.
   Preserve this invariant when changing question or progress logic.
@@ -299,8 +300,8 @@ All games use prepareGameCanvas() for Retina bitmaps, bounded by ~8M pixels.
 Logical dimensions are canvas.viewHeight/game.viewHeight, not canvas.height;
 touch mapping, physics and resizing must not depend on backing pixel density.
 Modal height/top follow visualViewport independently of the app shell; scroll
-only enough to keep the focused modal input visible. Unlike the source, keep
-pinch zoom enabled per this project's accessibility convention.
+only enough to keep the focused modal input visible. The trainer page disables
+pinch zoom by explicit user request, while local canvas gestures remain usable.
 Run `node tests/offline.test.js` for the cached asset graph and open
 `tests/layout-preview.html` for narrow portrait/landscape visual checks.
 Home learning modes run advanced/new to basic: precedence, brackets, semi, written,
@@ -375,7 +376,7 @@ Thirteenth reward, `frog-punch.js` loaded before app.js (normalization dependenc
 credit; no collision attempts. Consume only at first round start, not selection.
 750ms single-frog windows, 1s per frog in a simultaneous pair (including
 rise/fall); pairs about every 15 seconds, 15 holes
-(3×5 portrait, 5×3 wide/landscape). Keep targets >=44px and preserve pinch zoom.
+(3×5 portrait, 5×3 wide/landscape). Keep targets >=44px.
 Freeze simulation/input on shared pause/visibility handling; CSS rotation changes
 no hole indices. Use `FrogPunch.advance` before hits to reject expired targets.
 Perfect means every appearance hit, not just every unique hole. Confetti is
@@ -416,7 +417,7 @@ For active native question inputs at visualViewport.scale=1, follow BOTH visible
 height and offsetTop: learning-input-viewport fixes the body at --app-top with
 --app-height. keepLearningInputVisible scrolls only screen-question minimally.
 Reset on focusout/view changes; preserve standalone 100vh fallback, independent
-modal geometry, viewport write deduplication and pinch zoom. Do not claim desktop
+modal geometry and viewport write deduplication. Do not claim desktop
 simulation verifies the installed iPhone keyboard.
 After onAnswer, wrong feedback waits indefinitely for a fresh touch/click;
 correct feedback keeps its timer but supports immediate skip. Capture handlers
@@ -445,7 +446,8 @@ part/total/rest phases; desktop Enter cannot verify the native iPhone UI.
 At min-width 760px in landscape, semi-mode uses a shared heading plus two
 columns: context/remainders/history and current inputs/actions. Keep input and
 button targets >=48px, total/rest side by side, and the source equation visible.
-Preserve stacking on narrow/portrait views, natural field order and normal zoom.
+Preserve stacking on narrow/portrait views, natural field order and the trainer's
+fixed page scale.
 Only long completed-work lists get an independently scrollable, keyboard-focusable
 area with an accessible name and height based on --app-height. Never discard
 steps to fit the view. tests/layout-preview.html?layout=tablet shows 1024x400 and
