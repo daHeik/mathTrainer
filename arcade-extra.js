@@ -504,6 +504,22 @@
       {name:'Sonnenorbit',color:'#fbbd60',points:[[104,487],[22,279],[42,68],[239,113]],time:.98,exit:[272,115],pointsWon:160},
       {name:'Hyperraum',color:'#fa8cad',points:[[232,170],[464,109],[450,491],[319,696]],time:1.25,exit:[-240,220],pointsWon:250}
     ];
+    // Coin row at the top: yellow 25, green 50, purple 100 points; each cleared row brings the next colour.
+    var coinTiers=[{name:'gelb',value:25,color:'#ffd23f',rim:'#b9861a'},{name:'grün',value:50,color:'#58d77a',rim:'#25903f'},{name:'lila',value:100,color:'#b07cff',rim:'#6b3fb8'}];
+    function fillCoins(s){s.coins=[];for(var i=0;i<8;i++)s.coins.push({x:65+i*50,y:84,alive:true});}
+    function hitCoins(s,b){
+      var tier=coinTiers[s.coinTier];
+      s.coins.forEach(function(coin){
+        if(coin.alive&&wallBounce(b,coin.x,coin.y,coin.x,coin.y,22,.8)){
+          coin.alive=false;s.score+=tier.value;s.coinFlash.push({x:coin.x,y:coin.y,until:s.elapsed+.35,color:tier.color});
+        }
+      });
+      if(s.coins.every(function(coin){return !coin.alive;})){
+        if(s.coinTier<coinTiers.length-1){s.coinTier++;notice(s,'Münzreihe geschafft! Jetzt '+coinTiers[s.coinTier].name+': je '+coinTiers[s.coinTier].value);}
+        else{s.score+=500;notice(s,'Lila Reihe geräumt! +500');}
+        fillCoins(s);
+      }
+    }
     function ridePoint(route,t){
       var p=route.points,u=1-t;
       return [0,1].map(function(i){return u*u*u*p[0][i]+3*u*u*t*p[1][i]+3*u*t*t*p[2][i]+t*t*t*p[3][i];});
@@ -553,6 +569,7 @@
               b.vx+=(b.x-p[0])*5;b.vy+=(b.y-p[1])*5;s.score+=20;s.lamps[i%3]=true;s.flash[i]=s.elapsed+.24;
             }
           });
+          hitCoins(s,b);
           pinRails.forEach(function(r){wallBounce(b,r[0],r[1],r[2],r[3],15,.86);});
           decks.forEach(function(deck){
             ['left','right'].forEach(function(side){
@@ -614,6 +631,13 @@
       for(var i=0;i<3;i++){
         var x=183+57*i;dot(c,x,1102,11,'#151930');dot(c,x,1102,7,s.lamps[i]?['#ffbd68','#8eead6','#d6a4ff'][i]:'#565570');
       }
+      s.coins.forEach(function(coin){
+        if(!coin.alive)return;var tier=coinTiers[s.coinTier];
+        dot(c,coin.x+1,coin.y+3,13,'#141a2f');dot(c,coin.x,coin.y,13,tier.rim);dot(c,coin.x,coin.y,10.5,tier.color);
+        text(c,String(tier.value),coin.x,coin.y+4,10,tier.rim);
+      });
+      s.coinFlash=s.coinFlash.filter(function(f){return f.until>s.elapsed;});
+      s.coinFlash.forEach(function(f){var k=(f.until-s.elapsed)/.35;c.globalAlpha=k;dot(c,f.x,f.y,13+(1-k)*14,f.color);c.globalAlpha=1;});
       pinRoutes.forEach(function(route,i){paintRoute(c,route,i!==3||s.lamps.every(Boolean));});
       pinRails.forEach(function(r){
         line(c,r[0],r[1]+4,r[2],r[3]+4,17,'#11172d');line(c,r[0],r[1],r[2],r[3],13,'#58658c');
@@ -851,7 +875,7 @@
       golf:{title:'Mini-Golf',fixedHeight:640,help:'Ziehe auf der Bahn zurück und lasse los. Die Linie zeigt das Ziel. Am Rechner: ← → zielen, ↑ ↓ für die Kraft, Leertaste schlägt.',init:function(s){s.hole=1;golfCourse(s);},update:updateGolf,draw:drawGolf,recover:function(s){s.strokes=0;},action:golfAction,pointer:golfPointer},
       grab:{title:'Schatzgreifer',fixedHeight:640,help:'Tippe zum Start. Tippe erneut oder drücke die Leertaste, wenn der Greifer auf einen Schatz zeigt. Fange Fische und den Schatz der Krabbe. Stiefel und Dosen kosten Punkte. Du hast drei aktive Minuten.',init:function(s){s.reef=1;s.angle=0;resetHook(s);fillSeabed(s);},update:updateGrab,draw:drawGrab,recover:resetHook,
         action:function(s,a){if(a!=='fire'||s.phase!=='swing')return;if(s.awaitingStart){begin('grab');return;}s.phase='out';}},
-      pinball:{title:'Taschen-Flipper',help:'Tippe links oder rechts oder drücke die jeweilige Pfeiltaste. Die Startrampe bringt die Kugel ins Spiel. Alle drei Flipperpaare reagieren mit. Sammle drei Bumperfarben und triff oben den Hyperraum.',init:function(s){s.lamps=[false,false,false];s.flash=[];servePin(s);},update:updatePin,draw:drawPin,recover:servePin,
+      pinball:{title:'Taschen-Flipper',help:'Tippe links oder rechts oder drücke die jeweilige Pfeiltaste. Die Startrampe bringt die Kugel ins Spiel. Alle drei Flipperpaare reagieren mit. Sammle drei Bumperfarben und triff oben den Hyperraum. Schieß oben die Münzreihe ab: gelb 25, grün 50, lila 100 Punkte.',init:function(s){s.lamps=[false,false,false];s.flash=[];s.coinTier=0;s.coinFlash=[];fillCoins(s);servePin(s);},update:updatePin,draw:drawPin,recover:servePin,
         action:function(s,a){if((a==='left'||a==='right')&&begin('pinball')&&!s.flips[a])s.flips[a]=.2;}},
       doodle:{title:'Doodle Jump',help:'Du springst automatisch. Halte links/rechts oder ziehe die Figur. Federn tragen dich höher.',init:initDoodle,update:updateDoodle,draw:drawDoodle,recover:recoverDoodle},
       tiles:{title:'2048',help:'Tippe zum Starten. Wische in eine Richtung. Gleiche Zahlen verschmelzen. Ein Versuch pro Spiel!',init:initTiles,update:updateTiles,draw:drawTiles},

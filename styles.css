@@ -1332,3 +1332,10 @@ body.paper-view #app {grid-row:1;}
 }
 #paperCanvas {display:block;position:sticky;top:0;left:0;cursor:crosshair;user-select:none;-webkit-user-select:none;touch-action:none;}
 #paperHint {margin:0 0 4px;color:var(--ink-soft);font-size:.8rem;}
+
+.arcade-leaderboard {margin-top:8px;text-align:left;}
+.arcade-leaderboard h2 {margin:0 0 4px;font-size:.68rem;text-transform:uppercase;letter-spacing:.12em;opacity:.8;}
+.arcade-leaders {display:grid;gap:2px;margin:0;padding:0;list-style:none;font-size:.8rem;}
+.arcade-leaders li {display:flex;justify-content:space-between;padding:2px 8px;border-radius:8px;background:rgba(0,0,0,.08);border:1px solid transparent;font-variant-numeric:tabular-nums;}
+.arcade-leaders li.frog-current {background:#ffedb4;border-color:#ce9632;color:#805315;}
+@media(max-height:500px) and (orientation:landscape){.arcade-leaderboard {display:none;}}

@@ -281,6 +281,8 @@
         chickenLeaderboard: [],
         bestFrogScore: 0,
         frogLeaderboard: [],
+        brickLeaderboard: [],
+        pinballLeaderboard: [],
         gamesPlayed: 0,
         gamesTrackedSince: today
       }
@@ -539,6 +541,8 @@
     });
     p.reward.frogLeaderboard=FrogPunch.topFive(p.reward.frogLeaderboard);
     p.reward.chickenLeaderboard=ChickenShooter.topFive(p.reward.chickenLeaderboard);
+    p.reward.brickLeaderboard=arcadeTopFive(p.reward.brickLeaderboard,'brick');
+    p.reward.pinballLeaderboard=arcadeTopFive(p.reward.pinballLeaderboard,'pinball');
     if(!Number.isSafeInteger(p.reward.bestChickenScore))p.reward.bestChickenScore=p.reward.chickenLeaderboard.length?p.reward.chickenLeaderboard[0].score:0;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(p.reward.gamesTrackedSince || '')) p.reward.gamesTrackedSince = todayStr();
     if (typeof p.reward.bestTowerScore !== 'number' || p.reward.bestTowerScore < 0){
@@ -1509,12 +1513,14 @@
         button.setAttribute('aria-pressed','false');button.setAttribute('aria-label','Klammer an Stelle '+(gapIndex+1)+' setzen');
         button.addEventListener('click',function(){
           if(!live())return;
-          var state=gapStates[gapIndex]||0;
-          if(state===0)gapStates[gapIndex]=1;
+          var state=gapStates[gapIndex]||0,depth=0;
+          for(var left=0;left<gapIndex;left++){if(gapStates[left]===1)depth++;else if(gapStates[left]===2&&depth>0)depth--;}
+          // Open bracket to the left: first tap closes it, next tap opens a new one.
+          if(state===0)gapStates[gapIndex]=depth>0?2:1;
           else if(state===1){
-            var anotherOpen=gapStates.some(function(current,index){return index!==gapIndex && current===1;});
+            var anotherOpen=depth===0&&gapStates.some(function(current,index){return index!==gapIndex && current===1;});
             gapStates[gapIndex]=anotherOpen?2:0;
-          }else gapStates[gapIndex]=0;
+          }else gapStates[gapIndex]=depth>0?1:0;
           renderGaps();
         });
         gapButtons.push(button);line.appendChild(button);
@@ -4800,6 +4806,36 @@
   var ARCADE_LABELS={brick:'Brick',snake:'Snake',snow:'Snow',runner:'Runner',doodle:'Doodle',tiles:'Tiles',maze:'Maze',asteroid:'Asteroid',golf:'Golf',grab:'Grab',pinball:'Pinball',merge:'Merge',harbor:'Harbor'};
   var ARCADE_RECORDS={brick:'bestBrickScore',snake:'bestSnakeScore',snow:'bestSnowScore',runner:'bestRunnerScore',doodle:'bestDoodleScore',tiles:'bestTilesScore',maze:'bestMazeScore',asteroid:'bestAsteroidScore',golf:'bestGolfScore',grab:'bestGrabScore',pinball:'bestPinballScore',merge:'bestMergeScore',harbor:'bestHarborScore'};
   var extraArcade=VocabArcade.create({prepare:prepareGameCanvas,get:function(kind){return arcadeGames[kind];},begin:beginArcadeAttempt,lose:loseArcadeAttempt,finish:finishArcadeGame,advance:activeGameStep,decor:drawSeasonSky,season:currentGameSeason});
+  // Top-5 lists for Bricks and Taschen-Flipper: {id,at,score}, only finished non-demo games.
+  var ARCADE_LEADER_KINDS=['brick','pinball'],arcadeEntrySerial=0;
+  function arcadeLeaderKey(kind){return kind+'Leaderboard';}
+  function arcadeTopFive(input,kind){
+    var seen={},pattern=new RegExp('^'+kind+'-[a-z0-9-]{1,64}$');
+    return (Array.isArray(input)?input:[]).filter(function(e){
+      if(!e||!Number.isSafeInteger(e.score)||e.score<0||!Number.isFinite(e.at)||e.at<0||e.at>8640000000000000||typeof e.id!=='string'||!pattern.test(e.id)||seen[e.id])return false;
+      seen[e.id]=true;return true;
+    }).map(function(e,i){return {id:e.id,at:e.at,score:e.score,order:i};}).sort(function(a,b){return b.score-a.score||b.at-a.at||a.order-b.order;}).slice(0,5).map(function(e){return {id:e.id,at:e.at,score:e.score};});
+  }
+  function arcadeLeaders(kind){
+    if(ARCADE_LEADER_KINDS.indexOf(kind)===-1||!state||!state.reward)return;
+    var list=document.getElementById(kind+'Leaders');if(!list)return;list.textContent='';
+    var entries=state.reward[arcadeLeaderKey(kind)]||[],g=arcadeGames[kind];
+    for(var i=0;i<5;i++){
+      var li=document.createElement('li'),value=document.createElement('strong'),entry=entries[i];
+      if(entry){
+        var d=new Date(entry.at),label=String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0');
+        li.textContent=(i+1)+'. · '+label;value.textContent=String(entry.score);
+        if(g&&g.leaderboardId===entry.id){li.classList.add('frog-current');li.setAttribute('aria-current','true');}
+        li.setAttribute('aria-label','Platz '+(i+1)+': '+label+', '+entry.score+' Punkte');
+      }else{li.textContent=(i+1)+'. · –';value.textContent='–';li.setAttribute('aria-label','Platz '+(i+1)+': noch kein Spiel');}
+      li.appendChild(value);list.appendChild(li);
+    }
+  }
+  function arcadeSaveResult(kind){
+    var g=arcadeGames[kind];if(ARCADE_LEADER_KINDS.indexOf(kind)===-1||!g||g.isDemo||g.leaderboardId||!(g.score>0))return;
+    var now=Date.now(),key=arcadeLeaderKey(kind);g.leaderboardId=kind+'-'+now+'-'+(++arcadeEntrySerial);
+    state.reward[key]=arcadeTopFive([{id:g.leaderboardId,at:now,score:g.score}].concat(state.reward[key]||[]),kind);saveState();
+  }
   function arcadeRecord(kind){var g=arcadeGames[kind],key=ARCADE_RECORDS[kind];if(g&&!(g.isDemo&&['golf','grab','pinball','merge','harbor'].indexOf(kind)!==-1)&&g.score>state.reward[key]){state.reward[key]=g.score;saveState();}}
   function arcadeHud(kind){
     var g=arcadeGames[kind];if(!g)return;
@@ -4807,8 +4843,8 @@
     Object.keys(values).forEach(function(key){var node=el(kind+key);if(node.textContent!==values[key])node.textContent=values[key];});
   }
   function stopArcadeGame(kind){if(extraPointers)delete extraPointers[kind];if(kind==='brick')brickPointer=null;else if(kind==='runner')runnerPointer=null;else snakeSwipe=null;var g=arcadeGames[kind];if(!g)return;arcadeRecord(kind);g.active=false;if(g.frame)cancelAnimationFrame(g.frame);arcadeGames[kind]=null;}
-  function arcadeMessage(kind,title,message){el(kind+'OverlayTitle').textContent=title;el(kind+'OverlayText').textContent=message;el(kind+'Overlay').hidden=false;}
-  function finishArcadeGame(kind,title){var g=arcadeGames[kind];g.running=false;g.active=false;g.awaitingStart=false;if(kind==='tiles'){g.anim=0;g.pending=null;delete extraPointers[kind];extraArcade.draw(kind);}arcadeRecord(kind);arcadeHud(kind);arcadeMessage(kind,title,(g.attempts>=(kind==='tiles'?1:3)&&g.lastCrashReason?g.lastCrashReason+' · ':'')+g.score+' Punkte · Deine nächste Belohnung wartet beim nächsten Lernziel.');updatePlayAgainButton(el(kind+'AgainBtn'),g.isDemo);if(g.isDemo){el(kind+'AgainBtn').style.display='block';el(kind+'AgainBtn').textContent='Nochmal spielen';}}
+  function arcadeMessage(kind,title,message){arcadeLeaders(kind);el(kind+'OverlayTitle').textContent=title;el(kind+'OverlayText').textContent=message;el(kind+'Overlay').hidden=false;}
+  function finishArcadeGame(kind,title){var g=arcadeGames[kind];g.running=false;g.active=false;g.awaitingStart=false;if(kind==='tiles'){g.anim=0;g.pending=null;delete extraPointers[kind];extraArcade.draw(kind);}arcadeRecord(kind);arcadeSaveResult(kind);arcadeHud(kind);arcadeMessage(kind,title,(g.attempts>=(kind==='tiles'?1:3)&&g.lastCrashReason?g.lastCrashReason+' · ':'')+g.score+' Punkte · Deine nächste Belohnung wartet beim nächsten Lernziel.');updatePlayAgainButton(el(kind+'AgainBtn'),g.isDemo);if(g.isDemo){el(kind+'AgainBtn').style.display='block';el(kind+'AgainBtn').textContent='Nochmal spielen';}}
   function startArcadeGame(kind,demo){
     if(demo!==true&&state.reward.availablePlays<1)return;
     stopArcadeGame(kind);
@@ -4859,6 +4895,7 @@
     }
   }
   function resetBrickBall(){var g=arcadeGames.brick;g.speedFactor=g.speedFactor||1;g.ballRadius=g.ballRadius||6;g.ballSpeed=brickLevelSpeed(g.level)*g.speedFactor;g.paddle.x=Math.max(8,Math.min(472-g.paddle.w,g.paddle.x));g.drops=[];g.particles=[];g.balls=[{x:g.paddle.x+g.paddle.w/2,y:g.paddle.y-g.ballRadius-1,r:g.ballRadius,vx:0,vy:0}];}
+  var BRICK_MAX_BALLS=120;
   var BRICK_EXTRAS={
     wide:{label:'Schläger breiter',symbol:'↔+',color:'#83e2b3'},
     narrow:{label:'Schläger schmaler',symbol:'↔−',color:'#ff9696'},
@@ -4869,7 +4906,7 @@
     slow:{label:'Ball langsamer',symbol:'«',color:'#83e2b3'}
   };
   function brickExtraEligible(g,type){
-    return type==='small'?g.ballRadius>6:type==='big'?g.ballRadius<12:type==='multi'?g.balls.length<3:type==='wide'?g.paddle.w<240:type==='narrow'?g.paddle.w>56:type==='fast'?g.speedFactor<1.6:type==='slow'?g.speedFactor>.65:false;
+    return type==='small'?g.ballRadius>6:type==='big'?g.ballRadius<12:type==='multi'?g.balls.length<BRICK_MAX_BALLS:type==='wide'?g.paddle.w<240:type==='narrow'?g.paddle.w>56:type==='fast'?g.speedFactor<1.6:type==='slow'?g.speedFactor>.65:false;
   }
   function applyBrickExtra(type){
     var g=arcadeGames.brick,p=g.paddle;
@@ -4884,7 +4921,8 @@
       g.speedFactor=factor;g.ballSpeed=brickLevelSpeed(g.level)*factor;
       g.balls.forEach(function(b){var speed=Math.hypot(b.vx,b.vy);if(speed){b.vx*=g.ballSpeed/speed;b.vy*=g.ballSpeed/speed;}});
     }else if(type==='multi'){
-      var b=g.balls[0];[-.35,.35].forEach(function(angle){if(g.balls.length<3)g.balls.push({x:b.x,y:b.y,r:g.ballRadius,vx:b.vx*Math.cos(angle)-b.vy*Math.sin(angle),vy:b.vx*Math.sin(angle)+b.vy*Math.cos(angle)});});
+      // Every active ball becomes three (the original plus two angled copies); only a high safety cap limits the total.
+      g.balls.slice().forEach(function(b){[-.35,.35].forEach(function(angle){if(g.balls.length<BRICK_MAX_BALLS)g.balls.push({x:b.x,y:b.y,r:g.ballRadius,vx:b.vx*Math.cos(angle)-b.vy*Math.sin(angle),vy:b.vx*Math.sin(angle)+b.vy*Math.cos(angle)});});});
     }
     g.extraNotice={text:BRICK_EXTRAS[type].label,color:BRICK_EXTRAS[type].color,until:g.elapsed+2};return true;
   }
