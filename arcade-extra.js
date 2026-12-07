@@ -373,26 +373,25 @@
       S:{size:1,factor:1,weight:285},M:{size:1.45,factor:2,weight:215},
       L:{size:2,factor:3,weight:150},XL:{size:2.8,factor:5,weight:105}
     };
-    // One fish per lane. glide is its top speed on screen (slower when deeper),
+    // One fish per lane. glide is its speed on screen (slower when deeper),
     // sizes the order in which it returns after being caught.
     var fishLanes=[
-      {depth:152,points:10,glide:215,sizes:['S'],body:'#ffb35c',fin:'#e47138'},
-      {depth:202,points:15,glide:180,sizes:['S'],body:'#f2d45c',fin:'#d99a2b'},
-      {depth:252,points:25,glide:145,sizes:['M','S'],body:'#67cfc1',fin:'#e9a661'},
-      {depth:300,points:30,glide:118,sizes:['S','M'],body:'#8fd67a',fin:'#4f9e5a'},
-      {depth:348,points:40,glide:94,sizes:['M','S'],body:'#7fb2f0',fin:'#4d7fd0'},
-      {depth:402,points:45,glide:72,sizes:['L','S','M'],body:'#b99af0',fin:'#8662c9'},
-      {depth:446,points:55,glide:52,sizes:['S','L','M','XL'],body:'#f4a3c8',fin:'#c65f95'},
-      {depth:492,points:60,glide:34,sizes:['XL','M','XL','S'],body:'#f08a86',fin:'#c24f62'}
+      {depth:152,points:10,glide:140,sizes:['S'],body:'#ffb35c',fin:'#e47138'},
+      {depth:202,points:15,glide:118,sizes:['S'],body:'#f2d45c',fin:'#d99a2b'},
+      {depth:252,points:25,glide:96,sizes:['M','S'],body:'#67cfc1',fin:'#e9a661'},
+      {depth:300,points:30,glide:80,sizes:['S','M'],body:'#8fd67a',fin:'#4f9e5a'},
+      {depth:348,points:40,glide:68,sizes:['M','S'],body:'#7fb2f0',fin:'#4d7fd0'},
+      {depth:402,points:45,glide:58,sizes:['L','S','M'],body:'#b99af0',fin:'#8662c9'},
+      {depth:446,points:55,glide:50,sizes:['S','L','M','XL'],body:'#f4a3c8',fin:'#c65f95'},
+      {depth:492,points:60,glide:42,sizes:['XL','M','XL','S'],body:'#f08a86',fin:'#c24f62'}
     ];
     function grow(fish){
       var kind=fish.sizes[fish.turn%fish.sizes.length],form=fishSizes[kind];
       fish.kind=kind;fish.size=form.size;fish.weight=form.weight;fish.value=fish.points*form.factor;
-      fish.speed=fish.glide/(236-30*form.size);
     }
     function fillSeabed(s){
       s.treasures=fishLanes.map(function(lane,i){
-        var fish={type:'fish',x:240,y:lane.depth,seed:i*1.7,turn:0,readyAt:0,facing:1};
+        var fish={type:'fish',x:240,y:lane.depth,seed:i*1.7,turn:0,readyAt:0,facing:Math.cos(i*1.7)>=0?1:-1};
         Object.keys(lane).forEach(function(key){fish[key]=lane[key];});
         grow(fish);
         return fish;
@@ -400,7 +399,8 @@
         var x=55+i*92,y=538+i%2*20;
         return {type:type,x:x,y:y,home:x,r:catchTypes[type].r,readyAt:0,facing:1};
       }));
-      s.treasures.forEach(function(t){if(t.type==='fish')swim(t,0);});
+      // At the start the fish are already spread across the water.
+      s.treasures.forEach(function(t){if(t.type==='fish')t.x=240+(236-30*t.size)*Math.sin(t.seed);});
       s.crab={x:240,y:550,readyAt:0};s.delivered=0;
       s.streak=0;s.swarm=false;s.bonusMs=0;
       s.shark=null;s.sharkAt=30;s.sharks=0;s.gold=null;s.goldAt=18;s.golds=0;
@@ -416,7 +416,7 @@
         [170,228,278,322,368,412,462,508].forEach(function(depth,i){
           var fish={type:'fish',x:240,y:depth,depth:depth,seed:i*2.3+.8,turn:0,readyAt:0,facing:1,
             points:15+i*5,glide:190-i*18,sizes:i%3===2?['M','S']:['S'],body:fishLanes[i].body,fin:fishLanes[i].fin};
-          grow(fish);swim(fish,now);s.treasures.push(fish);
+          grow(fish);enterFrom(fish,i%2?-1:1,i*12);s.treasures.push(fish);
         });
       }
       if(now>=s.goldAt&&!s.gold){
@@ -445,11 +445,17 @@
       var shark=s.shark,cargo=s.cargo;if(!shark||shark.warn>0||!cargo)return;
       var p=hookTip(s);
       if(Math.pow((p.x-shark.x)/70,2)+Math.pow((p.y+cargoDrop(cargo)-shark.y)/34,2)>=1)return;
-      cargo.readyAt=s.elapsed+3.5;s.cargo=null;s.streak=0;sound('shark');notice(s,'Der Hai hat deine Beute geschnappt!');
+      cargo.readyAt=s.elapsed+3.5;if(cargo.sizes)enterFrom(cargo,-cargo.facing,0);s.cargo=null;s.streak=0;sound('shark');notice(s,'Der Hai hat deine Beute geschnappt!');
     }
-    function swim(t,now){
-      var a=now*t.speed+t.seed;
-      t.x=240+(236-30*t.size)*Math.sin(a);t.y=t.depth+10/t.size*Math.sin(now*1.6+t.seed);t.facing=Math.cos(a)>=0?1:-1;
+    // Straight lanes with a turn at the edge; a fish outside the picture keeps heading inwards.
+    function swim(t,now,dt){
+      var margin=4+30*t.size;
+      t.x+=t.facing*t.glide*dt;t.y=t.depth+10/t.size*Math.sin(now*1.6+t.seed);
+      if((t.facing>0&&t.x>480-margin)||(t.facing<0&&t.x<margin))t.facing=-t.facing;
+    }
+    // Put a fish just outside one side so that it swims into the picture.
+    function enterFrom(t,side,behind){
+      t.facing=side;t.x=side>0?-32*t.size-behind:480+32*t.size+behind;
     }
     // Fish are hit on their drawn body (an ellipse), everything else on a circle.
     function hooked(t,p){
@@ -461,7 +467,7 @@
     function updateGrab(s,dt){
       dt=tick(s,dt);if(!dt)return;
       var now=s.elapsed;
-      s.treasures.forEach(function(t){if(t.type==='fish')swim(t,now);});
+      s.treasures.forEach(function(t){if(t.type==='fish'&&t.readyAt<=now)swim(t,now,dt);});
       s.crab.x=240+174*Math.sin(now*.36);
       grabEvents(s,dt);
       if(s.phase==='swing'){s.angle=Math.sin(now*1.46)*1.07;return;}
@@ -483,7 +489,7 @@
           s.score+=value;s.streak=base>0?s.streak+1:0;
           // Big fish take longer to come back.
           cargo.readyAt=now+Math.max(3.5,cargo.type==='fish'?base/20:0);
-          if(cargo.type==='fish'){if(cargo.sizes){cargo.turn++;grow(cargo);}}
+          if(cargo.type==='fish'){if(cargo.sizes){cargo.turn++;grow(cargo);enterFrom(cargo,-cargo.facing,0);}}
           else if(cargo.type!=='crown')cargo.x=clamp(cargo.home+Math.sin(now)*33,32,448);
           if(value>0)s.delivered++;
           notice(s,(value>0?'+':'')+value+' Punkte'+(factor>1?' (×'+factor+')':''));
