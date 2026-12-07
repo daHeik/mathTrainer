@@ -150,6 +150,39 @@ assert(pin.lamps[0]);assert.equal(pin.score,20);
 });
 pin.ball.y=1490;pin.safeUntil=0;api.update('pinball',.02);
 assert.equal(pin.attempts,1);assert(pin.ball.y<1350&&pin.ride);
+pin=start('pinball');pin.viewHeight=300;api.resize('pinball',640);
+assert(pin.camera>=0&&pin.camera<=pin.table.height-300,'Rotating the device keeps the camera on the table');
+// Holding a flipper cradles the ball; releasing and pressing again shoots it.
+pin=start('pinball');pin.ride=null;pin.safeUntil=0;pin.ball={x:240,y:700,vx:0,vy:0};
+api.action('pinball','left',true);api.update('pinball',.2);pin.ride=null;pin.ball={x:160,y:1300,vx:0,vy:100};
+for(var f=0;f<240;f++)api.update('pinball',1/60);
+assert.equal(pin.lift.left,1,'Held flipper stays up');
+assert(Math.hypot(pin.ball.vx,pin.ball.vy)<60&&pin.ball.y<1350,'Ball rests on the held flipper');
+api.action('pinball','left',false);
+for(var f=0;f<12;f++)api.update('pinball',1/60);
+assert(pin.lift.left<.01,'Released flipper drops');
+api.action('pinball','left',true);api.update('pinball',.08);
+assert(pin.ball.vy<-600,'Second press shoots the cradled ball');
+// A very short tap still completes the stroke.
+pin=start('pinball');api.action('pinball','right',true);api.action('pinball','right',false);api.update('pinball',.06);
+assert.equal(pin.lift.right,1);
+// Jahrmarkt: can rounds, raffle booth, centred camera.
+var fair=games.pinball={kind:'pinball',tableId:'fair',active:true,running:true,attempts:0,score:0,elapsed:0,viewHeight:960,canvas:{width:480,height:640},ctx:ctx()};
+api.definitions.pinball.init(fair);
+assert.equal(fair.table.name,'Jahrmarkt');assert.equal(fair.coins.length,0);
+assert.equal(fair.camera,-80,'A tall view centres the short table');
+function throwAt(x,y,vy){fair.ride=null;fair.hold=null;fair.ball={x:x,y:y,vx:0,vy:vy};api.update('pinball',.02);}
+for(var round=1;round<=3;round++){
+ [150,240,330].forEach(function(x){throwAt(x,372,300);});
+ assert.equal(fair.banks,round%3);
+ fair.elapsed=fair.canAt;throwAt(240,600,0);assert(fair.cans.every(Boolean),'Cans stand up again');
+}
+assert(fair.score>=1000+2*200+9*50);
+assert.equal(fair.teddies,1);assert(fair.cheer>fair.elapsed,'Main prize is celebrated');api.draw('pinball');
+fair.wheel=8;var before=fair.score;throwAt(84,235,0);
+assert(fair.hold&&fair.score>=before+200&&fair.wheel===0,'Full wheel pays a raffle prize');
+api.update('pinball',.9);assert(!fair.hold,'Booth ejects the ball');
+api.draw('pinball');
 console.log('OK: six golf courses, jump and castle tunnel; timed fishing, signed catches and treasure crab; launch, scrolling, three flipper pairs, tube, orbit and hyperlane.');
 
 var merge=start('merge');
