@@ -183,6 +183,36 @@ fair.wheel=8;var before=fair.score;throwAt(84,235,0);
 assert(fair.hold&&fair.score>=before+200&&fair.wheel===0,'Full wheel pays a raffle prize');
 api.update('pinball',.9);assert(!fair.hold,'Booth ejects the ball');
 api.draw('pinball');
+function startTable(id){var g=games.pinball={kind:'pinball',tableId:id,active:true,running:true,attempts:0,score:0,elapsed:0,viewHeight:640,canvas:{width:480,height:640},ctx:ctx()};api.definitions.pinball.init(g);return g;}
+function place(g,x,y,vx,vy){g.ride=null;g.hold=null;g.ball={x:x,y:y,vx:vx,vy:vy};api.update('pinball',.01);}
+// Uhrturm: alternating stairs count double, twelve starts the ghost hour, the bell pays.
+var tower=startTable('clock');
+function stair(x){place(tower,x,1001,0,-150);assert(tower.ride,'Stair entrance catches the ball');tower.ride=null;}
+stair(150);assert.equal(tower.hour,1);stair(330);assert.equal(tower.hour,3);
+tower.elapsed+=9;stair(150);assert.equal(tower.hour,4,'Alternating too late counts once');
+for(var n=0;n<8;n++)stair(n%2?150:330);
+assert.equal(tower.hour,12);assert(tower.ghostUntil>tower.elapsed);
+var before=tower.score;place(tower,240,145,0,-300);assert.equal(tower.score,before+1000,'Bell jackpot in the ghost hour');
+before=tower.score;stair(150);assert.equal(tower.score,before+300,'Stairs count triple');
+tower.elapsed+=31;place(tower,240,600,0,0);assert.equal(tower.hour,0,'Ghost hour ends and the clock restarts');api.draw('pinball');
+// The single side flipper only reacts to the right key.
+tower.ride=null;api.action('pinball','right',true);api.update('pinball',.06);assert.equal(tower.lift.right,1);api.draw('pinball');
+// Tiefsee: letters open the shell; a closed shell bounces, an open one pays once.
+var deep=startTable('deep');
+place(deep,240,125,0,200);assert(!deep.hold&&deep.pearls===0,'Closed shell only bounces');
+[[105,260],[372,405],[240,420],[140,705],[350,740]].forEach(function(p){place(deep,p[0],p[1],0,0);});
+assert(deep.letters.every(Boolean));
+place(deep,240,170,0,0);assert(deep.hold&&deep.pearls===1&&deep.letters.every(function(v){return !v;}));
+api.update('pinball',1.1);assert(!deep.hold);
+place(deep,70,700,0,0);api.update('pinball',.1);assert(deep.ball.vy<-30,'Current lifts the ball');api.draw('pinball');
+// Orbit: every third hyperspace jump (Mars, Saturn, Neptun) pays the galaxy jackpot.
+var orbit=startTable('orbit');
+for(var jump=1;jump<=3;jump++){
+ orbit.lamps.fill(true);var old=orbit.score;place(orbit,232,171,0,-150);
+ assert(orbit.ride&&orbit.lamps.every(function(v){return !v;}));
+ assert.equal(orbit.score,old+(jump===3?1250:250));assert.equal(orbit.planets,jump%3);orbit.ride=null;
+}
+api.draw('pinball');
 console.log('OK: six golf courses, jump and castle tunnel; timed fishing, signed catches and treasure crab; launch, scrolling, three flipper pairs, tube, orbit and hyperlane.');
 
 var merge=start('merge');
