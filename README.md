@@ -3,7 +3,7 @@
 | Projektinformationen | Stand |
 | --- | --- |
 | Projektablage | `/Users/heik/Documents/Agentic/mathServer` |
-| Version | Basis `6c605a2` (2026-12-07), lokale Änderungen an den Fischbewegungen im Schatzgreifer, PWA-Cache `1x1-trainer-v85`; keine separate semantische App-Version |
+| Version | Basis `8b8f5f4` (2026-12-07), lokale Änderungen am Pages-Workflow, PWA-Cache `1x1-trainer-v85`; keine separate semantische App-Version |
 | Letzte Quellcodeänderung | 2026-12-07 |
 | Letzte Projekt-/README-Änderung | 2026-12-07 |
 | HTML-Anleitung | [mathTrainer-Dokumentation.html](../manuals/mathTrainer-Dokumentation.html) |
@@ -945,6 +945,14 @@ So wird ausschließlich das Artefakt des aktuellen Versuchs veröffentlicht,
 auch wenn ältere Versuche bereits ein Pages-Artefakt hochgeladen hatten.
 Beide Schritte bleiben im selben Job, sodass ein erneuter Job-Lauf das passende
 Artefakt neu hochlädt, bevor er es bereitstellt.
+
+Direkt nach dem Upload führt GitHub das Artefakt gelegentlich noch nicht auf;
+der Veröffentlichungsschritt scheitert dann mit `No artifacts named
+"github-pages-…" were found` (so beobachtet am 2026-12-06 und 2026-12-07, ein
+manueller Re-run half jeweils). Der Workflow wartet in diesem Fall 30 Sekunden
+und versucht die Veröffentlichung einmal selbst erneut. Der erste Schritt läuft
+dafür mit `continue-on-error`; scheitert auch die Wiederholung, wird der Lauf rot.
+Die Fehlermeldung des ersten Versuchs bleibt als Hinweis am Lauf sichtbar.
 
 Bei `Multiple artifacts named "github-pages" ... Artifact count is 2` hat die
 Deploy-Action mehrere gleichnamige Artefakte gefunden. Die zusätzliche Meldung

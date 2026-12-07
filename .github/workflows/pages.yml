@@ -23,7 +23,7 @@ jobs:
   deploy:
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.retry.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - name: Repository auschecken
@@ -35,8 +35,20 @@ jobs:
         with:
           name: ${{ env.PAGES_ARTIFACT_NAME }}
           path: .
+      # Right after the upload GitHub sometimes does not list the artifact yet
+      # ("No artifacts named ... were found"). Wait and try once more.
       - name: Auf GitHub Pages veröffentlichen
         id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: ${{ env.PAGES_ARTIFACT_NAME }}
+      - name: Vor dem zweiten Versuch warten
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+      - name: Veröffentlichung wiederholen
+        id: retry
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v5
         with:
           artifact_name: ${{ env.PAGES_ARTIFACT_NAME }}
