@@ -2658,6 +2658,15 @@ console.log('Dino, Flappy and Tower: keyboard start, one Space action, native to
   api.normalizeProfile(old);
   assert.strictEqual(old.reward.pinballTable,'orbit');
   assert.strictEqual(old.reward.bestPinballFairScore,0);
+  [['clock','Uhrturm','Clock'],['deep','Tiefsee','Deep']].forEach(function(t){
+    api.startArcadeGame('pinball',true);
+    elements['pinTable'+t[0]+'Btn'].click();
+    assert.strictEqual(api.games().pinball.table.name,t[1]);
+    elements.pinballHomeBtn.click();
+    assert.strictEqual(old.reward['bestPinball'+t[2]+'Score'],0);
+    assert(Array.isArray(old.reward['pinball'+t[2]+'Leaderboard']));
+  });
+  assert.strictEqual(reward.pinballTable,'fair','Demo choices leave the profile alone');
   reward.pinballTable='orbit';
 })();
 console.log('Mini-Golf, Schatzgreifer and Taschen-Flipper integrate with reward, pause, deadline, records, backups and demo isolation.');
