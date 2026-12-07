@@ -363,64 +363,152 @@
     }
 
     var catchTypes={
-      fish:{value:35,r:19,weight:225},goldfish:{value:70,r:15,weight:255},
       pearl:{value:30,r:14,weight:275},chest:{value:100,r:20,weight:137},
       boot:{value:-35,r:18,weight:180},can:{value:-20,r:13,weight:235},
       crown:{value:200,r:18,weight:145}
     };
+    // The depth sets the largest possible size, not the size itself: small fish swim everywhere.
+    // size scales the drawing, factor the lane's points, weight is the reel-in speed.
+    var fishSizes={
+      S:{size:1,factor:1,weight:285},M:{size:1.45,factor:2,weight:215},
+      L:{size:2,factor:3,weight:150},XL:{size:2.8,factor:5,weight:105}
+    };
+    // One fish per lane. glide is its top speed on screen (slower when deeper),
+    // sizes the order in which it returns after being caught.
+    var fishLanes=[
+      {depth:152,points:10,glide:215,sizes:['S'],body:'#ffb35c',fin:'#e47138'},
+      {depth:202,points:15,glide:180,sizes:['S'],body:'#f2d45c',fin:'#d99a2b'},
+      {depth:252,points:25,glide:145,sizes:['M','S'],body:'#67cfc1',fin:'#e9a661'},
+      {depth:300,points:30,glide:118,sizes:['S','M'],body:'#8fd67a',fin:'#4f9e5a'},
+      {depth:348,points:40,glide:94,sizes:['M','S'],body:'#7fb2f0',fin:'#4d7fd0'},
+      {depth:402,points:45,glide:72,sizes:['L','S','M'],body:'#b99af0',fin:'#8662c9'},
+      {depth:446,points:55,glide:52,sizes:['S','L','M','XL'],body:'#f4a3c8',fin:'#c65f95'},
+      {depth:492,points:60,glide:34,sizes:['XL','M','XL','S'],body:'#f08a86',fin:'#c24f62'}
+    ];
+    function grow(fish){
+      var kind=fish.sizes[fish.turn%fish.sizes.length],form=fishSizes[kind];
+      fish.kind=kind;fish.size=form.size;fish.weight=form.weight;fish.value=fish.points*form.factor;
+      fish.speed=fish.glide/(236-30*form.size);
+    }
     function fillSeabed(s){
-      s.treasures=['fish','goldfish','fish','pearl','boot','chest','can','pearl'].map(function(type,i){
-        var swimmer=i<3, x=swimmer?90+115*i:55+(i-3)*92;
-        return {type:type,x:x,y:swimmer?220+i*73:440+i%3*24,home:x,depth:swimmer?220+i*73:440+i%3*24,
-          seed:i*1.7,r:catchTypes[type].r,readyAt:0,facing:1};
-      });
+      s.treasures=fishLanes.map(function(lane,i){
+        var fish={type:'fish',x:240,y:lane.depth,seed:i*1.7,turn:0,readyAt:0,facing:1};
+        Object.keys(lane).forEach(function(key){fish[key]=lane[key];});
+        grow(fish);
+        return fish;
+      }).concat(['pearl','boot','chest','can','pearl'].map(function(type,i){
+        var x=55+i*92,y=538+i%2*20;
+        return {type:type,x:x,y:y,home:x,r:catchTypes[type].r,readyAt:0,facing:1};
+      }));
+      s.treasures.forEach(function(t){if(t.type==='fish')swim(t,0);});
       s.crab={x:240,y:550,readyAt:0};s.delivered=0;
+      s.streak=0;s.swarm=false;s.bonusMs=0;
+      s.shark=null;s.sharkAt=30;s.sharks=0;s.gold=null;s.goldAt=18;s.golds=0;
+    }
+    // Catches in a row without a miss, rubbish or shark: 3rd and 4th count double, then triple.
+    function streakFactor(streak){return streak>=4?3:streak>=2?2:1;}
+    function cargoDrop(cargo){return cargo.size?11*cargo.size:12;}
+    // Shark, golden fish and final swarm follow a fixed schedule in active seconds.
+    function grabEvents(s,dt){
+      var now=s.elapsed;
+      if(!s.swarm&&180+s.bonusMs/1000-now<=30){
+        s.swarm=true;sound('jackpot');notice(s,'Fischschwarm! Alles zählt doppelt');
+        [170,228,278,322,368,412,462,508].forEach(function(depth,i){
+          var fish={type:'fish',x:240,y:depth,depth:depth,seed:i*2.3+.8,turn:0,readyAt:0,facing:1,
+            points:15+i*5,glide:190-i*18,sizes:i%3===2?['M','S']:['S'],body:fishLanes[i].body,fin:fishLanes[i].fin};
+          grow(fish);swim(fish,now);s.treasures.push(fish);
+        });
+      }
+      if(now>=s.goldAt&&!s.gold){
+        var dir=s.golds%2?-1:1;
+        s.gold={type:'fish',gold:true,label:'+10s',value:50,size:1.2,weight:230,readyAt:0,facing:dir,
+          x:dir>0?-30:510,depth:[330,420,270,380][s.golds%4],body:'#ffd23f',fin:'#f59e1b'};
+        s.gold.y=s.gold.depth;s.golds++;s.goldAt=now+40;sound('coin');notice(s,'Ein Goldfisch!');
+      }
+      if(s.gold){
+        var gold=s.gold;gold.x+=gold.facing*78*dt;gold.y=gold.depth+16*Math.sin(now*3);
+        if(gold.x<-40||gold.x>520)s.gold=null;
+      }
+      if(now>=s.sharkAt&&!s.shark){
+        var way=s.sharks%2?1:-1;
+        s.shark={x:way>0?-90:570,y:[300,240,380,270][s.sharks%4],dir:way,warn:1.6};
+        s.sharks++;s.sharkAt=now+22;sound('shark');notice(s,'Achtung, Hai!');
+      }
+      var shark=s.shark;if(!shark)return;
+      if(shark.warn>0){shark.warn-=dt;return;}
+      shark.x+=shark.dir*140*dt;
+      // It smells the catch and drifts towards its depth.
+      if(s.cargo&&s.phase==='in')shark.y+=clamp(hookTip(s).y+cargoDrop(s.cargo)-shark.y,-55*dt,55*dt);
+      if(shark.x<-100||shark.x>580)s.shark=null;
+    }
+    function sharkBite(s){
+      var shark=s.shark,cargo=s.cargo;if(!shark||shark.warn>0||!cargo)return;
+      var p=hookTip(s);
+      if(Math.pow((p.x-shark.x)/70,2)+Math.pow((p.y+cargoDrop(cargo)-shark.y)/34,2)>=1)return;
+      cargo.readyAt=s.elapsed+3.5;s.cargo=null;s.streak=0;sound('shark');notice(s,'Der Hai hat deine Beute geschnappt!');
+    }
+    function swim(t,now){
+      var a=now*t.speed+t.seed;
+      t.x=240+(236-30*t.size)*Math.sin(a);t.y=t.depth+10/t.size*Math.sin(now*1.6+t.seed);t.facing=Math.cos(a)>=0?1:-1;
+    }
+    // Fish are hit on their drawn body (an ellipse), everything else on a circle.
+    function hooked(t,p){
+      if(t.type!=='fish')return Math.hypot(t.x-p.x,t.y-p.y)<t.r+8;
+      return Math.pow((t.x-p.x)/(22*t.size+5),2)+Math.pow((t.y-p.y)/(11*t.size+6),2)<1;
     }
     function resetHook(s){s.phase='swing';s.length=52;s.cargo=null;}
     function hookTip(s){return {x:240+Math.sin(s.angle)*s.length,y:89+(s.cargo?6:0)+Math.cos(s.angle)*s.length};}
     function updateGrab(s,dt){
       dt=tick(s,dt);if(!dt)return;
       var now=s.elapsed;
-      s.treasures.forEach(function(t){
-        if(t.type==='fish'||t.type==='goldfish'){
-          var a=now*(t.type==='goldfish'?.69:.4)+t.seed;
-          t.x=240+187*Math.sin(a);t.y=t.depth+14*Math.sin(now*1.6+t.seed);t.facing=Math.cos(a)>=0?1:-1;
-        }
-      });
+      s.treasures.forEach(function(t){if(t.type==='fish')swim(t,now);});
       s.crab.x=240+174*Math.sin(now*.36);
+      grabEvents(s,dt);
       if(s.phase==='swing'){s.angle=Math.sin(now*1.46)*1.07;return;}
       if(s.phase==='out'){
         s.length+=365*dt;var p=hookTip(s);
-        var target=s.treasures.find(function(t){return t.readyAt<=now&&Math.hypot(t.x-p.x,t.y-p.y)<t.r+8;});
-        if(target){s.cargo=target;target.readyAt=Infinity;}
+        var target=s.gold&&hooked(s.gold,p)?s.gold:s.treasures.find(function(t){return t.readyAt<=now&&hooked(t,p);});
+        if(target){s.cargo=target;target.readyAt=Infinity;if(target===s.gold)s.gold=null;}
         else if(now>=s.crab.readyAt&&Math.hypot(p.x-s.crab.x,p.y-(s.crab.y-26))<26){
           s.cargo={type:'crown'};s.crab.readyAt=now+13;
         }
         if(s.cargo||p.y>568||p.x<14||p.x>466)s.phase='in';
       }else{
-        s.length-=dt*(s.cargo?catchTypes[s.cargo.type].weight:440);
+        s.length-=dt*(s.cargo?(s.cargo.weight||catchTypes[s.cargo.type].weight):440);
+        sharkBite(s);
         if(s.length<=52){
-          var cargo=s.cargo;resetHook(s);if(!cargo)return;
-          var value=catchTypes[cargo.type].value;s.score+=value;
-          cargo.readyAt=now+3.5;
-          if(cargo.type!=='crown'&&cargo.type!=='fish'&&cargo.type!=='goldfish')cargo.x=clamp(cargo.home+Math.sin(now)*33,32,448);
+          var cargo=s.cargo;resetHook(s);if(!cargo){s.streak=0;return;}
+          var base=cargo.type==='fish'?cargo.value:catchTypes[cargo.type].value;
+          var factor=base>0?streakFactor(s.streak)*(s.swarm?2:1):1,value=base*factor;
+          s.score+=value;s.streak=base>0?s.streak+1:0;
+          // Big fish take longer to come back.
+          cargo.readyAt=now+Math.max(3.5,cargo.type==='fish'?base/20:0);
+          if(cargo.type==='fish'){if(cargo.sizes){cargo.turn++;grow(cargo);}}
+          else if(cargo.type!=='crown')cargo.x=clamp(cargo.home+Math.sin(now)*33,32,448);
           if(value>0)s.delivered++;
-          notice(s,(value>0?'+':'')+value+' Punkte');
+          notice(s,(value>0?'+':'')+value+' Punkte'+(factor>1?' (×'+factor+')':''));
+          if(cargo.gold&&s.bonusMs<30000){s.bonusMs+=10000;sound('jackpot');notice(s,'Goldfisch! +'+value+' Punkte · +10 Sekunden');}
+          else if(value>0)sound('coin');
         }
       }
     }
     function oval(c,x,y,rx,ry,color){
       c.fillStyle=color;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill();
     }
-    function reefCatch(c,type,x,y,facing,time){
+    function reefCatch(c,type,x,y,facing,time,fish,double){
       c.save();c.translate(x,y);
-      if(type==='fish'||type==='goldfish'){
-        c.scale(facing||1,1);var gold=type==='goldfish',fin=gold?'#e47138':'#e9a661';
-        path(c,[[-12,0],[-30,-12+Math.sin(time*8)*3],[-27,12]],fin);
-        path(c,[[-8,-6],[1,-19],[9,-8]],fin);
-        oval(c,0,0,gold?16:22,11,gold?'#ffba53':'#67cfc1');oval(c,2,4,13,5,gold?'#ffdd87':'#c9ead2');
-        for(var stripe=0;stripe<3;stripe++)line(c,-12+stripe*5,-6,-10+stripe*5,0,1.7,gold?'#d98b45':'#489d9b');
-        path(c,[[-4,-2],[0,8],[-11,4]],fin);dot(c,10,-3,4,'#fffae5');dot(c,11,-3,2,'#26394a');
+      if(type==='fish'){
+        var k=fish.size,fin=fish.fin;
+        c.save();c.scale((facing||1)*k,k);
+        path(c,[[-12,0],[-30,-12+Math.sin(time*8/k)*3],[-27,12]],fin);
+        path(c,[[-8,-6],[1,-16],[9,-8]],fin);
+        oval(c,0,0,22,11,fish.body);oval(c,1,5,13,4,'rgba(255,255,255,.4)');
+        path(c,[[2,5],[7,13],[-5,9]],fin);dot(c,13,-3,3.5,'#fffae5');dot(c,14,-3,1.7,'#26394a');
+        c.restore();
+        // The points sit on the body and are never mirrored.
+        var size=Math.max(12,Math.round(10*k)),tx=-4*k*(facing||1),ty=size*.36;
+        var label=fish.label||String(fish.value*(double?2:1));
+        text(c,label,tx+1,ty+1.5,size,'#1d3049');text(c,label,tx,ty,size,'#fff');
       }else if(type==='boot'){
         path(c,[[-12,-19],[4,-17],[2,1],[17,6],[17,13],[-17,13]],'#986e4e');line(c,-16,13,17,13,5,'#443f3a');line(c,-12,-17,4,-16,5,'#d7a877');
       }else if(type==='can'){
@@ -434,6 +522,21 @@
         [-10,9].forEach(function(px){line(c,px,-11,px,10,4,'#f3cd67');});
         round(c,-3,-3,7,8,2,'#fff09c');if(type==='crown')dot(c,1,-7,5,'#7ae3d5');
       }
+      c.restore();
+    }
+    function paintShark(c,shark,time){
+      if(shark.warn>0){
+        if(Math.floor(time*6)%2)return;
+        var wx=shark.dir>0?24:456;dot(c,wx,shark.y,17,'#d9534f');text(c,'!',wx,shark.y+9,26,'#fff');return;
+      }
+      c.save();c.translate(shark.x,shark.y);c.scale(shark.dir,1);
+      path(c,[[-48,0],[-78,-24+Math.sin(time*9)*4],[-66,0],[-76,18]],'#5b6b7c');
+      path(c,[[-12,-16],[2,-42],[18,-15]],'#5b6b7c');
+      oval(c,0,0,56,20,'#6f8193');oval(c,6,8,44,10,'#dfe6ea');
+      path(c,[[-4,10],[4,32],[16,11]],'#5b6b7c');
+      dot(c,35,-6,4,'#fff');dot(c,36,-6,2,'#14202c');
+      path(c,[[24,7],[52,3],[40,14]],'#7d2630');
+      for(var i=0;i<4;i++)path(c,[[28+i*6,7-i*.6],[31+i*6,12-i*.6],[34+i*6,6-i*.6]],'#fff');
       c.restore();
     }
     function drawGrab(s){
@@ -482,7 +585,11 @@
       line(c,240,s.cargo?95:89,p.x,p.y,2,'#c4e4d4');
       c.save();c.translate(p.x,p.y);c.rotate(-s.angle*.65);line(c,0,-3,0,10,3,'#e9d4a4');
       c.strokeStyle='#f0e1be';c.lineWidth=3;c.beginPath();c.arc(-5,10,5,0,Math.PI);c.stroke();path(c,[[-12,9],[-9,3],[-7,10]],'#fff0ce');c.restore();
-      s.treasures.forEach(function(t){if(t.readyAt<=time)reefCatch(c,t.type,t.x,t.y,t.facing,time);});
+      s.treasures.forEach(function(t){if(t.readyAt<=time)reefCatch(c,t.type,t.x,t.y,t.facing,time,t,s.swarm);});
+      if(s.gold){
+        c.save();c.shadowColor='#fff3a0';c.shadowBlur=18;oval(c,s.gold.x,s.gold.y,27,15,'rgba(255,230,120,.5)');c.restore();
+        reefCatch(c,'fish',s.gold.x,s.gold.y,s.gold.facing,time,s.gold);
+      }
       var cx=s.crab.x,cy=s.crab.y;
       for(var i=0;i<3;i++)[-1,1].forEach(function(dir){
         var foot=cy+8+Math.sin(time*7+i)*4;
@@ -490,8 +597,14 @@
       });
       oval(c,cx,cy,18,10,'#e48050');[-1,1].forEach(function(dir){dot(c,cx+dir*22,cy-6,6,'#ef9161');dot(c,cx+dir*7,cy-9,3,'#443e39');});
       if(time>=s.crab.readyAt)reefCatch(c,'crown',cx,cy-25,1,time);
-      if(s.cargo)reefCatch(c,s.cargo.type,p.x,p.y+12,1,time);
-      text(c,'Schatzkrabbe +200   ·   Müll kostet Punkte',240,611,16,'#352f2e');banner(s);
+      if(s.cargo)reefCatch(c,s.cargo.type,p.x,p.y+cargoDrop(s.cargo),1,time,s.cargo,s.swarm);
+      if(s.shark)paintShark(c,s.shark,time);
+      if(streakFactor(s.streak)>1){round(c,378,98,92,28,14,'#d9534f');text(c,'SERIE ×'+streakFactor(s.streak),424,117,14,'#fff');}
+      if(s.swarm){round(c,10,98,118,28,14,'#f0a63a');text(c,'SCHWARM ×2',69,117,14,'#2a2320');}
+      text(c,'Tief unten: dicke Fische · Krabbe +200 · Müll kostet',240,611,16,'#352f2e');
+      // A dark pill keeps messages readable against the bright sky.
+      if(s.notice&&time<s.notice.until)round(c,70,13,340,28,14,'rgba(16,57,86,.88)');
+      banner(s);
     }
     // A pinball table is plain data plus its artwork; the engine below reads s.table.
     // Collisions and drawing use the same coordinates (world width 480, y grows downwards).
@@ -1340,7 +1453,7 @@
         help:'Wähle unten eine Fracht und tippe auf ihr linkes oberes Zielfeld. Volle Reihen und Spalten werden verschifft. Fülle zuerst die Lücke unten rechts! Pfeile bewegen, N wechselt, R dreht, Leertaste setzt.',
         init:initHarbor,update:tick,draw:drawHarbor,action:harborAction,pointer:harborPointer},
       golf:{title:'Mini-Golf',fixedHeight:640,help:'Ziehe auf der Bahn zurück und lasse los. Die Linie zeigt das Ziel. Am Rechner: ← → zielen, ↑ ↓ für die Kraft, Leertaste schlägt.',init:function(s){s.hole=1;golfCourse(s);},update:updateGolf,draw:drawGolf,recover:function(s){s.strokes=0;},action:golfAction,pointer:golfPointer},
-      grab:{title:'Schatzgreifer',fixedHeight:640,help:'Tippe zum Start. Tippe erneut oder drücke die Leertaste, wenn der Greifer auf einen Schatz zeigt. Fange Fische und den Schatz der Krabbe. Stiefel und Dosen kosten Punkte. Du hast drei aktive Minuten.',init:function(s){s.reef=1;s.angle=0;resetHook(s);fillSeabed(s);},update:updateGrab,draw:drawGrab,recover:resetHook,
+      grab:{title:'Schatzgreifer',fixedHeight:640,help:'Tippe zum Start und wieder zum Werfen (oder Leertaste). Tiefe Fische bringen mehr. Fänge in Serie zählen ×2 und ×3. Rette die Beute vor dem Hai, Müll kostet Punkte. Goldfisch: +10 Sekunden. Zum Schluss kommt der Schwarm.',init:function(s){s.reef=1;s.angle=0;resetHook(s);fillSeabed(s);},update:updateGrab,draw:drawGrab,recover:resetHook,
         action:function(s,a){if(a!=='fire'||s.phase!=='swing')return;if(s.awaitingStart){begin('grab');return;}s.phase='out';}},
       pinball:{title:'Taschen-Flipper',help:'Tippe links oder rechts oder drücke die jeweilige Pfeiltaste. Halte gedrückt, um die Kugel zu fangen; loslassen und erneut drücken schießt.',tables:pinTables,init:function(s){s.table=pinTables[s.tableId]||pinTables.orbit;s.lamps=[false,false,false];s.flash=[];s.coinTier=0;s.coinFlash=[];s.notice=null;s.boost=1;fillCoins(s);if(s.table.reset)s.table.reset(s);servePin(s);},update:updatePin,draw:drawPin,recover:servePin,
         action:function(s,a,pressed){

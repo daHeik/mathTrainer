@@ -128,6 +128,7 @@ source = source.replace(/\}\)\(\);\s*$/, [
   'prepareGameCanvas:prepareGameCanvas, logicalCanvasHeight:logicalCanvasHeight,',
   'games:function(){return {dino:rewardGame,flappy:flappyGame,tower:towerGame,gravity:gravityGame,brick:arcadeGames.brick,snake:arcadeGames.snake,snow:arcadeGames.snow,runner:arcadeGames.runner,doodle:arcadeGames.doodle,tiles:arcadeGames.tiles,maze:arcadeGames.maze,asteroid:arcadeGames.asteroid,golf:arcadeGames.golf,grab:arcadeGames.grab,pinball:arcadeGames.pinball,merge:arcadeGames.merge,harbor:arcadeGames.harbor};},',
   'extras:extraArcade, resizeExtraCanvases:resizeExtraCanvases,',
+  'finishArcadeGame:finishArcadeGame,',
   'chickenGame:function(){return chickenGame;}, startChickenGame:startChickenGame, chickenStep:chickenStep, stopChickenGame:stopChickenGame,',
   'frogGame:function(){return frogGame;}, startFrogGame:startFrogGame, frogStep:frogStep, tapFrog:tapFrog, stopFrogGame:stopFrogGame,',
   'runnerAction:runnerAction, runnerUpdate:updateRunnerGame, runnerResize:resizeRunnerCanvas,',
@@ -2684,5 +2685,24 @@ console.log('Dino, Flappy and Tower: keyboard start, one Space action, native to
   assert.strictEqual(elements.navGamesLabel.textContent,'Spiele');
   elements.pinballHomeBtn.click();
   reward.availablePlays=before;
+})();
+// Schatzgreifer keeps its own Top 5 for finished, scored, non-demo games.
+(function(){
+  var reward=api.getState().reward;reward.grabLeaderboard=[];reward.availablePlays=1;
+  api.startArcadeGame('grab',false);api.games().grab.score=420;api.finishArcadeGame('grab','Zeit!');
+  assert.strictEqual(reward.grabLeaderboard.map(function(e){return e.score;}).join(),'420');
+  assert.strictEqual(elements.grabLeaders.children.length,5);
+  assert.strictEqual(elements.grabLeaders.children[0].attributes['aria-current'],'true');
+  elements.grabHomeBtn.click();
+  // A golden fish extends the three minutes.
+  api.startArcadeGame('grab',true);var timed=api.games().grab;
+  api.extras.action('grab','fire',true);timed.bonusMs=10000;timed.playTimeMs=181000;
+  api.extras.update('grab',.05);assert(timed.running,'Bonus time keeps the round going');
+  timed.playTimeMs=190000;api.extras.update('grab',.05);assert(!timed.running,'Round ends after the bonus');
+  elements.grabHomeBtn.click();
+  api.startArcadeGame('grab',true);api.games().grab.score=999;api.finishArcadeGame('grab','Zeit!');
+  assert.strictEqual(reward.grabLeaderboard.length,1,'Demo games stay out of the list');
+  elements.grabHomeBtn.click();
+  assert.strictEqual(api.normalizeProfile(JSON.parse(JSON.stringify(api.getState()))).reward.grabLeaderboard[0].score,420);
 })();
 console.log('Mini-Golf, Schatzgreifer and Taschen-Flipper integrate with reward, pause, deadline, records, backups and demo isolation.');

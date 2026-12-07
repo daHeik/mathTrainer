@@ -116,6 +116,18 @@ api.update('golf',.25);assert(golf.ball.y<305&&golf.air>0);
 });
 assert.equal(golf.hole,7);
 
+// Depth limits the size and slows the fish; at equal size, deeper is worth more.
+var school=start('grab').treasures.filter(function(t){return t.type==='fish';});
+var rank=['S','M','L','XL'];
+function largest(f){return Math.max.apply(null,f.sizes.map(function(k){return rank.indexOf(k);}));}
+assert.equal(school.length,8);
+school.slice(1).forEach(function(f,i){
+ var above=school[i];
+ assert(f.depth>above.depth&&f.points>above.points&&f.glide<above.glide&&largest(f)>=largest(above));
+});
+assert.equal(largest(school[0]),0,'Only small fish at the top');
+assert.equal(largest(school[7]),3,'Giants live at the bottom');
+assert(school[7].sizes.indexOf('S')>=0&&school[7].kind==='XL'&&school[7].value===300);
 var grab=start('grab'),fish=grab.treasures[0],oldX=fish.x;
 api.update('grab',.1);assert.notEqual(fish.x,oldX);
 for(var i=0;i<6;i++){grab.phase='in';grab.length=52;api.update('grab',.02);}
@@ -124,12 +136,37 @@ function deliver(type,score){
  grab.cargo={type:type,home:200};grab.phase='in';grab.length=52;
  api.update('grab',.02);assert.equal(grab.score,score);
 }
-deliver('boot',-35);deliver('can',-55);deliver('fish',-20);
+deliver('boot',-35);deliver('can',-55);
+var big=grab.treasures[7];
+grab.cargo=grab.treasures[0];grab.phase='in';grab.length=52;api.update('grab',.02);assert.equal(grab.score,-45);
+grab.cargo=big;grab.phase='in';grab.length=52;api.update('grab',.02);assert.equal(grab.score,255);
+assert(big.kind==='M'&&big.value===120&&big.size<2,'A caught fish returns in its next size');
+grab.score=-20;grab.streak=0;
 grab.treasures=[];grab.crab.x=240+174*Math.sin((grab.elapsed+.001)*.36);
 var dx=grab.crab.x-240,dy=grab.crab.y-26-89;grab.angle=Math.atan2(dx,dy);
 grab.length=Math.hypot(dx,dy);grab.phase='out';api.update('grab',.001);
 assert.equal(grab.cargo.type,'crown');assert(grab.crab.readyAt>grab.elapsed);
 grab.length=52;api.update('grab',.01);assert.equal(grab.score,180);
+
+// Streak, shark, golden fish and final swarm.
+function reel(g,cargo){g.cargo=cargo;g.phase='in';g.length=52;api.update('grab',.001);}
+var run=start('grab');
+for(var i=0;i<5;i++)reel(run,{type:'pearl',home:200});
+assert.equal(run.score,30+30+60+60+90,'Streak doubles from the third catch, triples from the fifth');
+reel(run,{type:'can',home:200});assert(run.streak===0&&run.score===250,'Rubbish ends the streak and is not multiplied');
+run.streak=3;reel(run,null);assert.equal(run.streak,0,'A miss ends the streak');
+run.streak=3;run.shark={x:240,y:300,dir:1,warn:0};run.cargo={type:'chest',home:200};run.angle=0;run.phase='in';run.length=210;
+api.update('grab',.001);assert(run.cargo===null&&run.streak===0&&run.score===250,'Shark takes the catch');
+run.shark={x:240,y:300,dir:1,warn:1};run.cargo={type:'chest',home:200};run.phase='in';run.length=210;
+api.update('grab',.001);assert(run.cargo,'A shark that is only announced does not bite');
+run=start('grab');run.elapsed=18;api.update('grab',.001);assert(run.gold&&run.gold.label==='+10s');
+reel(run,run.gold);assert(run.bonusMs===10000&&run.score===50,'Golden fish adds time');
+run.bonusMs=30000;reel(run,{type:'fish',gold:true,value:50,weight:230,size:1.2});assert.equal(run.bonusMs,30000,'Extra time is capped');
+run=start('grab');run.elapsed=149;api.update('grab',.001);assert(!run.swarm);
+var before=run.treasures.length;run.elapsed=150;api.update('grab',.001);
+assert(run.swarm&&run.treasures.length===before+8);
+reel(run,{type:'chest',home:200});assert.equal(run.score,200,'Swarm doubles points');
+api.draw('grab');run.shark={x:100,y:300,dir:1,warn:0};api.draw('grab');
 
 var pin=start('pinball');assert(pin.ball.y<1350);var initialCamera=pin.camera;
 api.update('pinball',1);assert(pin.ball.y<710&&pin.camera<initialCamera-250&&!pin.ride);
