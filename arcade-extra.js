@@ -585,7 +585,7 @@
         });
       }
     }};
-    // Jahrmarkt: one screen, drop-target cans, number lanes, spinner wheel and raffle booth.
+    // Jahrmarkt: two flipper pairs, two coasters, drop-target cans, number lanes, wheel and raffle booth.
     // Optional hooks: reset (per game), serve (per ball), update (free ball), paint (own elements).
     var fairCans=[150,240,330],fairLanes=[170,240,310],fairPrizes=[200,500,1000];
     // Prize shelf: one prize per can round, the teddy is the main prize.
@@ -607,16 +607,20 @@
       }
     }
     pinTables.fair={
-      name:'Jahrmarkt',height:800,drain:780,spawn:[360,455],launch:0,
-      help:'Wirf alle drei Dosen um und fülle das Preisregal: Die dritte Runde bringt den Teddy als Hauptgewinn. Der Spinner füllt das Riesenrad, ein volles Rad gibt in der Losbude einen Preis. Bahnen 1-2-3 verdoppeln die Bumper.',
-      flippers:[{y:690,x:106,len:124,color:'#e0463f'}],
-      bumpers:[[170,230],[310,230],[240,300]],
-      rails:[[24,545,106,690],[456,545,374,690],[28,170,60,104],[60,104,120,70],[452,170,420,104],[420,104,360,70],
-        [205,105,205,155],[275,105,275,155]],
-      slings:[[88,490,130,570],[392,490,350,570]],
-      funnel:40,
-      routes:[{name:'Achterbahn',color:'#ff8f8f',points:[[360,455],[470,260],[430,20],[240,96]],time:1.2,exit:[-60,130],pointsWon:120}],
-      booth:[84,235],spinner:[68,390],saveLamp:[240,765],unstick:true,
+      name:'Jahrmarkt',height:1250,drain:1215,spawn:[335,900],launch:0,
+      help:'Wirf alle drei Dosen um: Die dritte Runde bringt den Teddy. Beide Achterbahnen führen auf die oberen Flipper und füllen das Riesenrad, ein volles Rad gibt in der Losbude einen Preis. Bahnen 1-2-3 verdoppeln die Bumper und fahren unten den Rettungspfosten hoch.',
+      flippers:[{y:1130,x:106,len:124,color:'#e0463f'},{y:650,x:92,len:104,color:'#2f7fd1'}],
+      bumpers:[[170,230],[310,230],[240,295]],
+      rails:[[24,983,106,1130],[456,983,374,1130],[24,581,92,650],[456,581,388,650],
+        [28,170,60,104],[60,104,120,70],[452,170,420,104],[420,104,360,70],[205,105,205,155],[275,105,275,155]],
+      slings:[[84,925,128,1005],[396,925,352,1005]],
+      funnel:56,
+      // Each coaster returns the ball to the upper flipper of its own side.
+      routes:[
+        {name:'Achterbahn',color:'#ff8f8f',points:[[335,900],[466,780],[466,520],[418,535]],time:1.15,exit:[-20,60],pointsWon:120},
+        {name:'Wasserbahn',color:'#8fc8ff',water:true,points:[[145,900],[14,780],[14,520],[62,535]],time:1.15,exit:[20,60],pointsWon:120}
+      ],
+      booth:[84,330],spinner:[410,330],post:[240,1183],saveLamp:[240,1212],unstick:true,
       skin:{
         sky:['#8fd0f0','#cdeccf'],frame:['#b87333','#7d4a22'],banner:'#8c2f39',ballRim:'#33405c',
         rail:function(c,r){
@@ -644,7 +648,7 @@
           [-9,9].forEach(function(side){
             for(var i=0;i<24;i++){
               var a=normal(i),b=normal(i+1);
-              line(c,points[i][0]+a[0]*side,points[i][1]+a[1]*side,points[i+1][0]+b[0]*side,points[i+1][1]+b[1]*side,4,'#d63b45');
+              line(c,points[i][0]+a[0]*side,points[i][1]+a[1]*side,points[i+1][0]+b[0]*side,points[i+1][1]+b[1]*side,4,route.water?'#2f7fd1':'#d63b45');
             }
           });
           var entry=route.points[0];
@@ -664,15 +668,31 @@
           var x=28+i*30.3,y=330+22*(1-Math.abs(x-240)/212);
           path(c,[[x-9,y],[x+9,y],[x,y+17]],['#e0463f','#2f7fd1','#ffc93c','#2f9e62'][i%4]);
         }
-        round(c,58,440,124,24,8,'#d63b45');round(c,61,443,118,18,6,'#fff8ea');text(c,'JAHRMARKT',120,457,14,'#b32d37');
+        round(c,150,1030,180,40,10,'#d63b45');round(c,155,1035,170,30,7,'#fff8ea');text(c,'JAHRMARKT',240,1057,21,'#b32d37');
+        // Carousel behind the upper aiming area (decoration only).
+        for(var i=0;i<6;i++){
+          line(c,180+i*24,505,180+i*24,562,3,'rgba(184,115,51,.45)');
+          oval(c,180+i*24,535+(i%2)*14,10,7,['rgba(224,70,63,.45)','rgba(47,127,209,.45)','rgba(47,158,98,.45)'][i%3]);
+        }
+        for(var i=0;i<6;i++)path(c,[[240,462],[168+i*24,505],[192+i*24,505]],i%2?'rgba(255,255,255,.7)':'rgba(240,138,126,.55)');
+        round(c,166,562,148,9,4,'rgba(184,115,51,.55)');dot(c,240,458,6,'#ffc93c');
+        // Balloons in the lower field.
+        [[62,760,'#e0463f'],[418,760,'#ffc93c'],[190,980,'#2f9e62'],[292,968,'#2f7fd1']].forEach(function(v){
+          line(c,v[0],v[1],v[0]-5,v[1]+36,2,'#7d4a22');oval(c,v[0],v[1]-13,14,18,v[2]);dot(c,v[0]-4,v[1]-19,3,'rgba(255,255,255,.6)');
+        });
       },
       reset:function(s){s.cans=[true,true,true];s.banks=0;s.teddies=0;s.cheer=0;s.wheel=0;s.spinAt=0;s.boothAt=0;s.canAt=0;},
-      serve:function(s){s.lanes=[false,false,false];s.boost=1;},
+      serve:function(s){s.lanes=[false,false,false];s.boost=1;s.postUntil=0;},
+      ridden:function(s){
+        if(s.wheel>=8)return;
+        s.wheel=Math.min(8,s.wheel+2);
+        if(s.wheel===8)notice(s,'Riesenrad voll! Ab zur Losbude');
+      },
       update:function(s,b){
         var table=this;
         if(s.canAt&&s.elapsed>=s.canAt){s.cans=[true,true,true];s.canAt=0;}
         fairCans.forEach(function(x,i){
-          if(!s.cans[i]||!wallBounce(b,x-23,390,x+23,390,15,.7))return;
+          if(!s.cans[i]||!wallBounce(b,x-18,400,x+18,400,15,.7))return;
           s.cans[i]=false;s.score+=50;sound('coin');
           if(s.cans.some(Boolean))return;
           s.canAt=s.elapsed+1.2;
@@ -685,14 +705,19 @@
         fairLanes.forEach(function(x,i){
           if(s.lanes[i]||Math.hypot(b.x-x,b.y-130)>=24)return;
           s.lanes[i]=true;s.score+=25;sound('coin');
-          if(s.lanes.every(Boolean)){s.boost=2;s.score+=100;notice(s,'1-2-3! Bumper zählen doppelt');}
+          if(s.lanes.every(Boolean)){
+            s.boost=2;s.score+=100;s.postUntil=s.elapsed+12;notice(s,'1-2-3! Rettungspfosten ist oben');
+            s.lanes=[false,false,false];
+          }
         });
+        var post=table.post;
+        if(s.postUntil>s.elapsed&&wallBounce(b,post[0],post[1],post[0],post[1],24,.9)){b.vy-=260;s.postUntil=Math.min(s.postUntil,s.elapsed+.3);sound('save');}
         if(s.elapsed>=s.spinAt&&Math.hypot(b.x-table.spinner[0],b.y-table.spinner[1])<30){
           s.spinAt=s.elapsed+.4;s.score+=10;sound('flip');
           if(s.wheel<8){s.wheel=Math.min(8,s.wheel+(Math.abs(b.vy)>450?2:1));if(s.wheel===8)notice(s,'Riesenrad voll! Ab zur Losbude');}
         }
-        if(s.elapsed>=s.boothAt&&Math.hypot(b.x-table.booth[0],b.y-table.booth[1])<32){
-          b.x=table.booth[0];b.y=table.booth[1];b.vx=0;b.vy=0;s.hold={t:.8,exit:[260,40]};s.boothAt=s.elapsed+2;
+        if(s.elapsed>=s.boothAt&&Math.hypot(b.x-table.booth[0],b.y-table.booth[1])<28){
+          b.x=table.booth[0];b.y=table.booth[1];b.vx=0;b.vy=0;s.hold={t:.8,exit:[260,40]};s.boothAt=s.elapsed+6;
           if(s.wheel===8){
             var prize=fairPrizes[Math.floor(Math.random()*fairPrizes.length)];
             s.wheel=0;s.score+=prize;sound('jackpot');notice(s,'Losgewinn! +'+prize);
@@ -700,7 +725,10 @@
         }
       },
       paint:function(c,s){
-        var wx=240,wy=500;
+        var wx=240,wy=815,post=this.post;
+        if(s.postUntil>s.elapsed&&(s.postUntil-s.elapsed>3||Math.floor(s.elapsed*5)%2===0)){
+          dot(c,post[0],post[1],14,'#fff8ea');dot(c,post[0],post[1],10,'#d63b45');dot(c,post[0],post[1],4,'#fff8ea');
+        }
         c.strokeStyle='#2f7fd1';c.lineWidth=5;c.beginPath();c.arc(wx,wy,52,0,Math.PI*2);c.stroke();
         line(c,wx,wy,wx-30,wy+68,6,'#7d4a22');line(c,wx,wy,wx+30,wy+68,6,'#7d4a22');
         for(var i=0;i<8;i++){
@@ -708,25 +736,12 @@
           line(c,wx,wy,x,y,2,'#2f7fd1');dot(c,x,y,10,'#2a1c38');dot(c,x,y,7,i<s.wheel?'#ffe27a':'#5e4a6c');
         }
         fairCans.forEach(function(x,i){
-          if(!s.cans[i]){round(c,x-23,387,46,6,3,'#2a1c38');return;}
-          round(c,x-23,374,46,30,7,'#2a1c38');round(c,x-20,376,40,24,5,'#d9e2ee');round(c,x-20,383,40,9,1,['#ff7f7f','#72d6c9','#ffc05c'][i]);
+          if(!s.cans[i]){round(c,x-18,397,36,6,3,'#2a1c38');return;}
+          round(c,x-18,384,36,30,7,'#2a1c38');round(c,x-15,386,30,24,5,'#d9e2ee');round(c,x-15,393,30,9,1,['#ff7f7f','#72d6c9','#ffc05c'][i]);
         });
-        // Won prizes in colour, the next one pulses; all three celebrate after the main prize.
-        var cheer=s.cheer>s.elapsed,standing=s.cans.filter(Boolean).length;
-        round(c,128,574,224,104,12,'#7d4a22');round(c,134,580,212,92,8,cheer?'#fff1a8':'#fff8ea');
-        line(c,140,645,340,645,5,'#b87333');
-        fairShelf.forEach(function(name,i){
-          var x=170+i*70,y=621,won=cheer||i<s.banks;
-          if(!cheer&&i===s.banks){
-            c.strokeStyle='#d63b45';c.lineWidth=3;c.beginPath();c.arc(x,y-4,31+2*Math.sin(s.elapsed*6),0,Math.PI*2);c.stroke();
-          }
-          paintPrize(c,i,x,y,won);
-        });
-        text(c,cheer?'HAUPTGEWINN!':standing?'NOCH '+standing+(standing===1?' DOSE':' DOSEN'):'GEWONNEN!',240,665,15,'#b32d37');
-        if(s.teddies){dot(c,344,580,15,'#d63b45');text(c,'×'+s.teddies,344,585,14,'#fff8ea');}
         // Arrows point at the cans that are still standing.
         fairCans.forEach(function(x,i){
-          if(!s.cans[i])return;var y=422+3*Math.sin(s.elapsed*6);
+          if(!s.cans[i])return;var y=432+3*Math.sin(s.elapsed*6);
           path(c,[[x,y-13],[x+13,y+7],[x-13,y+7]],'#7d4a22');path(c,[[x,y-9],[x+9,y+5],[x-9,y+5]],'#ffc93c');
         });
         this.slings.forEach(function(r){line(c,r[0],r[1],r[2],r[3],14,'#2f7fd1');line(c,r[0],r[1],r[2],r[3],5,'#ffe27a');});
@@ -737,6 +752,18 @@
         var bo=this.booth;
         dot(c,bo[0],bo[1],27,s.wheel===8?'#ffe27a':'#2a1c38');dot(c,bo[0],bo[1],20,'#140f22');
         path(c,[[bo[0]-36,bo[1]-24],[bo[0],bo[1]-52],[bo[0]+36,bo[1]-24]],'#d63b45');text(c,'LOSE',bo[0],bo[1]+44,15,'#b32d37');
+      },
+      // Prize shelf: won prizes in colour, the next one ringed, plus what is still missing.
+      hud:function(c,s){
+        var cheer=s.cheer>s.elapsed,standing=s.cans.filter(Boolean).length;
+        round(c,70,4,340,43,14,'#7d4a22');round(c,74,8,332,35,11,cheer?'#fff1a8':'#fff8ea');
+        fairShelf.forEach(function(name,i){
+          var x=104+i*46,won=cheer||i<s.banks;
+          if(!cheer&&i===s.banks){c.strokeStyle='#d63b45';c.lineWidth=2.5;c.beginPath();c.arc(x,25,16+Math.sin(s.elapsed*6),0,Math.PI*2);c.stroke();}
+          c.save();c.translate(x,29);c.scale(.6,.6);paintPrize(c,i,0,0,won);c.restore();
+        });
+        text(c,cheer?'HAUPTGEWINN!':standing?'NOCH '+standing+(standing===1?' DOSE':' DOSEN'):'GEWONNEN!',313,31,15,'#b32d37');
+        if(s.teddies){dot(c,408,10,12,'#d63b45');text(c,'×'+s.teddies,408,15,12,'#fff8ea');}
       }
     };
     // Uhrturm: two staircases move the clock; at twelve the 30-second ghost hour starts.

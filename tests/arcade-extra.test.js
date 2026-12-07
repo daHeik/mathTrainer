@@ -170,16 +170,16 @@ assert.equal(pin.lift.right,1);
 var fair=games.pinball={kind:'pinball',tableId:'fair',active:true,running:true,attempts:0,score:0,elapsed:0,viewHeight:960,canvas:{width:480,height:640},ctx:ctx()};
 api.definitions.pinball.init(fair);
 assert.equal(fair.table.name,'Jahrmarkt');assert.equal(fair.coins.length,0);
-assert.equal(fair.camera,-80,'A tall view centres the short table');
+assert(fair.camera>=0&&fair.camera<=1250-960,'Camera stays on the table');
 function throwAt(x,y,vy){fair.ride=null;fair.hold=null;fair.ball={x:x,y:y,vx:0,vy:vy};api.update('pinball',.02);}
 for(var round=1;round<=3;round++){
- [150,240,330].forEach(function(x){throwAt(x,372,300);});
+ [150,240,330].forEach(function(x){throwAt(x,382,300);});
  assert.equal(fair.banks,round%3);
  fair.elapsed=fair.canAt;throwAt(240,600,0);assert(fair.cans.every(Boolean),'Cans stand up again');
 }
 assert(fair.score>=1000+2*200+9*50);
 assert.equal(fair.teddies,1);assert(fair.cheer>fair.elapsed,'Main prize is celebrated');api.draw('pinball');
-fair.wheel=8;var before=fair.score;throwAt(84,235,0);
+fair.wheel=8;var before=fair.score;throwAt(84,330,0);
 assert(fair.hold&&fair.score>=before+200&&fair.wheel===0,'Full wheel pays a raffle prize');
 api.update('pinball',.9);assert(!fair.hold,'Booth ejects the ball');
 api.draw('pinball');
@@ -213,14 +213,15 @@ for(var jump=1;jump<=3;jump++){
  assert.equal(orbit.score,old+(jump===3?1250:250));assert.equal(orbit.planets,jump%3);orbit.ride=null;
 }
 api.draw('pinball');
-// Jahrmarkt coaster: the ball leaves the ramp downwards through lane 2, without bouncing off the lane posts.
-var coaster=startTable('fair');
-for(var f=0;f<90&&coaster.ride;f++)api.update('pinball',1/60);
-assert(!coaster.ride);
-for(var f=0;f<30;f++){api.update('pinball',1/60);assert(coaster.ball.vx<=0&&coaster.ball.vy>0,'Ball keeps falling after the ramp');if(coaster.ball.y>200)break;}
-assert(coaster.ball.y>200&&coaster.lanes[1],'Ball reaches the bumper field through lane 2');
+// Jahrmarkt: lanes raise the rescue post, coasters fill the wheel.
+var ride=startTable('fair');
+[170,240,310].forEach(function(x){place(ride,x,130,0,0);});
+assert(ride.postUntil>ride.elapsed&&ride.boost===2);
+place(ride,240,1165,0,300);assert(ride.ball.vy<0,'Raised post saves a centre drain');
+place(ride,335,901,0,-150);assert(ride.ride&&ride.wheel===2,'Coaster fills two wheel lamps');
+api.draw('pinball');
 // Ramps give the player a chance: without any input the ball arrives at a flipper.
-[['fair',0,690,'left'],['clock',0,402,'left'],['clock',1,402,'right']].forEach(function(spec){
+[['fair',0,650,'right'],['fair',1,650,'left'],['clock',0,402,'left'],['clock',1,402,'right']].forEach(function(spec){
  var g=startTable(spec[0]),deck=spec[2],reached=false;g.ride={index:spec[1],t:0};
  while(g.ride)api.update('pinball',1/120);
  for(var f=0;f<240&&!reached;f++){
