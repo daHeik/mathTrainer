@@ -332,6 +332,7 @@ Z. B. in neuer Datei `pinball-tables.js` im vorhandenen ES5-Stil:
 - Keine Matheaufgaben im Spiel (Frage 2). Alle „Mathe“-Punkte in den Abschnitten 3–5 entfallen.
 - Vorerst nur eine Kugel (Frage 5). Tiefsee nutzt den Fallback: Die Muschel gibt den Jackpot direkt.
 - Schritt 1 ist umgesetzt: `pinTables.orbit` in `arcade-extra.js`.
+- Nach dem Probespiel: Schussrichtung der Flipper war gegenüber echten Flippern vertauscht und ist korrigiert; Abschnitt 1 nennt die alte Formel.
 - Schritt 5 und 6 sind ohne Multiball umgesetzt: `pinTables.clock` und `pinTables.deep`. Die Umsetzung weicht in Positionen und Details von den Skizzen ab (u. a. kein Zeiger als Hindernis, Blasen statt Targets); maßgeblich sind Code und README.
 - Schritt 3 und 4 sind umgesetzt: Auswahl, Rekorde je Tisch (Frage 6: je Tisch) und `pinTables.fair`; ohne Outlanes (Frage 9 offen).
 - Aus Schritt 2 sind umgesetzt: Flipper halten (Frage 4: ja), Töne, Ball-Save-Lampe. Offen: Punkte-Popups und Lampen am Ziel. Abschnitt 1 beschreibt den Stand davor.
