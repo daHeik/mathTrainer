@@ -3,7 +3,7 @@
 | Projektinformationen | Stand |
 | --- | --- |
 | Projektablage | `/Users/heik/Documents/Agentic/mathServer` |
-| Version | Basis `d08b5bd` (2026-12-07), lokale Änderungen am Taschen-Flipper und an der Dokumentation, PWA-Cache `1x1-trainer-v83`; keine separate semantische App-Version |
+| Version | Basis `2be9fea` (2026-12-07), lokale Änderungen an Tests und Dokumentation, PWA-Cache `1x1-trainer-v83`; keine separate semantische App-Version |
 | Letzte Quellcodeänderung | 2026-12-07 |
 | Letzte Projekt-/README-Änderung | 2026-12-07 |
 | HTML-Anleitung | [mathTrainer-Dokumentation.html](../manuals/mathTrainer-Dokumentation.html) |
