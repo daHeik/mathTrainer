@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit, quote, unquote
 
-EXCLUDED = {'.git', '.venv', 'venv', '.runtime', '__pycache__', 'node_modules', 'data', 'dist', 'output', '.pytest_cache', '.mypy_cache', '.ruff_cache', '*.egg-info'}
+EXCLUDED = {'.git', '.scratch', '.venv', 'venv', '.runtime', '__pycache__', 'node_modules', 'data', 'dist', 'output', '.pytest_cache', '.mypy_cache', '.ruff_cache', '*.egg-info'}
 SUFFIXES = {'.py', '.js', '.html', '.css', '.md', '.json', '.toml', '.yaml', '.yml', '.sh', '.txt', '.service', '.timer', '.conf', '.svg', '.webmanifest'}
 
 def sources(root):
