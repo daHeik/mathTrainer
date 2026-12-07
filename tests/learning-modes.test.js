@@ -2616,4 +2616,48 @@ console.log('Dino, Flappy and Tower: keyboard start, one Space action, native to
   api.normalizeProfile(old);
   assert.strictEqual(old.reward[record],0);
 });
+// Pinball touch: each half holds its flipper until the last finger on that side lifts.
+(function(){
+  api.startArcadeGame('pinball',true);
+  var game=api.games().pinball,wrap=elements.pinballWrap;
+  function down(id,x){wrap.events.pointerdown({button:0,pointerId:id,clientX:x,clientY:200,preventDefault:function(){}});}
+  down(1,40);down(2,60);down(3,440);
+  assert(game.running&&game.keys.left&&game.keys.right);
+  wrap.events.pointerup({pointerId:1});
+  assert(game.keys.left,'Second finger keeps the left flipper up');
+  wrap.events.pointercancel({pointerId:2});
+  assert(!game.keys.left&&game.keys.right);
+  elements.pinballPauseBtn.click();
+  assert(!game.keys.right,'Pause releases the flippers');
+  elements.pinballPauseBtn.click();
+  wrap.events.lostpointercapture({pointerId:3});
+  elements.pinballHomeBtn.click();
+})();
+// Pinball tables: chosen before the first flip, remembered, with separate records.
+(function(){
+  var reward=api.getState().reward,orbitBest=reward.bestPinballScore;
+  reward.availablePlays=1;
+  elements.choosePinballBtn.click();
+  var game=api.games().pinball;
+  assert.strictEqual(game.table.name,'Orbit-Express');
+  elements.pinTablefairBtn.click();
+  assert.strictEqual(game.table.name,'Jahrmarkt');
+  assert.strictEqual(reward.pinballTable,'fair');
+  assert.strictEqual(reward.availablePlays,1,'Choosing a table costs nothing');
+  api.extras.action('pinball','left',true);
+  assert(game.running);
+  elements.pinTableorbitBtn.click();
+  assert.strictEqual(game.table.name,'Jahrmarkt','Table is locked once the game runs');
+  game.score=4321;game.playTimeMs=api.gameDurationMs(game);api.runArcadeGame('pinball',1000);
+  assert.strictEqual(reward.bestPinballFairScore,4321);
+  assert.strictEqual(reward.pinballFairLeaderboard[0].score,4321);
+  assert.strictEqual(reward.bestPinballScore,orbitBest,'Orbit record is untouched');
+  elements.pinballHomeBtn.click();
+  var old=api.defaultProfile();
+  delete old.reward.pinballTable;delete old.reward.pinballFairLeaderboard;delete old.reward.bestPinballFairScore;
+  api.normalizeProfile(old);
+  assert.strictEqual(old.reward.pinballTable,'orbit');
+  assert.strictEqual(old.reward.bestPinballFairScore,0);
+  reward.pinballTable='orbit';
+})();
 console.log('Mini-Golf, Schatzgreifer and Taschen-Flipper integrate with reward, pause, deadline, records, backups and demo isolation.');

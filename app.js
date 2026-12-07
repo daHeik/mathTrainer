@@ -283,6 +283,9 @@
         frogLeaderboard: [],
         brickLeaderboard: [],
         pinballLeaderboard: [],
+        pinballTable: 'orbit',
+        bestPinballFairScore: 0,
+        pinballFairLeaderboard: [],
         gamesPlayed: 0,
         gamesTrackedSince: today
       }
@@ -536,13 +539,15 @@
     if (typeof p.reward.bestFlappyScore !== 'number' || p.reward.bestFlappyScore < 0){
       p.reward.bestFlappyScore = 0;
     }
-    ['bestGravityScore','bestBrickScore','bestSnakeScore','bestSnowScore','bestRunnerScore','bestDoodleScore','bestTilesScore','bestMazeScore','bestAsteroidScore','bestGolfScore','bestGrabScore','bestPinballScore','bestMergeScore','bestHarborScore','bestFrogScore','gamesPlayed'].forEach(function(key){
+    ['bestGravityScore','bestBrickScore','bestSnakeScore','bestSnowScore','bestRunnerScore','bestDoodleScore','bestTilesScore','bestMazeScore','bestAsteroidScore','bestGolfScore','bestGrabScore','bestPinballScore','bestPinballFairScore','bestMergeScore','bestHarborScore','bestFrogScore','gamesPlayed'].forEach(function(key){
       if (!Number.isFinite(p.reward[key]) || p.reward[key] < 0) p.reward[key] = 0;
     });
     p.reward.frogLeaderboard=FrogPunch.topFive(p.reward.frogLeaderboard);
     p.reward.chickenLeaderboard=ChickenShooter.topFive(p.reward.chickenLeaderboard);
     p.reward.brickLeaderboard=arcadeTopFive(p.reward.brickLeaderboard,'brick');
     p.reward.pinballLeaderboard=arcadeTopFive(p.reward.pinballLeaderboard,'pinball');
+    p.reward.pinballFairLeaderboard=arcadeTopFive(p.reward.pinballFairLeaderboard,'pinball');
+    if(p.reward.pinballTable!=='fair')p.reward.pinballTable='orbit';
     if(!Number.isSafeInteger(p.reward.bestChickenScore))p.reward.bestChickenScore=p.reward.chickenLeaderboard.length?p.reward.chickenLeaderboard[0].score:0;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(p.reward.gamesTrackedSince || '')) p.reward.gamesTrackedSince = todayStr();
     if (typeof p.reward.bestTowerScore !== 'number' || p.reward.bestTowerScore < 0){
@@ -1939,6 +1944,14 @@
     gain.connect(ctx.destination);
     osc.start(startAt);
     osc.stop(startAt + duration + 0.05);
+  }
+  // name: [wave, volume, frequencies played in sequence, seconds per note]
+  var PINBALL_SOUNDS={flip:['triangle',.08,[150],.05],bumper:['square',.05,[330],.07],coin:['sine',.12,[1180],.08],
+    ride:['triangle',.12,[392,523,659],.09],jackpot:['square',.07,[523,659,784,1047],.11],save:['sine',.14,[440,660],.12]};
+  function playPinballSound(name){
+    var ctx = getAudioCtx(); if (!ctx) return;
+    var s = PINBALL_SOUNDS[name], t = ctx.currentTime;
+    s[2].forEach(function(freq, i){ tone(ctx, freq, t + i*s[3], s[3]+.03, s[0], s[1]); });
   }
   function playCorrectSound(){
     var ctx = getAudioCtx(); if (!ctx) return;
@@ -4806,10 +4819,13 @@
   var arcadeGames={brick:null,snake:null,snow:null,runner:null,doodle:null,tiles:null,maze:null,asteroid:null,golf:null,grab:null,pinball:null,merge:null,harbor:null};
   var ARCADE_LABELS={brick:'Brick',snake:'Snake',snow:'Snow',runner:'Runner',doodle:'Doodle',tiles:'Tiles',maze:'Maze',asteroid:'Asteroid',golf:'Golf',grab:'Grab',pinball:'Pinball',merge:'Merge',harbor:'Harbor'};
   var ARCADE_RECORDS={brick:'bestBrickScore',snake:'bestSnakeScore',snow:'bestSnowScore',runner:'bestRunnerScore',doodle:'bestDoodleScore',tiles:'bestTilesScore',maze:'bestMazeScore',asteroid:'bestAsteroidScore',golf:'bestGolfScore',grab:'bestGrabScore',pinball:'bestPinballScore',merge:'bestMergeScore',harbor:'bestHarborScore'};
-  var extraArcade=VocabArcade.create({prepare:prepareGameCanvas,get:function(kind){return arcadeGames[kind];},begin:beginArcadeAttempt,lose:loseArcadeAttempt,finish:finishArcadeGame,advance:activeGameStep,decor:drawSeasonSky,season:currentGameSeason});
+  var extraArcade=VocabArcade.create({prepare:prepareGameCanvas,get:function(kind){return arcadeGames[kind];},begin:beginArcadeAttempt,lose:loseArcadeAttempt,finish:finishArcadeGame,advance:activeGameStep,decor:drawSeasonSky,season:currentGameSeason,sound:playPinballSound});
   // Top-5 lists for Bricks and Taschen-Flipper: {id,at,score}, only finished non-demo games.
   var ARCADE_LEADER_KINDS=['brick','pinball'],arcadeEntrySerial=0;
-  function arcadeLeaderKey(kind){return kind+'Leaderboard';}
+  // Each pinball table keeps its own record and Top 5; Orbit-Express uses the original fields.
+  function fairTable(kind){var g=arcadeGames[kind];return kind==='pinball'&&!!g&&g.tableId==='fair';}
+  function arcadeLeaderKey(kind){return fairTable(kind)?'pinballFairLeaderboard':kind+'Leaderboard';}
+  function arcadeRecordKey(kind){return fairTable(kind)?'bestPinballFairScore':ARCADE_RECORDS[kind];}
   function arcadeTopFive(input,kind){
     var seen={},pattern=new RegExp('^'+kind+'-[a-z0-9-]{1,64}$');
     return (Array.isArray(input)?input:[]).filter(function(e){
@@ -4837,15 +4853,30 @@
     var now=Date.now(),key=arcadeLeaderKey(kind);g.leaderboardId=kind+'-'+now+'-'+(++arcadeEntrySerial);
     state.reward[key]=arcadeTopFive([{id:g.leaderboardId,at:now,score:g.score}].concat(state.reward[key]||[]),kind);saveState();
   }
-  function arcadeRecord(kind){var g=arcadeGames[kind],key=ARCADE_RECORDS[kind];if(g&&!(g.isDemo&&['golf','grab','pinball','merge','harbor'].indexOf(kind)!==-1)&&g.score>state.reward[key]){state.reward[key]=g.score;saveState();}}
+  function arcadeRecord(kind){var g=arcadeGames[kind],key=arcadeRecordKey(kind);if(g&&!(g.isDemo&&['golf','grab','pinball','merge','harbor'].indexOf(kind)!==-1)&&g.score>state.reward[key]){state.reward[key]=g.score;saveState();}}
   function arcadeHud(kind){
     var g=arcadeGames[kind];if(!g)return;
-    var values={Time:formatGameTime(Math.max(0,gameDurationMs(g)-(g.startedAt?gameElapsedMs(g):0))),Attempts:kind==='merge'?'Größte: '+g.largest:kind==='harbor'?'Linien: '+g.lines:kind==='tiles'?'Ein Versuch':kind==='grab'?'Fänge: '+g.delivered:'Versuch: '+Math.min(3,g.attempts+1)+'/3',Score:'Punkte: '+g.score,Best:'Rekord: '+state.reward[ARCADE_RECORDS[kind]]};
+    var values={Time:formatGameTime(Math.max(0,gameDurationMs(g)-(g.startedAt?gameElapsedMs(g):0))),Attempts:kind==='merge'?'Größte: '+g.largest:kind==='harbor'?'Linien: '+g.lines:kind==='tiles'?'Ein Versuch':kind==='grab'?'Fänge: '+g.delivered:'Versuch: '+Math.min(3,g.attempts+1)+'/3',Score:'Punkte: '+g.score,Best:'Rekord: '+state.reward[arcadeRecordKey(kind)]};
     Object.keys(values).forEach(function(key){var node=el(kind+key);if(node.textContent!==values[key])node.textContent=values[key];});
   }
   function stopArcadeGame(kind){if(extraPointers)delete extraPointers[kind];if(kind==='brick')brickPointer=null;else if(kind==='runner')runnerPointer=null;else snakeSwipe=null;var g=arcadeGames[kind];if(!g)return;arcadeRecord(kind);g.active=false;if(g.frame)cancelAnimationFrame(g.frame);arcadeGames[kind]=null;}
-  function arcadeMessage(kind,title,message){arcadeLeaders(kind);el(kind+'OverlayTitle').textContent=title;el(kind+'OverlayText').textContent=message;el(kind+'Overlay').hidden=false;}
+  function arcadeMessage(kind,title,message){arcadeLeaders(kind);if(kind==='pinball')showPinTables();el(kind+'OverlayTitle').textContent=title;el(kind+'OverlayText').textContent=message;el(kind+'Overlay').hidden=false;}
   function finishArcadeGame(kind,title){var g=arcadeGames[kind];g.running=false;g.active=false;g.awaitingStart=false;if(kind==='tiles'){g.anim=0;g.pending=null;delete extraPointers[kind];extraArcade.draw(kind);}arcadeRecord(kind);arcadeSaveResult(kind);arcadeHud(kind);arcadeMessage(kind,title,(g.attempts>=(kind==='tiles'?1:3)&&g.lastCrashReason?g.lastCrashReason+' · ':'')+g.score+' Punkte · Deine nächste Belohnung wartet beim nächsten Lernziel.');updatePlayAgainButton(el(kind+'AgainBtn'),g.isDemo);if(g.isDemo){el(kind+'AgainBtn').style.display='block';el(kind+'AgainBtn').textContent='Nochmal spielen';}}
+  // The table can only be changed before the first flip of a game.
+  function showPinTables(){
+    var g=arcadeGames.pinball;el('pinballTables').hidden=!g||!!g.startedAt;if(!g)return;
+    ['orbit','fair'].forEach(function(id){el('pinTable'+id+'Btn').setAttribute('aria-pressed',String(g.tableId===id));});
+  }
+  function pinHelp(g){return g.table.name+': '+g.table.help+' '+extraArcade.definitions.pinball.help;}
+  function choosePinTable(id){
+    var g=arcadeGames.pinball;if(!g||!g.active||g.startedAt||g.tableId===id)return;
+    if(!g.isDemo){state.reward.pinballTable=id;saveState();}
+    g.tableId=id;extraArcade.definitions.pinball.init(g);
+    arcadeMessage('pinball','Bereit?',pinHelp(g));arcadeHud('pinball');drawArcadeGame('pinball');
+  }
+  ['orbit','fair'].forEach(function(id){el('pinTable'+id+'Btn').addEventListener('click',function(){choosePinTable(id);});});
+  // Taps on the chooser must not reach the field, where they would flip and start the game.
+  el('pinballTables').addEventListener('pointerdown',function(e){e.stopPropagation();});
   function startArcadeGame(kind,demo){
     if(demo!==true&&state.reward.availablePlays<1)return;
     stopArcadeGame(kind);
@@ -4853,10 +4884,11 @@
     if(extraArcade.definitions[kind]&&extraArcade.definitions[kind].fixedHeight){
       g.canvas.viewHeight=g.viewHeight=extraArcade.definitions[kind].fixedHeight;
     }
+    if(kind==='pinball'){var wanted=g.isDemo&&location.search.match(/[?&]table=(orbit|fair)(?:&|$)/);g.tableId=wanted?wanted[1]:state.reward.pinballTable;}
     if(kind==='brick'){g.level=1;g.paddle={x:194,y:438,w:92,h:12};g.bricks=[];makeBrickLevel();resetBrickBall();}
     else if(extraArcade.definitions[kind])extraArcade.definitions[kind].init(g);else if(kind==='snow')initSnow();else if(kind==='runner')initRunner();else resetSnakeAttempt();
     el(kind+'AgainBtn').style.display='none';
-    arcadeMessage(kind,'Bereit?',extraArcade.definitions[kind]?extraArcade.definitions[kind].help:kind==='brick'?'Tippe zum Aufschlag. Ziehe den Schläger mit dem Finger nach links und rechts. Grün hilft, Rot erschwert, Gold gibt Mehrfachball.':kind==='runner'?'Wische links/rechts zum Ausweichen, hoch zum Springen, runter zum Rutschen. Tippe zum Starten.':kind==='snow'?'Tippe zum Springen. Halte im Flug für einen Salto.':'Tippe zum Starten. Wische oder nutze die Richtungstasten.');
+    arcadeMessage(kind,'Bereit?',kind==='pinball'?pinHelp(g):extraArcade.definitions[kind]?extraArcade.definitions[kind].help:kind==='brick'?'Tippe zum Aufschlag. Ziehe den Schläger mit dem Finger nach links und rechts. Grün hilft, Rot erschwert, Gold gibt Mehrfachball.':kind==='runner'?'Wische links/rechts zum Ausweichen, hoch zum Springen, runter zum Rutschen. Tippe zum Starten.':kind==='snow'?'Tippe zum Springen. Halte im Flug für einen Salto.':'Tippe zum Starten. Wische oder nutze die Richtungstasten.');
     showScreen(el('screen-'+kind));arcadeHud(kind);drawArcadeGame(kind);g.frame=requestAnimationFrame(function(now){runArcadeGame(kind,now);});
   }
   function beginArcadeAttempt(kind){if(arcadeGames[kind]&&arcadeGames[kind].pausedAt!=null)return false;
@@ -5471,14 +5503,21 @@
     ['game','flappy','tower','gravity','brick','snake'].forEach(function(kind){el(kind+'Canvas').renderBounds=null;});
     if(rewardGame)drawRewardGame();if(flappyGame)drawFlappyGame();if(towerGame)drawTowerGame();if(gravityGame)drawGravityGame();if(arcadeGames.brick)drawBrickGame();if(arcadeGames.snake)drawSnakeGame();
   }
-  var extraPointers={};
+  var extraPointers={},pinPointers={};
+  // A flipper stays up until the last finger on that side lifts.
+  function releasePinPointer(id){
+    var side=pinPointers[id];if(!side)return;delete pinPointers[id];
+    if(!Object.keys(pinPointers).some(function(other){return pinPointers[other]===side;}))extraArcade.action('pinball',side,false);
+  }
   extraArcade.kinds.forEach(function(kind){
     var wrap=el(kind+'Wrap'),pointer=extraArcade.definitions[kind].pointer;
     function point(e){var c=el(kind+'Canvas'),r=c.getBoundingClientRect(),width=r.width||480,height=r.height||640,scale=Math.min(width/480,height/logicalCanvasHeight(c)),left=r.left+(width-480*scale)/2,top=r.top+(height-logicalCanvasHeight(c)*scale)/2;return {x:Math.max(0,Math.min(480,(e.clientX-left)/scale)),y:Math.max(0,Math.min(logicalCanvasHeight(c),(e.clientY-top)/scale))};}
     wrap.addEventListener('pointerdown',function(e){
       var g=arcadeGames[kind];if(!g||!g.active||g.pausedAt!=null||e.button>0)return;e.preventDefault();
-      if(kind==='pinball'||kind==='grab'){
-        extraArcade.action(kind,kind==='grab'?'fire':point(e).x<240?'left':'right',true);return;
+      if(kind==='grab'){extraArcade.action(kind,'fire',true);return;}
+      if(kind==='pinball'){
+        var side=point(e).x<240?'left':'right';pinPointers[e.pointerId]=side;
+        if(wrap.setPointerCapture)wrap.setPointerCapture(e.pointerId);extraArcade.action(kind,side,true);return;
       }
       if(extraPointers[kind])return;
       extraPointers[kind]={id:e.pointerId,x:e.clientX,y:e.clientY,done:false};if(wrap.setPointerCapture)wrap.setPointerCapture(e.pointerId);
@@ -5493,12 +5532,12 @@
       if(p.done||kind==='asteroid')return;var dx=e.clientX-p.x,dy=e.clientY-p.y;if(Math.max(Math.abs(dx),Math.abs(dy))<20)return;
       p.done=true;extraArcade.action(kind,Math.abs(dx)>Math.abs(dy)?dx<0?'left':'right':dy<0?'up':'down',true);
     });
-    ['pointerup','pointercancel','lostpointercapture'].forEach(function(event){wrap.addEventListener(event,function(e){var p=extraPointers[kind];if(p&&p.id===e.pointerId){delete extraPointers[kind];var g=arcadeGames[kind];if(g&&pointer&&g.active&&g.pausedAt==null)pointer(g,event==='pointerup'?'up':'cancel',point(e));if(g&&kind==='doodle')g.pointerX=null;if(g&&kind==='asteroid')g.touchTarget=null;}});});
+    ['pointerup','pointercancel','lostpointercapture'].forEach(function(event){wrap.addEventListener(event,function(e){if(kind==='pinball'){releasePinPointer(e.pointerId);return;}var p=extraPointers[kind];if(p&&p.id===e.pointerId){delete extraPointers[kind];var g=arcadeGames[kind];if(g&&pointer&&g.active&&g.pausedAt==null)pointer(g,event==='pointerup'?'up':'cancel',point(e));if(g&&kind==='doodle')g.pointerX=null;if(g&&kind==='asteroid')g.touchTarget=null;}});});
     (kind==='harbor'?['rotate','next']:kind==='merge'?['left','right','fire']:['left','right','up','down','fire']).forEach(function(action){
       var button=document.getElementById(kind+action+'Btn');if(!button)return;
       ['contextmenu','selectstart','dragstart'].forEach(function(event){button.addEventListener(event,function(e){e.preventDefault();});});
       button.addEventListener('pointerdown',function(e){e.preventDefault();button.pointerActivated=true;if(button.setPointerCapture)button.setPointerCapture(e.pointerId);extraArcade.action(kind,action,true);});
-      button.addEventListener('click',function(){if(button.pointerActivated){button.pointerActivated=false;return;}extraArcade.action(kind,action,true);if(kind==='doodle'||kind==='asteroid')setTimeout(function(){extraArcade.action(kind,action,false);},180);});
+      button.addEventListener('click',function(){if(button.pointerActivated){button.pointerActivated=false;return;}extraArcade.action(kind,action,true);if(kind==='doodle'||kind==='asteroid'||kind==='pinball')setTimeout(function(){extraArcade.action(kind,action,false);},180);});
       ['pointerup','pointercancel','lostpointercapture'].forEach(function(event){button.addEventListener(event,function(){if(event==='pointercancel')button.pointerActivated=false;extraArcade.action(kind,action,false);});});
     });
   });
