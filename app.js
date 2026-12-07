@@ -46,7 +46,7 @@
   var INPUT_TIME_COMPENSATION_MS = 2000;
   var CORRECT_ADVANCE_DELAY_MS = 1400;
   var GAME_DURATION_MS = 3 * 60 * 1000;
-  function gameDurationMs(game){ return game && (game.kind === 'brick'||game.kind === 'tiles'||game.kind === 'merge'||game.kind === 'harbor') ? 5 * 60 * 1000 : GAME_DURATION_MS; }
+  function gameDurationMs(game){ return game && (game.kind === 'brick'||game.kind === 'tiles'||game.kind === 'merge'||game.kind === 'harbor') ? 5 * 60 * 1000 : GAME_DURATION_MS + (game && game.bonusMs || 0); }
   function gameElapsedMs(g){return g&&g.playTimeMs||0;}
   function gameTimeStamp(g){return (g&&g.startedAt||0)+gameElapsedMs(g);}
   function finishGameTime(g){
@@ -54,7 +54,7 @@
     else if(g===flappyGame)finishFlappyGame('Drei Minuten geschafft!','Super geflattert!');
     else if(g===towerGame)finishTowerGame('Drei Minuten geschafft!','Super gebaut!');
     else if(g===gravityGame)finishGravityGame('Drei Minuten geschafft!');
-    else finishArcadeGame(g.kind,gameDurationMs(g)===300000 ? 'Fünf Minuten geschafft!' : 'Drei Minuten geschafft!');
+    else finishArcadeGame(g.kind,gameDurationMs(g)===300000 ? 'Fünf Minuten geschafft!' : g.bonusMs ? 'Zeit geschafft!' : 'Drei Minuten geschafft!');
   }
   function activeGameStep(g,dt){
     if(!g||!g.running||g.pausedAt!=null)return 0;
@@ -283,6 +283,7 @@
         frogLeaderboard: [],
         brickLeaderboard: [],
         pinballLeaderboard: [],
+        grabLeaderboard: [],
         pinballTable: 'orbit',
         bestPinballFairScore: 0,
         pinballFairLeaderboard: [],
@@ -550,6 +551,7 @@
     p.reward.chickenLeaderboard=ChickenShooter.topFive(p.reward.chickenLeaderboard);
     p.reward.brickLeaderboard=arcadeTopFive(p.reward.brickLeaderboard,'brick');
     p.reward.pinballLeaderboard=arcadeTopFive(p.reward.pinballLeaderboard,'pinball');
+    p.reward.grabLeaderboard=arcadeTopFive(p.reward.grabLeaderboard,'grab');
     ['pinballFairLeaderboard','pinballClockLeaderboard','pinballDeepLeaderboard'].forEach(function(key){p.reward[key]=arcadeTopFive(p.reward[key],'pinball');});
     if(['fair','clock','deep'].indexOf(p.reward.pinballTable)<0)p.reward.pinballTable='orbit';
     if(!Number.isSafeInteger(p.reward.bestChickenScore))p.reward.bestChickenScore=p.reward.chickenLeaderboard.length?p.reward.chickenLeaderboard[0].score:0;
@@ -1957,7 +1959,7 @@
   }
   // name: [wave, volume, frequencies played in sequence, seconds per note]
   var PINBALL_SOUNDS={flip:['triangle',.08,[150],.05],bumper:['square',.05,[330],.07],coin:['sine',.12,[1180],.08],
-    ride:['triangle',.12,[392,523,659],.09],jackpot:['square',.07,[523,659,784,1047],.11],save:['sine',.14,[440,660],.12]};
+    ride:['triangle',.12,[392,523,659],.09],shark:['sawtooth',.06,[110,98,110,98],.13],jackpot:['square',.07,[523,659,784,1047],.11],save:['sine',.14,[440,660],.12]};
   function playPinballSound(name){
     var ctx = getAudioCtx(); if (!ctx) return;
     var s = PINBALL_SOUNDS[name], t = ctx.currentTime;
@@ -4831,8 +4833,8 @@
   var ARCADE_LABELS={brick:'Brick',snake:'Snake',snow:'Snow',runner:'Runner',doodle:'Doodle',tiles:'Tiles',maze:'Maze',asteroid:'Asteroid',golf:'Golf',grab:'Grab',pinball:'Pinball',merge:'Merge',harbor:'Harbor'};
   var ARCADE_RECORDS={brick:'bestBrickScore',snake:'bestSnakeScore',snow:'bestSnowScore',runner:'bestRunnerScore',doodle:'bestDoodleScore',tiles:'bestTilesScore',maze:'bestMazeScore',asteroid:'bestAsteroidScore',golf:'bestGolfScore',grab:'bestGrabScore',pinball:'bestPinballScore',merge:'bestMergeScore',harbor:'bestHarborScore'};
   var extraArcade=VocabArcade.create({prepare:prepareGameCanvas,get:function(kind){return arcadeGames[kind];},begin:beginArcadeAttempt,lose:loseArcadeAttempt,finish:finishArcadeGame,advance:activeGameStep,decor:drawSeasonSky,season:currentGameSeason,sound:playPinballSound});
-  // Top-5 lists for Bricks and Taschen-Flipper: {id,at,score}, only finished non-demo games.
-  var ARCADE_LEADER_KINDS=['brick','pinball'],arcadeEntrySerial=0;
+  // Top-5 lists for Bricks, Taschen-Flipper and Schatzgreifer: {id,at,score}, only finished non-demo games.
+  var ARCADE_LEADER_KINDS=['brick','pinball','grab'],arcadeEntrySerial=0;
   // Each pinball table keeps its own record and Top 5; Orbit-Express uses the original fields.
   function pinSuffix(kind){var g=arcadeGames[kind];return kind==='pinball'&&g?{fair:'Fair',clock:'Clock',deep:'Deep'}[g.tableId]||'':'';}
   function arcadeLeaderKey(kind){var s=pinSuffix(kind);return s?'pinball'+s+'Leaderboard':kind+'Leaderboard';}
