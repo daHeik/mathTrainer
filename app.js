@@ -618,6 +618,12 @@
 
   function saveState(){
     localStorage.setItem(ROOT_KEY, JSON.stringify(root));
+    updateGamesNav();
+  }
+  // Main menu shows the active profile's remaining plays: "Spiele (31)".
+  function updateGamesNav(){
+    var plays=state&&state.reward?state.reward.availablePlays:0;
+    el('navGamesLabel').textContent=plays>0?'Spiele ('+plays+')':'Spiele';
   }
 
   function setActiveProfile(id){
@@ -2142,6 +2148,7 @@
     document.body.classList.toggle('paper-view',paper);
     document.body.classList.toggle('focused-view',focused);
     el('appBar').hidden=game || paper;
+    updateGamesNav();
     var selected=screen===screenGameChoice?'navGames':screen===el('screen-statistics')||screen===el('screen-achievements')||screen===screenStickers?'navStatistics':'navLearn';
     ['navLearn','navGames','navStatistics'].forEach(function(id){el(id).setAttribute('aria-current',id===selected?'page':'false');});
     if(screen===screenGameChoice)renderGameAvailability();

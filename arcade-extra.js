@@ -615,7 +615,7 @@
         [205,105,205,155],[275,105,275,155]],
       slings:[[88,490,130,570],[392,490,350,570]],
       funnel:40,
-      routes:[{name:'Achterbahn',color:'#ff8f8f',points:[[360,455],[466,330],[462,50],[300,100]],time:1.05,exit:[-220,60],pointsWon:120}],
+      routes:[{name:'Achterbahn',color:'#ff8f8f',points:[[360,455],[470,260],[430,20],[240,96]],time:1.2,exit:[-60,130],pointsWon:120}],
       booth:[84,235],spinner:[68,390],saveLamp:[240,765],unstick:true,
       skin:{
         sky:['#8fd0f0','#cdeccf'],frame:['#b87333','#7d4a22'],banner:'#8c2f39',ballRim:'#33405c',
@@ -664,7 +664,7 @@
           var x=28+i*30.3,y=330+22*(1-Math.abs(x-240)/212);
           path(c,[[x-9,y],[x+9,y],[x,y+17]],['#e0463f','#2f7fd1','#ffc93c','#2f9e62'][i%4]);
         }
-        round(c,178,66,124,24,8,'#d63b45');round(c,181,69,118,18,6,'#fff8ea');text(c,'JAHRMARKT',240,83,14,'#b32d37');
+        round(c,58,440,124,24,8,'#d63b45');round(c,61,443,118,18,6,'#fff8ea');text(c,'JAHRMARKT',120,457,14,'#b32d37');
       },
       reset:function(s){s.cans=[true,true,true];s.banks=0;s.teddies=0;s.cheer=0;s.wheel=0;s.spinAt=0;s.boothAt=0;s.canAt=0;},
       serve:function(s){s.lanes=[false,false,false];s.boost=1;},
@@ -754,15 +754,15 @@
     }
     pinTables.clock={
       name:'Uhrturm',height:1510,drain:1470,spawn:[145,1000],launch:0,
-      help:'Jede Treppe stellt die Uhr eine Stunde weiter, abwechselnd links und rechts sogar zwei. Um zwölf beginnt die Geisterstunde: Treppen zählen dreifach, und die Glocke ganz oben gibt den Jackpot.',
+      help:'Jede Treppe stellt die Uhr zwei Stunden weiter, abwechselnd links und rechts sogar drei. Um zwölf beginnt die Geisterstunde: Treppen zählen dreifach, und die Glocke ganz oben gibt den Jackpot.',
       flippers:[{y:1350,x:106,len:124,color:'#e8892f'},{y:850,x:79,len:96,color:'#e8892f',sides:['right']},{y:402,x:92,len:112,color:'#e8892f'}],
       bumpers:[[150,215],[330,215],[240,1140],[170,775],[250,870]],
       rails:[[24,1203,106,1350],[456,1203,374,1350],[456,780,401,850],[24,333,92,402],[456,333,388,402],
         [28,170,70,96],[452,170,410,96],[70,1130,112,1195],[410,1130,368,1195]],
       funnel:48,
       routes:[
-        {name:'Westtreppe',color:'#e8a33c',points:[[150,1000],[20,820],[30,430],[160,290]],time:1.05,exit:[120,40],pointsWon:100},
-        {name:'Osttreppe',color:'#e8a33c',points:[[330,1000],[470,800],[455,420],[320,290]],time:1.05,exit:[-120,40],pointsWon:100}
+        {name:'Westtreppe',color:'#e8a33c',points:[[150,1000],[15,820],[25,330],[62,285]],time:1.1,exit:[20,60],pointsWon:100},
+        {name:'Osttreppe',color:'#e8a33c',points:[[330,1000],[465,820],[455,330],[418,285]],time:1.1,exit:[-20,60],pointsWon:100}
       ],
       bell:[205,128,275,128],saveLamp:[240,1432],unstick:true,
       skin:{
@@ -813,9 +813,9 @@
         var points=this.routes[index].pointsWon;
         if(ghostLeft(s)){s.score+=2*points;notice(s,'Geistertreppe +'+3*points);return;}
         var combo=s.stair>=0&&s.stair!==index&&s.elapsed-s.stairAt<=8;
-        s.stair=index;s.stairAt=s.elapsed;s.hour=Math.min(12,s.hour+(combo?2:1));
+        s.stair=index;s.stairAt=s.elapsed;s.hour=Math.min(12,s.hour+(combo?3:2));
         if(s.hour===12){s.ghostUntil=s.elapsed+ghostSeconds;sound('jackpot');notice(s,'GEISTERSTUNDE! Triff die Glocke');}
-        else notice(s,combo?'Wechselschritt! Zwei Stunden':'Die Uhr schlägt '+s.hour);
+        else notice(s,combo?'Wechselschritt! Drei Stunden':'Die Uhr schlägt '+s.hour);
       },
       update:function(s,b){
         var r=this.bell,ghost=ghostLeft(s);
@@ -1035,15 +1035,18 @@
             (deck.sides||bothSides).forEach(function(side){
               var r=paddle(s,side,deck);
               if(wallBounce(b,r[0],r[1],r[2],r[3],18,.7)&&s.flips[side]>0&&b.y<Math.max(r[1],r[3])){
-                var tip=clamp(Math.abs(b.x-r[0])/deck.len,0,1);
-                b.vy=-935-115*tip;b.vx=(side==='left'?1:-1)*(270-430*tip);
+                // Aim like a real flipper: near the pivot the ball goes to the flipper's own side,
+                // near the tip across the table. tip = contact position along the paddle (0..1).
+                var tip=clamp(((b.x-r[0])*(r[2]-r[0])+(b.y-r[1])*(r[3]-r[1]))/(deck.len*deck.len),0,1);
+                var aim=(-18+44*tip)*Math.PI/180; // angle from straight up, positive = across
+                b.vy=-935-115*tip;b.vx=(side==='left'?1:-1)*-b.vy*Math.tan(aim);
               }
             });
           });
+          sideRails(b,28,64); // rails and obstacles must not push the ball through the cabinet
           var speed=Math.hypot(b.vx,b.vy);if(speed>1150){b.vx*=1150/speed;b.vy*=1150/speed;}
           // Kick a ball that came to rest anywhere but on a held flipper.
           if(table.unstick){
-            sideRails(b,28,64); // obstacles must not push the ball through the cabinet
             s.still=speed<30&&!s.keys.left&&!s.keys.right&&!s.hold?s.still+dt:0;
             if(s.still>1.5){s.still=0;b.vx=b.x<240?180:-180;b.vy=-320;}
           }

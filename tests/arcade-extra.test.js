@@ -188,9 +188,9 @@ function place(g,x,y,vx,vy){g.ride=null;g.hold=null;g.ball={x:x,y:y,vx:vx,vy:vy}
 // Uhrturm: alternating stairs count double, twelve starts the ghost hour, the bell pays.
 var tower=startTable('clock');
 function stair(x){place(tower,x,1001,0,-150);assert(tower.ride,'Stair entrance catches the ball');tower.ride=null;}
-stair(150);assert.equal(tower.hour,1);stair(330);assert.equal(tower.hour,3);
-tower.elapsed+=9;stair(150);assert.equal(tower.hour,4,'Alternating too late counts once');
-for(var n=0;n<8;n++)stair(n%2?150:330);
+stair(150);assert.equal(tower.hour,2);stair(330);assert.equal(tower.hour,5);
+tower.elapsed+=9;stair(150);assert.equal(tower.hour,7,'Alternating too late counts only two');
+for(var n=0;n<2;n++)stair(n%2?150:330);
 assert.equal(tower.hour,12);assert(tower.ghostUntil>tower.elapsed);
 var before=tower.score;place(tower,240,145,0,-300);assert.equal(tower.score,before+1000,'Bell jackpot in the ghost hour');
 before=tower.score;stair(150);assert.equal(tower.score,before+300,'Stairs count triple');
@@ -213,6 +213,37 @@ for(var jump=1;jump<=3;jump++){
  assert.equal(orbit.score,old+(jump===3?1250:250));assert.equal(orbit.planets,jump%3);orbit.ride=null;
 }
 api.draw('pinball');
+// Jahrmarkt coaster: the ball leaves the ramp downwards through lane 2, without bouncing off the lane posts.
+var coaster=startTable('fair');
+for(var f=0;f<90&&coaster.ride;f++)api.update('pinball',1/60);
+assert(!coaster.ride);
+for(var f=0;f<30;f++){api.update('pinball',1/60);assert(coaster.ball.vx<=0&&coaster.ball.vy>0,'Ball keeps falling after the ramp');if(coaster.ball.y>200)break;}
+assert(coaster.ball.y>200&&coaster.lanes[1],'Ball reaches the bumper field through lane 2');
+// Ramps give the player a chance: without any input the ball arrives at a flipper.
+[['fair',0,690,'left'],['clock',0,402,'left'],['clock',1,402,'right']].forEach(function(spec){
+ var g=startTable(spec[0]),deck=spec[2],reached=false;g.ride={index:spec[1],t:0};
+ while(g.ride)api.update('pinball',1/120);
+ for(var f=0;f<240&&!reached;f++){
+  api.update('pinball',1/120);assert(!g.ride,'No ramp-to-ramp loop');
+  var x=spec[3]==='left'?g.ball.x:480-g.ball.x;reached=g.ball.y>deck-30&&g.ball.y<deck+50&&x<240;
+ }
+ assert(reached,spec[0]+' ramp '+spec[1]+' feeds the '+spec[3]+' flipper');
+});
+// Flipper aim: pivot contact goes to the own side, tip contact across, mirrored left and right.
+[['left',1],['right',-1]].forEach(function(spec){
+ var angles=[.08,.4,.9].map(function(t){
+  var g=startTable('orbit'),d=g.table.flippers[0],a=.37,x=d.x+Math.cos(a)*d.len*t,y=d.y+Math.sin(a)*d.len*t;
+  // ball resting just above the paddle at fraction t, then flip
+  x+=Math.sin(a)*17;y-=Math.cos(a)*17;
+  g.ride=null;g.ball={x:spec[0]==='left'?x:480-x,y:y,vx:0,vy:0};
+  api.action('pinball',spec[0],true);
+  for(var f=0;f<30&&g.ball.vy>-600;f++)api.update('pinball',1/120);
+  assert(g.ball.vy<-600,'Flipper shoots at '+t);
+  return Math.atan2(g.ball.vx*spec[1],-g.ball.vy)*180/Math.PI;
+ });
+ assert(angles[0]<-5&&angles[2]>10&&angles[0]<angles[1]&&angles[1]<angles[2],spec[0]+' aim '+angles.map(Math.round));
+ console.log('Flipper '+spec[0]+': Schusswinkel Drehpunkt/Mitte/Spitze '+angles.map(Math.round).join(' / ')+' Grad (+ = quer)');
+});
 console.log('OK: six golf courses, jump and castle tunnel; timed fishing, signed catches and treasure crab; launch, scrolling, three flipper pairs, tube, orbit and hyperlane.');
 
 var merge=start('merge');
