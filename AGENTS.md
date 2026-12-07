@@ -17,3 +17,17 @@ Aus dem Projektordner mit einer Umgebung, in der diese Abhängigkeit installiert
 Der Check erkennt veraltete HTML-/Quellstände, ersetzt keinen Inhaltsreview.
 Lokale Doku-Erzeugung erlaubt keine automatische Veröffentlichung oder Pi-Bereitstellung.
 <!-- /project-documentation -->
+
+## Agent skills
+
+### Issue tracker
+
+Issues und Specs liegen lokal als Markdown unter `.scratch/<feature>/`. Siehe `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Standard-Labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. Siehe `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` und `docs/adr/` im Wurzelverzeichnis. Siehe `docs/agents/domain.md`.

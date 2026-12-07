@@ -3,9 +3,9 @@
 | Projektinformationen | Stand |
 | --- | --- |
 | Projektablage | `/Users/heik/Documents/Agentic/mathServer` |
-| Version | Basis `a590f93` (2026-11-24), lokale Änderungen an Lernmodi und Dokumentation, PWA-Cache `1x1-trainer-v79`; keine separate semantische App-Version |
+| Version | Basis `c39f3e1` (2026-12-06), lokale Änderungen an der Arbeitsorganisation und Dokumentation, PWA-Cache `1x1-trainer-v79`; keine separate semantische App-Version |
 | Letzte Quellcodeänderung | 2026-12-06 |
-| Letzte Projekt-/README-Änderung | 2026-12-06 |
+| Letzte Projekt-/README-Änderung | 2026-12-07 |
 | HTML-Anleitung | [mathTrainer-Dokumentation.html](../manuals/mathTrainer-Dokumentation.html) |
 
 ## TL;DR – so funktioniert mathTrainer
@@ -997,7 +997,9 @@ python3 -m venv /private/tmp/project-docs-venv
 /private/tmp/project-docs-venv/bin/python scripts/build_docs.py --check
 ```
 
-Die Markdown-Abhängigkeit ist nur für die Dokumentation nötig. Die fertige HTML-Datei funktioniert ohne Installation und ohne externe Ressourcen. `--check` schreibt nichts und vergleicht die gesamte Ausgabe einschließlich eines SHA-256-Fingerabdrucks der relevanten Quell- und Dokumentationsdateien. Ausgenommen sind unter anderem private `data/`, Laufzeitdaten, Build-Ausgaben und virtuelle Umgebungen. Die Prüfung erkennt einen geänderten Quellstand, ersetzt aber keine inhaltliche Prüfung der README. Änderungen durch beliebige Editoren lösen keinen Hintergrundjob aus; Codex erhält die Pflegepflicht über `AGENTS.md` und den Skill `project-documentation`.
+Die Markdown-Abhängigkeit ist nur für die Dokumentation nötig. Die fertige HTML-Datei funktioniert ohne Installation und ohne externe Ressourcen. `--check` schreibt nichts und vergleicht die gesamte Ausgabe einschließlich eines SHA-256-Fingerabdrucks der relevanten Quell- und Dokumentationsdateien. Ausgenommen sind unter anderem lokale Tickets in `.scratch/`, private `data/`, Laufzeitdaten, Build-Ausgaben und virtuelle Umgebungen. Die Prüfung erkennt einen geänderten Quellstand, ersetzt aber keine inhaltliche Prüfung der README. Änderungen durch beliebige Editoren lösen keinen Hintergrundjob aus; Codex erhält die Pflegepflicht über `AGENTS.md` und den Skill `project-documentation`.
+
+Für die Arbeit mit Engineering-Skills beschreibt `docs/agents/` den Ablauf (Einstieg: Abschnitt „Agent skills“ in `AGENTS.md`): Specs und Tickets liegen als Markdown unter `.scratch/<feature>/`, der Stand steht in einer `Status:`-Zeile, und `GLOSSARY.md` sowie `docs/adr/` entstehen erst bei Bedarf. `.scratch/` ist von Git ausgenommen, wird also weder gesichert noch veröffentlicht, wenn man nur das Repository nutzt.
 
 Die Dokumentation wird hier lokal gepflegt. Eine Bereitstellung auf dem Pi oder einer öffentlichen Website ist ein eigener Deployment-Schritt; bestehende App-Builds und deren Dateifreigaben werden dadurch nicht erweitert. Der CI-Job erzeugt die zentrale Ausgabe in einer isolierten Testablage und prüft ihre Reproduzierbarkeit; die persönliche zentrale HTML-Datei wird dort nicht vorausgesetzt.
 
