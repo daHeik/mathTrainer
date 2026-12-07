@@ -128,6 +128,14 @@ school.slice(1).forEach(function(f,i){
 assert.equal(largest(school[0]),0,'Only small fish at the top');
 assert.equal(largest(school[7]),3,'Giants live at the bottom');
 assert(school[7].sizes.indexOf('S')>=0&&school[7].kind==='XL'&&school[7].value===300);
+// A caught fish waits outside the picture and swims in from the side.
+var pond=start('grab'),back=pond.treasures[7];
+pond.cargo=back;back.readyAt=Infinity;pond.phase='in';pond.length=52;api.update('grab',.001);
+assert(back.x+22*back.size<0||back.x-22*back.size>480,'Respawns outside the picture');
+var outside=back.x,heading=back.facing;pond.elapsed=back.readyAt-.5;api.update('grab',.1);
+assert.equal(back.x,outside,'Waits there until it is due');
+for(var i=0;i<80;i++){pond.sharkAt=1e9;api.update('grab',.1);}
+assert(back.facing===heading&&back.x>0&&back.x<480,'Has swum into the picture');
 var grab=start('grab'),fish=grab.treasures[0],oldX=fish.x;
 api.update('grab',.1);assert.notEqual(fish.x,oldX);
 for(var i=0;i<6;i++){grab.phase='in';grab.length=52;api.update('grab',.02);}
