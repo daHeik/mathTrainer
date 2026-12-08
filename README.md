@@ -3,9 +3,9 @@
 | Projektinformationen | Stand |
 | --- | --- |
 | Projektablage | `/Users/heik/Documents/Agentic/mathServer` |
-| Version | Basis `8b8f5f4` (2026-12-07), lokale Änderungen am Pages-Workflow, PWA-Cache `1x1-trainer-v85`; keine separate semantische App-Version |
-| Letzte Quellcodeänderung | 2026-12-07 |
-| Letzte Projekt-/README-Änderung | 2026-12-07 |
+| Version | Basis `f05f519` (2026-12-08), lokale Änderungen (Lehrplan Klasse 4, Bedienung nach Design-Kritik), PWA-Cache `1x1-trainer-v86`; keine separate semantische App-Version |
+| Letzte Quellcodeänderung | 2026-12-08 |
+| Letzte Projekt-/README-Änderung | 2026-12-08 |
 | HTML-Anleitung | [mathTrainer-Dokumentation.html](../manuals/mathTrainer-Dokumentation.html) |
 
 ## TL;DR – so funktioniert mathTrainer
@@ -38,8 +38,8 @@ kleine Direktstarter, die dieselben integrierten Spiele ohne Lernbelohnung
 
 1. Im Projektordner `python3 -m http.server 8080` starten und `http://localhost:8080/index.html` öffnen. Die App braucht für normalen Betrieb einen Webserver; `file://` prüft die PWA nicht vollständig.
 2. Namen und Avatar wählen, danach auf der Startseite Lernmodus oder gemischte 1×1-Runde starten. Die zusätzlichen Modi erklären ihre Rechenwege; die Lernantworten verwenden Auswahl, Eingabe oder den eingestellten adaptiven Modus.
-3. Nach falschen Antworten bleibt die Lösung bis zum nächsten Tippen/Klicken stehen. Bei richtigen Antworten automatisch warten oder durch Tippen/Klicken sofort weitergehen. Beantwortete Aufgaben und Belohnungen werden lokal gespeichert. Abbrechen verwirft nicht den bereits verdienten Fortschritt.
-4. Über „Admin“ den Elternbereich öffnen. Der initiale Code `6969` lässt sich dort ändern. Unter „Lernen“ zuerst den Lernplan für das aktive Kind wählen: Vorschlag Klasse 4/5 oder einzelne Themen-Häkchen. Rundengröße, römischen Zahlenbereich und Belohnungsintervall anpassen und speichern. Weitere Zahlenreihen-/Eingabeoptionen sind eingeklappt. Name und Avatar bleiben frei bearbeitbar; der Wechsel zu einem anderen Kind braucht die Eltern-PIN.
+3. Nach falschen Antworten bleibt die Lösung stehen, bis „Weiter“ gedrückt wird; Scrollen oder Berühren überspringt nichts. Nach richtigen Antworten geht es von selbst oder mit „Weiter“ voran. Beantwortete Aufgaben und Belohnungen werden lokal gespeichert. Abbrechen verwirft nicht den bereits verdienten Fortschritt.
+4. Über „Admin“ den Elternbereich öffnen. Der initiale Code `6969` lässt sich dort ändern. Unter „Themen“ zuerst den Lernplan für das aktive Kind wählen: „Klasse 4 Bayern“, Klasse 5, alle oder einzelne Themen. Rundengröße, römischen Zahlenbereich und Belohnungsintervall anpassen und speichern. Weitere Zahlenreihen-/Eingabeoptionen sind eingeklappt. Name und Avatar bleiben frei bearbeitbar; der Wechsel zu einem anderen Kind braucht die Eltern-PIN.
 5. Im Statistikbereich Tages-/Wochenwerte und Lernstände prüfen. Vor Browserwechsel oder Löschen lokaler Daten im Elternbereich eine JSON-Sicherung exportieren. Import ersetzt den geprüften lokalen Bestand; vorherige Sicherung behalten.
 6. Verdiente Spiele in „Spiele“ auswählen. Erst die erste Spielaktion verbraucht ein Kontingent. Pause und ausgeblendete Ansichten verbrauchen keine aktive Spielzeit.
 
@@ -68,24 +68,25 @@ Safari und die Home-Bildschirm-App verwenden den vom System begrenzten Viewport 
 
 ## Startseite – Themen finden
 
-Oben stehen zwei direkte Einstiege: **Vorbereitung auf die Mathe-Probe** öffnet **Test 11/26**, **Deine 1×1-Runde** startet beziehungsweise wiederholt die normale gemischte Runde. Der Belohnungshinweis darunter gilt für alle Lernmodi. Anschließend sind die Einzelübungen thematisch geordnet:
+Oben steht **Deine 1×1-Runde**. Darunter schlägt **Vorschläge für dich** bis zu drei freigegebene Themen vor: zuerst höchstens zwei, bei denen von den letzten Antworten (ab drei) weniger als 80 % richtig waren, dann noch nie oder am längsten nicht geübte. Unter **Alle Themen** sind die Übungen in aufklappbare Bereiche geordnet, mit denselben Namen wie im Elternbereich:
 
-| Gruppe | Übungen |
+| Bereich | Übungen |
 | --- | --- |
-| Zahlen & Begriffe | Zahlen bis 10.000, römische Zahlen, Rechenbegriffe |
-| Malnehmen & Teilen | Zahlenreihen, Quadrate & Wurzeln, Rechnen mit 100ern, Division mit Rest, Teiler und Rest verstehen |
-| Rechenwege | Halbschriftlich multiplizieren, halbschriftlich dividieren, schriftlich dividieren, Punkt vor Strich |
-| Sachaufgaben & Rätsel | Sachaufgaben und Zahlenrätsel |
+| Einmaleins & Kopfrechnen | Einzelne Zahlenreihen, Rechnen mit 100ern, Division mit Rest |
+| Zahlen & Überschlag | Zahlen bis 10.000 und bis 1 Million, Überschlag und Kontrolle, Rechenbegriffe |
+| Schriftlich rechnen | Addieren, Subtrahieren, Multiplizieren, Dividieren, Division in Teilschritten |
+| Halbschriftlich rechnen | Multiplizieren und Dividieren |
+| Größen & Zeit | Größen umwandeln, Zeit und Zeitspannen |
+| Sachaufgaben & Knobeln | Sachaufgaben, Zahlenrätsel |
+| Zusatz für Neugierige | Punkt vor Strich, Klammern verstehen und setzen, römische Zahlen, Quadrate & Wurzeln, Teiler und Rest verstehen |
 
-Jede Gruppenüberschrift trägt ein lokales SVG-Symbol. Die einzelnen Themen sind einheitliche Textzeilen mit einem Pfeil; ein Dokument-Symbol an einzelnen Übungen hat keine zusätzliche Bedeutung mehr. Alle verfügbaren Themen bleiben direkt sichtbar, ohne Aufklappen oder zusätzliche Untermenüs. Auf schmalen Bildschirmen stehen die Karten untereinander; ab 700 Pixeln Ansichtsbreite in zwei Spalten. Themenzeilen sind mindestens 52 Pixel hoch, lange Namen umbrechen und Tastaturfokus ist sichtbar.
+Nicht freigegebene Themen, leere Bereiche und Vorschläge dazu erscheinen nicht. **Leeres Blatt** steht unter der Themenliste.
 
-Der Lernplan bleibt maßgeblich: gesperrte Buttons, leere Gruppen und nicht verfügbare direkte Einstiege werden ausgeblendet. Ist nur eine der halbschriftlichen Divisionsstufen freigegeben, bleibt ihr gemeinsamer Einstieg unter „Rechenwege“ sichtbar. Bei nur einem direkten Einstieg nimmt dessen Karte die ganze Breite ein. Alle Themenbuttons behalten ihre bisherigen IDs und starten dieselben Übungen; Fortschritt, Spielbelohnungen und Backups ändern sich durch die Gruppierung nicht.
-
-Technisch erstellt `index.html` semantisch benannte `section`-Gruppen; `renderHome()` bestimmt deren Sichtbarkeit nach der vorhandenen Modusfreigabe und fügt keine Einzelsymbole mehr in Themenbuttons ein. `styles.css` setzt die neuen Raster und gemeinsamen Zeilenstile, unabhängig von der Statistikansicht. Cache/UI-Kennung 66 sorgt für den aktualisierten Assetstand. Die Lern-/Offlinetests prüfen Gruppenzuordnung und eingeschränkte Pläne; die Darstellung wurde in Safari bei 390 und 820 Pixeln Rahmenbreite visuell geprüft. Das ist eine Browser-Layoutprüfung, kein Test auf einem physischen iPhone.
+Technik: `suggestedTopics()` und `renderSuggestions()` in `app.js` lesen `topicLog` im Profil (je Modus `last`, `right`, `wrong`). `logTopic()` schreibt nach jeder Antwort außer in gemischtem 1×1, Zahlenreihen und Test; ab zwölf Einträgen werden die Zähler halbiert, damit ein Thema sich erholen kann. Ältere Profile beginnen leer; die Sicherung enthält die Daten.
 
 ## Quadrate & Wurzeln
 
-Auf der Startseite unter **Malnehmen & Teilen → Quadrate & Wurzeln** starten. Der Modus mischt Quadrataufgaben mit Quadratwurzeln; jede Runde ab zwei Aufgaben enthält beide Arten. Unter **Admin → Lernen** das Thema im Lernplan aktivieren, falls ein bestehender Plan es noch nicht enthält. Vorhandene explizite Lernpläne werden nicht erweitert. Neue Profile und der Vorschlag für Klasse 4 enthalten den Modus standardmäßig; ein individuell gewählter Plan bleibt maßgeblich.
+Auf der Startseite unter **Zusatz für Neugierige → Quadrate & Wurzeln** starten. Der Modus mischt Quadrataufgaben mit Quadratwurzeln; jede Runde ab zwei Aufgaben enthält beide Arten. Unter **Admin → Themen** das Thema im Lernplan aktivieren, falls ein bestehender Plan es noch nicht enthält. Vorhandene explizite Lernpläne werden nicht erweitert. Neue Profile und der Vorschlag für Klasse 4 enthalten den Modus standardmäßig; ein individuell gewählter Plan bleibt maßgeblich.
 
 Die Einstellungen **Zahlenbereich** und **Zahlen in den Aufgaben** bestimmen die Grundzahlen von 1 bis 20. Bei Auswahl 7 bis 20 entstehen `7 · 7` bis `20 · 20` und `√49` bis `√400`. Für die Wurzel ist die gewählte Zahl **das Ergebnis**: Aus der Grundzahl Z wird die Aufgabe √(Z²), beispielsweise `√49 = 7`. Das Wurzelzeichen hat einen durchgehenden Strich über dem gesamten Radikanden. Abgewählte Zahlen werden ausgelassen. Die schrittweise Freischaltung der normalen Einmaleinsreihen und der Divisionsschalter begrenzen diesen eigenen Modus nicht. Lückenaufgaben sind hier ausgeschaltet.
 
@@ -95,65 +96,43 @@ Technisch integriert `app.js` den Sitzungsmodus `squares` in Lernplan, Startseit
 
 `normalizeProfile()` ergänzt fehlende oder ungültige Lernstände beim Laden alter Profile und Backups. Historienoperationen heißen `square` und `squareRoot`; `correctAnswersForProfile()` zählt beide für Belohnungen. Die bestehende Profilsicherung enthält diese Daten ohne Änderung des Speicherkeys oder Backupformats. Ein gesperrter Modus erzeugt keine Aufgaben. `tests/learning-modes.test.js` prüft Zahlenfilter einschließlich 7–20, Mischung beider Arten, Zahlen bis 400, DOM-Überstrich, Antwortmodi, Wiederholung, Fehler, Lernplan und JSON-Rundreise. PWA-Cache und sichtbare UI-Kennung stehen auf 67.
 
-## Test 11/26 – Vorbereitung auf die Mathe-Probe
+## Kapitel-Übungen und Aufgabengeneratoren
 
-Die Aufgabenart „Welche Einheit passt?“ (etwa die Auswahl der Einheit für eine Fingerbreite) ist auf Nutzerwunsch ausgeschlossen, da sie noch nicht Unterrichtsstoff war. Sie erscheint weder in normalen Sachaufgaben noch im Test, auch nicht aus bereits gespeicherten Aufgabenlisten. Bereits verdiente Belohnungen und historische Antworten bleiben erhalten.
+**Test 11/26 entfällt:** Die Probe ist geschrieben, deshalb gibt es den Test mit Kapitelauswahl und Auswertung nicht mehr. Seine Übungsthemen bleiben als normale Lernrunden: Halbschriftlich multiplizieren, Zahlen bis 10.000, Sachaufgaben, Teiler und Rest verstehen (mit Division durch Zehnerzahlen) und Rechenbegriffe (mit Operandenrollen). Lernstände, Statistik und verdiente Spiele aus dem Test bleiben erhalten; alte Testberichte (`examReports`) bleiben ungenutzt in den Profildaten. Ein gespeicherter, unfertiger Testdurchlauf wird beim Laden verworfen. Die [Analyse der Buchfotos](docs/test-11-26-analyse.md) bleibt als Hintergrund liegen und beschreibt den früheren Stand.
 
-Auf der Startseite **Test 11/26** öffnen. In der Kapitelauswahl **Alle Kapitel** oder ein einzelnes Thema wählen und **Test starten** drücken. Der Gesamttest hat 36 Aufgaben, je sechs aus Fachbegriffen, halbschriftlicher Multiplikation, halbschriftlicher Division, Division mit Rest, Zahlenraum bis 10.000 und Sachaufgaben. Die Aufgaben werden neu erzeugt und gemischt. Ein Einzelkapitel enthält alle dort hinterlegten Aufgabenarten: Fachbegriffe 12, Multiplikation 6, Division 11, Rest 15, Zahlenraum 16 und Sachaufgaben 7. Die Zahl einer Einzelrunde ist keine Gewichtung für die Schulprobe.
+Die Aufgabenart „Welche Einheit passt?“ ist auf Nutzerwunsch ausgeschlossen. Sie erscheint auch nicht aus gespeicherten Aufgabenlisten; bereits verdiente Belohnungen bleiben erhalten.
 
-Kein Zeitlimit; nach jeder Antwort gibt es Rückmeldung und eine Erklärung. Anders als in normalen Übungen werden Fehler im Test nicht als Zusatzaufgaben angehängt. Mehrteilige Aufgaben zählen insgesamt einmal. Leere Felder bleiben zur Vervollständigung offen. Korrekturen in vorhandenen halbschriftlichen Teilrechnungen bleiben wie bisher möglich; ein Tipp oder ein solcher Zwischenfehler markiert die Aufgabe für die Testauswertung als „mit Hilfe“. Richtige Endantworten zählen trotzdem genau einmal für Lernstand, Tages-/Gesamtstatistik und Spiele. Bei falschen kompletten Endantworten werden keine Spiele verdient. Es gibt keine zweite Punktewährung.
+`curriculum.js` wird vor `app.js` geladen und stellt `window.TestCurriculum` bereit: `chapters`, `baseChapters`, `keys()`, `allKeys()`, `question(chapter,type)` und `word(number)`. Der Generator liefert einen deutschen `prompt`, beschriftete `fields` mit kanonischem Antwortwert und optionalen Auswahlwerten, `explanation` und optionale Grafikdaten. Aufgaben entstehen aus zufälligen Werten ohne Codeauswertung oder Netzwerk. Zahlen werden über die native Tastatur eingetragen, Textantworten über ein Auswahlfeld; mehrteilige Multiplikationen verlangen Teilprodukte und Summe.
 
-Nach Abschluss erscheint die Auswertung pro Kapitel mit **selbstständig richtig / geprüft**, Prozentwert und zusätzlich allen richtigen Endantworten. Ab vier geprüften Aufgaben bedeutet mindestens 80 % „Sitzt schon gut“, 50–79 % „Weiter festigen“, darunter „Hier gezielt nachholen“. Weniger als vier Aufgaben ergeben nur eine erste Einschätzung; ungeprüfte Themen bleiben offen. Ein Kapitelbutton startet gezielte weitere Aufgaben. Die Startansicht des Tests und **Statistik → Test 11/26 · Stand nach Kapiteln** zeigen jeweils den letzten abgeschlossenen Stand jedes Kapitels. Ein neuer Einzeltest überschreibt die Anzeige anderer Kapitel nicht. Bis zu 20 abgeschlossene Berichte bleiben im Profil; ältere Ergebnisse können deshalb aus dieser Übersicht verschwinden. Lernzähler bleiben erhalten. Eine einzelne Runde ist eine Momentaufnahme und keine Schulnote.
-
-**Weitere Übungen:** Halbschriftlich multiplizieren, Zahlen bis 10.000, Sachaufgaben sowie Teiler und Rest verstehen stehen auch als normale Lernrunden bereit. Letzterer Bereich enthält zusätzlich Division durch Zehnerzahlen. Rechenbegriffe enthält nun auch Operandenrollen. Für neue Aufgaben werden Zahlen über die native Tastatur eingetragen und Textantworten über ein Auswahlfeld gewählt; die globale Auswahl-/Keypad-Einstellung gilt weiter für die bestehenden Formulare. Mehrteilige Multiplikationen verlangen Teilprodukte und Summe, nicht nur das Endergebnis. Die normalen Runden verwenden die eingestellte Rundengröße und die vorhandenen Fehlerwiederholungen.
-
-Bei einem bereits eingeschränkten Lernplan die neuen Themen und **Test 11/26** unter **Admin → Lernen** aktivieren und speichern. Alte vollständig freigegebene Pläne werden einmalig um die neuen Themen erweitert; spätere bewusste Abwahlen bleiben erhalten. Der Test ist ein eigener freizugebender Modus: Seine sechs Kapitel können auch geprüft werden, wenn entsprechende normale Einzelmodi abgewählt sind. Nur den Test abwählen sperrt seinen gesamten Zugriff. Vorschlag Klasse 5 enthält weiterhin seine bisherigen sechs Themen; bei Bedarf die Prüfungsthemen ergänzen.
-
-**Abbrechen und Neuladen:** Bereits abgegebene Antworten und verdiente Spiele sind sofort gespeichert. Abbruch erzeugt keinen vollständigen Testbericht. „Test starten“ und „Noch einmal“ beginnen einen neuen Durchlauf. Unfertige Formulare/Teilrechnungen werden bei Neuladen nicht rekonstruiert; die noch nicht abgegebene Aufgabe kann neu variieren. Testberichte und Lernstände sind profilgebunden, vollständig lokal und im bestehenden JSON-Backup enthalten. Andere Profile werden nicht zusammengezählt.
-
-Die vollständige [Analyse aller 16 Buchfotos](docs/test-11-26-analyse.md) dokumentiert Ausgangslücken, Seitenzuordnung, digitale Umsetzung und Grenzen. Freie Zeichnungen, Partnergespräche und selbst formulierte Begründungen müssen weiter auf Papier oder gemeinsam geprüft werden. Die App übernimmt keine Buchbilder und keine kompletten Buchseiten.
-
-## Technischer Deep-Dive – Aufgabengeneratoren und Testberichte
-
-`curriculum.js` wird vor `app.js` geladen und stellt `window.TestCurriculum` bereit: `chapters`, `keys()`, `allKeys()`, `question(chapter,type)` und `word(number)`. Der Generator liefert einen deutschen `prompt`, beschriftete `fields` mit kanonischem Antwortwert und optionalen Auswahlwerten, `explanation` und optionale Grafikdaten. Alle Zufallsaufgaben beruhen auf mathematisch erzeugten Werten; keine Laufzeit-Auswertung von Code, keine OCR oder Netzwerkverbindung in der App. Die HEIC-Auswertung war ein lokaler Entwicklungsschritt. Stellenwertgrafiken und Zahlenstrahlen werden aus DOM/SVG erzeugt. Auswahlwerte sind eindeutig, Benutzerwerte werden über DOM-Text und Formwerte verarbeitet.
-
-Neue Übungsstände liegen unter `profile.curriculumSkills['k:<chapter>:<type>']` mit den bisherigen Lernfeldern wie `correctCount`, `wrongCount`, `box`, `dueDate` und Antwortzeiten. `practiceSkill()` verbindet diese Schlüssel mit `applyAnswerResult()`; `correctAnswersForProfile()` summiert sie für die bestehenden Belohnungsmeilensteine. Fachbegriffe und halbschriftliche Division im Test verwenden zusätzlich unverändert `t:` und `sd:` und damit denselben Übungsstand wie normale Runden. Die Tageshistorie bekommt `curriculum_<chapter>` als Operation; alte Operationen bleiben erhalten. Die Elternübersicht ergänzt Gesamtwerte aller Übungen und Kapitelzähler, während das alte 1×1-Raster weiterhin nur Mal-/Geteiltfamilien zeigt.
-
-`today.mode='exam1126'`, `today.examChapter` (`all` oder Kapitel-ID) und `today.examAnswers` steuern die Testsession. `buildExamQueue()` reserviert je sechs Plätze im Gesamttest und stellt echte mehrschrittige Multiplikation und Division sicher. Einzelkapitel enthalten jeden zugehörigen Skill einmal. Neue Zahlen werden pro Darstellung generiert; ein Gesamttest ist eine Stichprobe, vor allem bei den 16 Zahlenraumtypen. Die Zahlenreihenfilter und das normale Neuaufgabenlimit begrenzen diese Prüfung nicht. `onAnswer()` erfasst pro kompletter Aufgabe `{chapter,key,correct,independent}`; Zwischenfehler/Tipps setzen ein flüchtiges Hilfemerkmal. Leere Felder gelten nicht als falsche Lösung. `finishExamReport()` speichert `{date,chapter,answers}` in `profile.examReports`; `today.examSaved` verhindert doppelte Berichte. `sessionRevision` und `answering` schützen vor alten Formularen und doppeltem Absenden.
-
-`normalizeProfile()` ergänzt sichere Standardfelder, validiert bekannte Skills und begrenzt Berichte auf 20 und Antwortlisten auf 100. Die Root-Version und der Speicherschlüssel `km_1x1_trainer_v2` bleiben kompatibel. `config.curriculumVersion=1` kennzeichnet die einmalige Lernplanergänzung; bewusst eingeschränkte Pläne werden nicht aufgeweitet. Unbekannte/defekte Berichtseinträge werden verworfen, vorhandene Lernstände und Spielkontingente erhalten. Kein Backend, keine Authentifizierung und kein Transport; die Eltern-PIN bleibt eine lokale Bedienungssperre.
-
-Die neuen Formulare verwenden Zahlenfelder mit Done-Taste und Auswahlfelder, mindestens 48 Pixel hohe Ziele und die vorhandene Tastatur-/Viewport-Behandlung. `curriculum.js` ist im Offline-Assetgraph und Cache v66 enthalten. Auslieferung aller vier App-Bestandteile (`index.html`, `styles.css`, `app.js`, `curriculum.js`) und `sw.js` gemeinsam vornehmen; vorhandene Spiele unverändert mit ausliefern. Lokal umgesetzter Stand bedeutet keine Pi-Bereitstellung.
-
-Die erweiterten `tests/learning-modes.test.js` prüfen alle neuen Generatoren mit je 200 Varianten, ausgewählte mathematische Identitäten, 50 gemischte Testqueues mit Kapitelbalance, tatsächliche mehrteilige Formularabgabe, leere Felder, doppelte/veraltete Abgabe, Belohnungen, Historie, korrigierte Teilrechnungen, Berichte, Backup und Lernplansperren. Alle fünf bestehenden Node-Suiten weiter ausführen. Safari-Desktop-Sichtprüfung: Startseite, Testauswahl, halbschriftliche Testaufgabe und richtige native Formularantwort. Eine echte iPhone-/iPad-Tastatur wurde damit nicht geprüft.
+Übungsstände liegen unter `profile.curriculumSkills['k:<chapter>:<type>']` (`correctCount`, `wrongCount`, `box`, `dueDate`, Antwortzeiten). `practiceSkill()` verbindet die Schlüssel mit `applyAnswerResult()`, `correctAnswersForProfile()` summiert sie für die Belohnungsmeilensteine, und die Tageshistorie führt `curriculum_<chapter>`. `chapterKeys()` fasst für die Elternübersicht je Kapitel auch Fachbegriffe (`t:`) und halbschriftliche Division (`sd:`) zusammen. Leere Felder gelten nicht als falsche Lösung; `sessionRevision` und `answering` schützen vor alten Formularen und doppeltem Absenden.
 
 ## Lernplan pro Kind – einfache Auswahl statt Ausweichen auf leichte Aufgaben
 
-Der Elternbereich öffnet direkt den Reiter **Lernen**. Jedes Profil hat seinen eigenen Lernplan. Für die beiden Kinder jeweils ein Profil anlegen, das gewünschte Kind aktivieren und seinen Plan speichern. Namen und Avatar weiterhin über das Profil-Symbol gestalten. Zum Wechsel auf ein anderes Profil die Eltern-PIN eingeben; falsche PIN oder Abbruch ändern das aktive Kind nicht. Damit ist auch der Wechsel in das leichtere Geschwisterprofil über die normale Oberfläche geschützt.
+Der Elternbereich hat vier Reiter: **Themen** (Lernplan, öffnet zuerst), **Üben** (Rundengröße, Belohnung, Antwortart, Ton, Einmaleins, römischer Zahlenbereich, Akzentfarbe), **Übersicht** (letzte 7 Tage, geübte Lehrplanthemen mit dem schwächsten zuerst, aufklappbar das Einmaleins im Detail) und **Profile** (Profile, PIN mit eigenem Speichern-Knopf, Sicherung, Zurücksetzen). Speichern bestätigt mit „Gespeichert“ und baut die heutige Runde nur neu, wenn sich etwas an der Runde selbst geändert hat; ein erledigter Tag bleibt erledigt. Wer mit ungespeicherten Änderungen schließt oder ein Profil anlegt beziehungsweise löscht, wird vorher gefragt. Jedes Profil hat seinen eigenen Lernplan. Für die beiden Kinder jeweils ein Profil anlegen, das gewünschte Kind aktivieren und seinen Plan speichern. Namen und Avatar weiterhin über das Profil-Symbol gestalten. Zum Wechsel auf ein anderes Profil die Eltern-PIN eingeben; falsche PIN oder Abbruch ändern das aktive Kind nicht. Damit ist auch der Wechsel in das leichtere Geschwisterprofil über die normale Oberfläche geschützt.
 
-1. Unter **Admin → Lernen** einen Ausgangspunkt antippen: **Vorschlag Klasse 4**, **Vorschlag Klasse 5** oder **Alle Themen**.
-2. Bei Bedarf einzelne Themen an-/abwählen. Die drei halbschriftlichen Stufen haben eigene Häkchen. Mindestens ein Thema muss ausgewählt bleiben.
-3. Für römische Zahlen einen Bereich zwischen 1 und 3999 festlegen, etwa 1–100, 1–1000 oder 100–3999. Beide Richtungen bleiben aktiv.
+1. Unter **Admin → Themen** einen Ausgangspunkt antippen: **Klasse 4 Bayern**, **Klasse 5** oder **Alle Themen**. Der passende Knopf ist hervorgehoben, darunter steht die Zahl der aktiven Themen.
+2. Bei Bedarf einen Bereich aufklappen und einzelne Themen an-/abwählen oder mit „Alle wählen/abwählen“ den ganzen Bereich schalten; jeder Bereich zeigt „x von y“. Die drei halbschriftlichen Stufen haben eigene Häkchen. Mindestens ein Thema muss ausgewählt bleiben.
+3. Für römische Zahlen unter **Üben** einen Bereich zwischen 1 und 3999 festlegen, etwa 1–100, 1–1000 oder 100–3999. Beide Richtungen bleiben aktiv.
 4. Aufgaben pro Runde und richtige Antworten pro Spiel einstellen. „Aufgaben pro Runde“ bestimmt die Rundengröße; weitere Runden sind möglich. Der interne Speichername `tasksPerDay` bleibt für alte Sicherungen erhalten.
 5. **Änderungen speichern**. Erst jetzt wird der Plan aktiv; die laufende Aufgabenliste wird neu aufgebaut. Lernstände, Statistik und bereits verdiente Spiele bleiben erhalten.
 
 | Vorschlag | Freigegebene Themen |
 | --- | --- |
-| Klasse 4 | Alle Themen außer Klammern verstehen/setzen und halbschriftlicher Division mit selbst eingetragenen Anteilen und mit Rest; römischer Zahlenbereich 1–1000 |
+| Klasse 4 Bayern | Die Bereiche Einmaleins & Kopfrechnen, Zahlen & Überschlag, Schriftlich rechnen, Halbschriftlich rechnen, Größen & Zeit sowie Sachaufgaben & Knobeln. Nicht dabei (Bereich „Zusatz“): Punkt vor Strich, Klammern, römische Zahlen, Quadrate & Wurzeln, Teiler und Rest (mit Primzahlen und Quersumme) |
 | Klasse 5 | Punkt vor Strich, Klammern verstehen/setzen, schriftliche Division, halbschriftliche Division mit selbst eingetragenen Anteilen/mit Rest, Division mit Rest, römische Zahlen; römischer Zahlenbereich 100–3999 |
 | Alle Themen | Alle verfügbaren Themen; römischer Zahlenbereich 1–3999 |
 
-Diese Vorschläge sind **keine vollständigen Klassenlehrpläne**. Sie wählen aus den vorhandenen Aufgabenfamilien aus. Insbesondere bleiben schriftliche und halbschriftliche Divisionsaufgaben dreistellig; Bruchrechnung, Dezimalzahlen und weitere Klasse-5-Themen werden dadurch nicht ergänzt. Die Vorschläge ändern außer Themen und römischem Zahlenbereich keine bisherigen Detaileinstellungen. Passe die Auswahl an den tatsächlichen Unterricht an.
+**Klasse 4 Bayern** folgt den Lernbereichen des LehrplanPLUS, deckt ihn aber nicht vollständig ab: Geometrie, Daten und Zufall fehlen, und die Sachaufgaben sind unverändert. Der Vorschlag Klasse 5 wählt nur aus vorhandenen Aufgabenfamilien. Die Vorschläge ändern außer Themen und römischem Zahlenbereich keine Detaileinstellungen.
 
 Nur aktive Themen erscheinen auf der Startseite. Ist gemischtes 1×1 ausgeschaltet, verschwindet auch dessen Startbereich. Ausgeschaltete Themen lassen sich nicht über verbliebene Schaltflächen oder Wiederholungen starten. Der Zahlenreihen-Dialog und jede halbschriftliche Stufe beachten denselben Plan. Die weiterhin freigegebenen Aufgaben verdienen wie bisher Spiele; es gibt keine zweite Belohnungswährung und keine nachträgliche Aberkennung.
 
-**Weitere Einstellungen** enthalten Zahlenbereich/aktive Reihen, neue Aufgaben, schrittweises Freischalten, Antwortmodus, normale Division, Lückenaufgaben, Sound und Akzentfarbe. Die alten Zahlenfilter betreffen weiterhin nur ihre jeweiligen Rechenfamilien; ein Klasse-5-Vorschlag macht aus einer bestehenden Aufgabe keine größere Aufgabe. Alte Profile ohne Plan behalten alle bisherigen Themen und erhalten zusätzlich römische Zahlen. Ein Import mit ausdrücklich leerer/ungültiger Themenliste fällt auf römische Zahlen zurück, damit eine spielbare Aufgabe bleibt und nicht ungewollt einfache Reihen geöffnet werden.
+Der Reiter **Üben** enthält Zahlenbereich/aktive Reihen, neue Aufgaben, schrittweises Freischalten, Antwortmodus, normale Division, Lückenaufgaben, Sound und Akzentfarbe. Die alten Zahlenfilter betreffen weiterhin nur ihre jeweiligen Rechenfamilien; ein Klasse-5-Vorschlag macht aus einer bestehenden Aufgabe keine größere Aufgabe. Alte Profile ohne Plan behalten alle bisherigen Themen und erhalten zusätzlich römische Zahlen. Ein Import mit ausdrücklich leerer/ungültiger Themenliste fällt auf römische Zahlen zurück, damit eine spielbare Aufgabe bleibt und nicht ungewollt einfache Reihen geöffnet werden.
 
 Die PIN ist eine lokale Bedienungssperre. Browserdaten lassen sich technisch verändern; ein gemeinsames Gerät erkennt nicht selbst, welches Kind davor sitzt. Eltern sollten das passende Profil aktivieren. Demo-Spielstarter funktionieren weiterhin ohne Lernkontingent; der Lernplan schränkt die reguläre Lern- und Belohnungsoberfläche ein und ist keine Gerätesperre.
 
 ## Römische Zahlen – beide Richtungen und Lösung nach Stellenwerten
 
-Unter **Gezielt üben → Römische Zahlen** werden Zahlen aus dem eingestellten Bereich 1–3999 zufällig gewählt. Jede Runde ab zwei Aufgaben enthält beide Richtungen. Bei Rundengröße eins wird eine der Richtungen gewählt. Die Aufgabenstellung zeigt nur die umzuwandelnde Zahl mit `= ?`, beispielsweise `2026 = ?` oder `MMXXVI = ?`. Keine zusätzliche Richtungsangabe ist nötig: Die angebotenen Zeichen zeigen, welche Darstellung gefragt ist.
+Unter **Zusatz für Neugierige → Römische Zahlen** werden Zahlen aus dem eingestellten Bereich 1–3999 zufällig gewählt. Jede Runde ab zwei Aufgaben enthält beide Richtungen. Bei Rundengröße eins wird eine der Richtungen gewählt. Die Aufgabenstellung zeigt nur die umzuwandelnde Zahl mit `= ?`, beispielsweise `2026 = ?` oder `MMXXVI = ?`. Keine zusätzliche Richtungsangabe ist nötig: Die angebotenen Zeichen zeigen, welche Darstellung gefragt ist.
 
 - Gesucht ist eine römische Zahl: kompakte Tasten **I, V, X, L, C, D, M**, Löschen und „Antwort prüfen“.
 - Gesucht ist eine Zahl in Dezimalschreibweise: kompakte Tasten **0–9**, Löschen und „Antwort prüfen“.
@@ -173,11 +152,11 @@ Die Rückmeldung zeigt den vollständigen Zusammenhang und die einzelnen **Stell
 | 20 | XX |
 | 6 | VI |
 
-In Gegenrichtung erscheint dieselbe Zerlegung als `MM = 2000; XX = 20; VI = 6`, anschließend `MMXXVI = 2026`. Nullstellen werden ausgelassen, etwa bei 2006 nur `2000 = MM; 6 = VI`. Die Lösung wird insbesondere nach Fehlern angezeigt; dann bleibt sie bis zum üblichen Weitertippen sichtbar. Richtige Antworten zeigen die Zerlegung ebenfalls kurz. Falsche Aufgaben werden nach den bestehenden Regeln höchstens zweimal erneut eingereiht. Vollständige richtige Antworten zählen für Lernstand, Statistik und Belohnung.
+In Gegenrichtung erscheint dieselbe Zerlegung als `MM = 2000; XX = 20; VI = 6`, anschließend `MMXXVI = 2026`. Nullstellen werden ausgelassen, etwa bei 2006 nur `2000 = MM; 6 = VI`. Die Lösung wird insbesondere nach Fehlern angezeigt; dann bleibt sie bis „Weiter“ sichtbar. Richtige Antworten zeigen die Zerlegung ebenfalls kurz. Falsche Aufgaben werden nach den bestehenden Regeln höchstens zweimal erneut eingereiht. Vollständige richtige Antworten zählen für Lernstand, Statistik und Belohnung.
 
 ## Technischer Deep-Dive – Lernplan und römische Zahlen
 
-Die Oberfläche bleibt in `app.js`, `index.html` und `styles.css`; `curriculum.js` ergänzt lokale Aufgabengeneratoren. Keine externe Laufzeitabhängigkeit oder Schnittstelle. `SESSION_MODES` enthält 17 Modi einschließlich `roman` und `exam1126`. `config.allowedModes` speichert eine validierte Liste dieser IDs pro Profil; `normalizedModes()` entfernt unbekannte Werte und Duplikate. Fehlt das Feld in alten Daten, werden alle Modi zugelassen. Eine explizit ungültige Liste erhält `['roman']`. `modeAllowed()` ist die gemeinsame Prüfung für Startseite, Übungsauswahl, Queue-Pool und Sitzungsstart; `onAnswer()` prüft ebenfalls den aktuellen Modus. `refreshDailySessionIfNeeded()` verwirft eine inzwischen gesperrte laufende Queue und erzeugt eine im ersten erlaubten Modus, auch beim Tageswechsel. Speichern und Abbrechen verwenden denselben erlaubten Standardmodus. Ausgeschaltete Lernstände bleiben gespeichert und zählen weiterhin zu historischen Belohnungssummen.
+Die Oberfläche bleibt in `app.js`, `index.html` und `styles.css`; `curriculum.js` ergänzt lokale Aufgabengeneratoren. Keine externe Laufzeitabhängigkeit oder Schnittstelle. `SESSION_MODES` enthält 27 Modi; `PLAN_GROUPS` ordnet sie für den Elternbereich den Lernbereichen zu. `config.allowedModes` speichert eine validierte Liste dieser IDs pro Profil; `normalizedModes()` entfernt unbekannte Werte und Duplikate. Fehlt das Feld in alten Daten, werden alle Modi zugelassen. Eine explizit ungültige Liste erhält `['roman']`. `modeAllowed()` ist die gemeinsame Prüfung für Startseite, Übungsauswahl, Queue-Pool und Sitzungsstart; `onAnswer()` prüft ebenfalls den aktuellen Modus. `refreshDailySessionIfNeeded()` verwirft eine inzwischen gesperrte laufende Queue und erzeugt eine im ersten erlaubten Modus, auch beim Tageswechsel. Speichern und Abbrechen verwenden denselben erlaubten Standardmodus. Ausgeschaltete Lernstände bleiben gespeichert und zählen weiterhin zu historischen Belohnungssummen.
 
 Die Lernplan-Häkchen und Vorschlagsknöpfe bearbeiten nur einen Entwurf. Der Speichern-Handler verlangt mindestens ein Thema, begrenzt `romanMin`/`romanMax` auf 1–3999 und baut die Runde neu auf. Bei vertauschtem Bereich wird die Obergrenze auf die Untergrenze angehoben. Wie bestehende Einstellungen gelten Änderungen erst nach Speichern. Der Profilwechsel über `openProfileOverlay()` öffnet `openPinPrompt(callback)`; nur erfolgreiche Prüfung führt den Wechsel aus, Schließen verwirft den Callback. Der normale Admin-Aufruf nutzt denselben Dialog ohne Callback.
 
@@ -189,11 +168,11 @@ Die erweiterten Integrationstests prüfen alle Umrechnungen 1–3999 mit unabhä
 
 ## Rückmeldungen und native iPhone-Tastatur
 
-**Falsche Antwort:** Die Lösung bleibt ohne Zeitlimit stehen. Ein neues Tippen oder Klicken irgendwo im Aufgabenbildschirm zeigt die nächste Aufgabe. Es gibt keine bisherige Mindestwartezeit von 1,2 Sekunden mehr. Der Antwort-Klick selbst schließt die Rückmeldung nicht. Zurück- und Eltern-/Dialogbedienelemente behalten ihre normale Funktion.
+**Falsche Antwort:** Die Lösung bleibt ohne Zeitlimit stehen, darunter steht **Weiter**. Nur dieser Knopf führt zur nächsten Aufgabe; Scrollen und Berühren des Bildschirms ändern nichts.
 
-**Richtige Antwort:** Die App wechselt wie bisher nach kurzer Zeit automatisch weiter (normal 1,4 Sekunden, bei neu gemeisterten Aufgaben 2,4 Sekunden und bei zusätzlicher Erklärung 4,5 Sekunden). Durch Tippen/Klicken kann die Wartezeit sofort übersprungen werden. Das gilt auch nach der letzten Antwort für den Wechsel zum Rundenabschluss. Nur vollständige abgegebene Antworten zählen; korrigierbare Zwischenfehler in schriftlichen/halbschriftlichen Rechenwegen bleiben im jeweiligen Arbeitsschritt.
+**Richtige Antwort:** Die App wechselt nach kurzer Zeit weiter (normal 1,4 Sekunden, bei neu gemeisterten Aufgaben 2,4 Sekunden, mit Erklärung 4,5 Sekunden); **Weiter** kürzt das ab. Stimmt beim schriftlichen Rechnen das Ergebnis, aber eine Zwischenzeile nicht, wartet die Rückmeldung auf den Knopf.
 
-`onAnswer()` setzt nach der Bewertung die gemeinsame Weiter-Bereitschaft `awaitTap`. Nur richtige Antworten erhalten einen Timer. `tapAdvance()` verarbeitet Klicks und Touchstart in der Capture-Phase, also vor dem Antwort-Handler eines Buttons. Dadurch zählt die ursprüngliche Antwortgeste nicht gleichzeitig als Weiter-Geste. Ein zum Weitergehen verwendetes Touchereignis wird unterdrückt, damit sein synthetischer Folge-Klick nicht versehentlich eine Antwort der nächsten Aufgabe auswählt. Ein zusätzliches `answerFeedbackToken` wird beim Rendern einer Aufgabe ungültig: Ein übersprungener alter Timer kann weder eine neue Zufallsaufgabe erzeugen noch eine spätere Fehlerlösung schließen. `sessionRevision` schützt weiterhin vor Callbacks nach Abbruch/Neustart.
+`onAnswer()` setzt `awaitTap`, zeigt `#nextTaskBtn`, scrollt die Rückmeldung ins Bild und startet nur ohne Fehler und ohne Hinweis (`answerNote`) einen Timer. `nextTask()` und `endFeedback()` beenden die Rückmeldung. `answerFeedbackToken` und `sessionRevision` verhindern, dass ein alter Timer eine spätere Aufgabe überspringt.
 
 ### Halbschriftliche Division – Fertig, Rechenweg und Ergebnisstellen
 
@@ -412,6 +391,32 @@ Automatische Saisons stammen aus einer gemeinsamen lokalen Kalendersteuerung. De
 
 Für einen möglichen Ausbau des Taschen-Flippers auf vier wählbare Tische liegt eine [Recherche mit Layout-Vorschlägen](docs/research/pinball-layouts.md) vor. Die Recherche beschreibt den Entwurf; umgesetzt sind bisher der heutige Tisch als Datenobjekt, haltbare Flipper, Töne, die Ball-Save-Lampe, die Tischauswahl und alle vier Tische (Tiefsee ohne Multiball). Entschieden ist: Er zählt als einer der vier, es gibt keine Matheaufgaben im Spiel und vorerst nur eine Kugel.
 
+## Mathematik 4. Klasse Bayern
+
+Grundlage ist eine [Recherche zum LehrplanPLUS](docs/research/mathe-klasse4-bayern.md) (Stand 2026-12-08) mit Quellen und Abgleich. Umgesetzt sind daraus die Voreinstellung „Klasse 4 Bayern“, die vier schriftlichen Verfahren, Größen und Zeit sowie Zahlen bis 1 Million mit Überschlag und Kontrolle. Offen sind Geometrie, Daten und Zufall, Kombinatorik und ausgebaute Sachaufgaben.
+
+### Schriftlich rechnen
+
+Die Aufgaben stehen im Kästchenraster. **Das Ergebnis entscheidet** (bei Division Ergebnis und Rest). Zwischenzeilen sind Hilfe: Leer sind sie in Ordnung, falsch ausgefüllte Ziffern werden rot markiert und die Rückmeldung bleibt stehen. „So geht’s“ klappt eine kurze Erklärung auf.
+
+- **Addieren:** zwei oder drei Summanden, freiwillige Übertragskästchen. Der Cursor läuft von rechts nach links.
+- **Subtrahieren:** Abziehverfahren. Ein Tipp auf eine Ziffer oben streicht sie, darüber liegen freiwillige Notizkästchen.
+- **Multiplizieren:** ein- und zweistellige Multiplikatoren. Zwei Teilprodukte in beliebiger Reihenfolge (die letzte Null darf fehlen), darunter Übertragskästchen und Summe.
+- **Dividieren:** Teiler 2 bis 10, Dividenden bis fünfstellig. Die erste Zeile zeigt `Dividend : Teiler =` mit Ergebnis- und Restkästchen. Nach einer Ergebnisziffer springt der Cursor in die Abzieh-Zeile, dann darunter, dann zur nächsten Ergebnisziffer. In diesen Zeilen tippt man Ziffern in Leserichtung, sie bleiben rechtsbündig. Bei Rest 0 darf das Restfeld leer bleiben.
+
+Das bisherige Formular „Schriftlich dividieren“ bleibt als **Division in Teilschritten (Vorstufe)** erhalten.
+
+### Größen, Zeit, große Zahlen, Überschlag
+
+- **Größen umwandeln:** km/m, m/cm, cm/mm, kg/g, l/ml, €/ct; Kommaschreibweise nur für m und €; ½, ¼, ¾; vergleichen; Preise hochrechnen. Kommaantworten gelten mit Komma oder Punkt. Eine Frage nach der passenden Einheit gibt es bewusst nicht.
+- **Zeit und Zeitspannen:** Einheiten, Ankunft, Beginn, Dauer, Viertel- und halbe Stunden.
+- **Zahlen bis 1 Million:** Stellenwerte, Ergänzen, Nachbarzahlen, Vergleichen, Zahlenstrahl, Folgen, Zahlwörter. Ab fünf Stellen trennt ein schmales Leerzeichen die Dreiergruppen; eingegeben wird ohne Trennung.
+- **Überschlag und Kontrolle:** Runden (ab 5 aufwärts), Überschlag mit vorgegebener Stelle, Plausibilität, Fehler finden, Probe.
+
+### Technik
+
+Die acht Modi `columnAdd`, `columnSub`, `columnMul`, `columnDiv`, `quantities`, `time`, `numbersMillion` und `estimate` sind Kapitel in `curriculum.js` (`colAdd` … `estimate`) und nutzen Lernstände (`curriculumSkills`, Schlüssel `k:<kapitel>:<art>`), Wiederholungen, Historie, Belohnungen und Sicherung der vorhandenen Kapitel. `baseChapters` nennt die sechs älteren Kapitel mit eigenem Generator. Schriftliche Aufgaben liefern statt `fields` ein `column`-Objekt (bei Division mit `steps` aus `divisionSteps()`), das `renderColumnQuestion()` in `app.js` zeichnet und prüft: leere Kästchen links zählen als null, eine Lücke zwischen Ziffern ist falsch. Rot markiert wird je Ziffer (`aria-invalid`); `answerNote` hält die Rückmeldung bei richtigem Ergebnis mit fehlerhaftem Rechenweg. `curriculumVersion` 2 ergänzt Pläne, die alle früheren Themen hatten, einmalig um die neuen; eingeschränkte Pläne bleiben unverändert. `tests/curriculum-grade4.test.js` prüft jede neue Aufgabenart 500-mal rechnerisch. Eine echte iPad-Tastatur wurde nicht geprüft.
+
 ## Frog Punch – Bedienung und Bestenliste
 
 Unter **Spiele → Frog Punch** öffnet sich eine Teichwiese mit 15 Froschlöchern. Im schmalen Hochformat stehen sie in drei Spalten und fünf Reihen, im breiten/Querformat in fünf Spalten und drei Reihen. Die Löcher haben große, voneinander getrennte Touchflächen; Frösche und ovale Lochränder sind lokale SVG-Grafiken in leicht schräger Vogelperspektive. **Erste Runde starten** beginnt die Zeit und verbraucht genau ein freigeschaltetes Spiel. Die bloße Auswahl verbraucht nichts.
@@ -453,7 +458,7 @@ Beim Wechsel ins Blattarchiv gibt der Editor die Strichliste, den Wiederholen-St
 
 ## Technischer Deep-Dive – Offline, Aktualisierung und Hosting
 
-`sw.js` installiert eine feste App-Dateiliste unter `1x1-trainer-v85`, entfernt alte Cacheversionen dieses Projekts und verwendet anschließend Netzwerk zuerst mit Cache-Fallback für die aufgelisteten App-Dateien. Bei Netzfehlern und HTTP-5xx liefert er die vorhandene Kopie aus dem aktuellen Projektcache. Offline-Demoaufrufe mit Query-Parametern nutzen die gecachte Startseite. Erfolgreiche direkte Abrufe aktualisieren den Cache, fehlende Skripte behalten ihren Fehlerstatus. Das Manifest und die Icons erlauben eine Home-Bildschirm-Installation. Zuverlässiger Service-Worker-Betrieb benötigt localhost oder HTTPS; HTTP auf einer Pi-LAN-IP allein garantiert keine Offline-PWA auf iOS.
+`sw.js` installiert eine feste App-Dateiliste unter `1x1-trainer-v86`, entfernt alte Cacheversionen dieses Projekts und verwendet anschließend Netzwerk zuerst mit Cache-Fallback für die aufgelisteten App-Dateien. Bei Netzfehlern und HTTP-5xx liefert er die vorhandene Kopie aus dem aktuellen Projektcache. Offline-Demoaufrufe mit Query-Parametern nutzen die gecachte Startseite. Erfolgreiche direkte Abrufe aktualisieren den Cache, fehlende Skripte behalten ihren Fehlerstatus. Das Manifest und die Icons erlauben eine Home-Bildschirm-Installation. Zuverlässiger Service-Worker-Betrieb benötigt localhost oder HTTPS; HTTP auf einer Pi-LAN-IP allein garantiert keine Offline-PWA auf iOS.
 
 Statische Bereitstellung benötigt keinen Appprozess. Für einen dauerhaft laufenden Pi sind nginx/Apache oder ein ausdrücklich eingerichteter systemd-Testserver möglich. Der vorhandene Pages-Workflow veröffentlicht bei Push auf `main` das Repository als statische Seite. Vor Veröffentlichung daher den ausgelieferten Dateiumfang prüfen; technische Dokumentation mit privaten Projektpfaden ist nicht automatisch für die Öffentlichkeit bestimmt. Diese Dokumentationsarbeit löst keinen Push oder Deployment aus.
 
@@ -463,6 +468,7 @@ Statische Bereitstellung benötigt keinen Appprozess. Für einen dauerhaft laufe
 node tests/learning-modes.test.js
 node tests/arcade-extra.test.js
 node tests/frog-punch.test.js
+node tests/curriculum-grade4.test.js
 node tests/offline.test.js
 ```
 
@@ -476,7 +482,7 @@ Malaufgaben verwenden den Mittelpunkt `·`, Geteiltaufgaben den Doppelpunkt
 `:` – auch in Rechenwegen und Lernstatistiken. Die Augenfarbe des Avatars lässt sich
 über einen Farbpicker frei wählen; bisherige Augenfarben bleiben erhalten.
 
-Die Startseite bündelt die Themen in vier Gruppen; die genaue Zuordnung und das responsive Verhalten sind im Kapitel „Startseite – Themen finden“ beschrieben.
+Die Startseite bündelt die Themen in Bereiche; die genaue Zuordnung und das responsive Verhalten sind im Kapitel „Startseite – Themen finden“ beschrieben.
 
 ### Punkt vor Strich
 
@@ -868,7 +874,7 @@ Bilder oder Videos werden eingebunden.
   Antwort-Modus, Division aktivieren, PIN ändern, Fortschritt für Multiplikation
   und Division getrennt einsehen, Problemaufgaben und 7-Tage-Genauigkeit
   auswerten, Backup exportieren/importieren, Profile verwalten;
-  gegliedert in die Tabs „Übersicht“, „Lernen“ und „Verwaltung“. Der initiale
+  gegliedert in die Tabs „Themen“, „Üben“, „Übersicht“ und „Profile“. Der initiale
   Elterncode lautet `6969` und sollte nach dem ersten Öffnen geändert werden
 - Responsives Design – passt sich an iPhone, iPad und Desktop an
 - Pro Profil auswählbare Akzentfarbe: Lila, Blau, Grün, Orange oder Rosa

@@ -85,14 +85,29 @@
     '🏀','🎾','🏓','🎯','🪁','🎈','🎁','👑','💎','🏰'
   ];
   var curriculum = window.TestCurriculum;
-  var curriculumModes = {semiMultiply:'multiply',numbers10000:'numbers',wordProblems:'stories',numberTheory:'rest',exam1126:null};
-  var questionHadHelp = false;
-  var SESSION_MODES = ['mixed', 'table', 'hundreds', 'terms', 'riddles', 'written', 'semi', 'semiFree', 'semiRest', 'remainder', 'precedence', 'brackets', 'bracketSet', 'roman', 'semiMultiply', 'numbers10000', 'wordProblems', 'numberTheory', 'exam1126', 'squares'];
+  var curriculumModes = {semiMultiply:'multiply',numbers10000:'numbers',wordProblems:'stories',numberTheory:'rest',
+    columnAdd:'colAdd',columnSub:'colSub',columnMul:'colMul',columnDiv:'colDiv',quantities:'quantities',time:'time',numbersMillion:'million',estimate:'estimate'};
+  var SESSION_MODES = ['mixed', 'table', 'hundreds', 'terms', 'riddles', 'written', 'semi', 'semiFree', 'semiRest', 'remainder', 'precedence', 'brackets', 'bracketSet', 'roman', 'semiMultiply', 'numbers10000', 'wordProblems', 'numberTheory', 'squares', 'columnAdd', 'columnSub', 'columnMul', 'columnDiv', 'quantities', 'time', 'numbersMillion', 'estimate'];
+  // Plans that had every topic of version 1 also receive the newer topics.
+  var VERSION1_MODES = SESSION_MODES.slice(0,19);
+  // Admin groups follow the learning areas; "extra" topics are not part of the Bavarian primary curriculum.
+  var PLAN_GROUPS = [
+    {title:'Einmaleins & Kopfrechnen',modes:['mixed','table','hundreds','remainder']},
+    {title:'Zahlen & Überschlag',modes:['numbers10000','numbersMillion','estimate','terms']},
+    {title:'Schriftlich rechnen',modes:['columnAdd','columnSub','columnMul','columnDiv','written']},
+    {title:'Halbschriftlich rechnen',modes:['semiMultiply','semi','semiFree','semiRest']},
+    {title:'Größen & Zeit',modes:['quantities','time']},
+    {title:'Sachaufgaben & Knobeln',modes:['wordProblems','riddles']},
+    {title:'Zusatz (nicht im Lehrplan Klasse 4)',extra:true,modes:['precedence','brackets','bracketSet','roman','squares','numberTheory']}
+  ];
+  var GRADE4_MODES = SESSION_MODES.filter(function(mode){return PLAN_GROUPS.some(function(g){return !g.extra && g.modes.indexOf(mode)!==-1;});});
   var LEGACY_FULL_MODES = ['mixed','table','hundreds','terms','riddles','written','semi','semiFree','semiRest','remainder','precedence','roman'];
   var MODE_LABELS = {mixed:'Gemischtes 1×1',table:'Einzelne Zahlenreihen',hundreds:'Rechnen mit 100ern',
-    terms:'Rechenbegriffe',riddles:'Zahlenrätsel',written:'Schriftlich dividieren',semi:'Halbschriftlich · mit Hilfe',
+    terms:'Rechenbegriffe',riddles:'Zahlenrätsel',written:'Division in Teilschritten (Vorstufe)',
+    columnAdd:'Schriftlich addieren',columnSub:'Schriftlich subtrahieren',columnMul:'Schriftlich multiplizieren',columnDiv:'Schriftlich dividieren',
+    quantities:'Größen umwandeln',time:'Zeit und Zeitspannen',numbersMillion:'Zahlen bis 1 Million',estimate:'Überschlag und Kontrolle',semi:'Halbschriftlich · mit Hilfe',
     semiFree:'Halbschriftlich · selbst aufteilen',semiRest:'Halbschriftlich · mit Rest',remainder:'Division mit Rest',
-    semiMultiply:'Halbschriftlich multiplizieren',numbers10000:'Zahlen bis 10.000',wordProblems:'Sachaufgaben',numberTheory:'Teiler und Rest verstehen',exam1126:'Test 11/26',precedence:'Punkt vor Strich',brackets:'Klammern verstehen',bracketSet:'Klammern setzen',roman:'Römische Zahlen',squares:'Quadrate & Wurzeln'};
+    semiMultiply:'Halbschriftlich multiplizieren',numbers10000:'Zahlen bis 10.000',wordProblems:'Sachaufgaben',numberTheory:'Teiler und Rest verstehen',precedence:'Punkt vor Strich',brackets:'Klammern verstehen',bracketSet:'Klammern setzen',roman:'Römische Zahlen',squares:'Quadrate & Wurzeln'};
 
   function normalizedModes(value){
     if (!Array.isArray(value)) return SESSION_MODES.slice();
@@ -135,7 +150,7 @@
   };
 
   var GOOD_MESSAGES = ["Super gemacht! 🌟", "Klasse! 🎉", "Toll gemacht! 👏", "Weiter so! 💪", "Perfekt! ✨"];
-  var BAD_MESSAGES_PREFIX = ["Fast geschafft!", "Kein Problem!", "Nächstes Mal klappt's!", "Schau nochmal genau hin!"];
+  var BAD_MESSAGES_PREFIX = ["Noch nicht.", "Kein Problem!", "Nächstes Mal klappt's!", "Schau nochmal genau hin!"];
 
   function todayStr(){
     return new Date().toLocaleDateString('sv'); // YYYY-MM-DD
@@ -222,7 +237,7 @@
         min: 1, max: 10, tasksPerDay: 5, rewardEvery: 10,
         childName: "", avatar:normalizeAvatar(), sound: true, answerMode: "adaptive", gapTasks: false,
         enabledTables: [1,2,3,4,5,6,7,8,9,10], newFactsPerRound: 2,
-        allowedModes: SESSION_MODES.slice(), curriculumVersion:1, romanMin:1, romanMax:3999,
+        allowedModes: SESSION_MODES.slice(), curriculumVersion:2, romanMin:1, romanMax:3999,
         autoUnlockTables: false, divisionEnabled: false, accentTheme: 'purple'
       },
       facts: {}, // key -> {a,b,box,dueDate,seen,correctCount,wrongCount,correctStreak,...}
@@ -239,7 +254,6 @@
         newFactKeys: []   // legacy field retained when loading older backups
       },
       curriculumSkills: {},
-      examReports: [],
       termSkills: {},
       riddleSkills: {},
       squareSkills: {},
@@ -357,7 +371,8 @@
     p.config.childName=String(p.config.childName||'').slice(0,80);
     p.config.avatar=normalizeAvatar(p.config.avatar);
     if (!p.config.curriculumVersion && Array.isArray(p.config.allowedModes) && LEGACY_FULL_MODES.every(function(mode){return p.config.allowedModes.indexOf(mode)!==-1;})) p.config.allowedModes=SESSION_MODES.slice();
-    p.config.curriculumVersion = 1;
+    else if (!(p.config.curriculumVersion >= 2) && Array.isArray(p.config.allowedModes) && VERSION1_MODES.every(function(mode){return p.config.allowedModes.indexOf(mode)!==-1;})) p.config.allowedModes=SESSION_MODES.slice();
+    p.config.curriculumVersion = 2;
     p.config.allowedModes = normalizedModes(p.config.allowedModes);
     p.config.romanMin = Math.max(1, Math.min(3999, parseInt(p.config.romanMin,10) || 1));
     p.config.romanMax = Math.max(p.config.romanMin, Math.min(3999, parseInt(p.config.romanMax,10) || 3999));
@@ -438,11 +453,11 @@
       normalizeLearningRecord(p.riddleSkills[type], normalizationDate);
     });
     if (!p.curriculumSkills || typeof p.curriculumSkills !== 'object' || Array.isArray(p.curriculumSkills)) p.curriculumSkills = {};
+    if (!p.topicLog || typeof p.topicLog !== 'object' || Array.isArray(p.topicLog)) p.topicLog = {};
     curriculum.allKeys().forEach(function(key){
       if (!p.curriculumSkills[key] || typeof p.curriculumSkills[key] !== 'object' || Array.isArray(p.curriculumSkills[key])) p.curriculumSkills[key] = learningDefaults(normalizationDate);
       normalizeLearningRecord(p.curriculumSkills[key],normalizationDate);
     });
-    p.examReports = normalizeExamReports(p.examReports);
     if (!p.today) p.today = defaultProfile().today;
     if (Array.isArray(p.today.queue)){
       var removedBeforeIndex = 0;
@@ -459,9 +474,6 @@
       if (!p.writtenSkills[key]) p.writtenSkills[key] = learningDefaults(normalizationDate);
       normalizeLearningRecord(p.writtenSkills[key], normalizationDate);
     });
-    if (p.today.examChapter !== 'all' && !curriculum.chapters[p.today.examChapter]) p.today.examChapter = 'all';
-    p.today.examAnswers = normalizeExamAnswers(p.today.examAnswers);
-    p.today.examSaved = p.today.examSaved === true;
     if (!p.today.requeueCounts) p.today.requeueCounts = {};
     if (!p.semiSkills || typeof p.semiSkills !== 'object') p.semiSkills = {};
     semiSkillKeys().forEach(function(key){
@@ -471,6 +483,8 @@
     if (!Array.isArray(p.today.newFactKeys)) p.today.newFactKeys = [];
     var focusTable = parseInt(p.today.focusTable, 10);
     p.today.focusTable = tables.indexOf(focusTable) !== -1 ? focusTable : null;
+    // A saved round of the removed Test 11/26 cannot be continued.
+    if (p.today.mode === 'exam1126'){ p.today.queue = []; p.today.index = 0; p.today.correct = 0; }
     if (SESSION_MODES.indexOf(p.today.mode) === -1) p.today.mode = p.today.focusTable ? 'table' : 'mixed';
     if (p.today.mode === 'table' && !p.today.focusTable) p.today.mode = 'mixed';
     if (p.today.focusTable) p.today.mode = 'table';
@@ -499,7 +513,7 @@
           divide:{ attempts:0, correct:0, wrong:0, totalResponseMs:0 }
         };
       }
-      ['multiply','divide','hundredsMultiply','hundredsDivide','terms','riddles','writtenDivide','semiDivide','remainderDivide','precedence','roman','square','squareRoot','curriculum_terms','curriculum_multiply','curriculum_divide','curriculum_rest','curriculum_numbers','curriculum_stories'].forEach(function(operation){
+      ['multiply','divide','hundredsMultiply','hundredsDivide','terms','riddles','writtenDivide','semiDivide','remainderDivide','precedence','roman','square','squareRoot','curriculum_terms','curriculum_multiply','curriculum_divide','curriculum_rest','curriculum_numbers','curriculum_stories'].concat(Object.keys(curriculum.chapters).filter(function(c){return curriculum.baseChapters.indexOf(c)===-1;}).map(function(c){return 'curriculum_'+c;})).forEach(function(operation){
         var operationDay = historyDay.byOperation[operation] || {};
         operationDay.attempts = Math.max(0, Number(operationDay.attempts) || 0);
         operationDay.correct = Math.max(0, Number(operationDay.correct) || 0);
@@ -663,7 +677,6 @@
     }
     if (!state.curriculumSkills) state.curriculumSkills = {};
     curriculum.allKeys().forEach(function(key){if (!state.curriculumSkills[key]) state.curriculumSkills[key] = learningDefaults(today);});
-    if (!state.examReports) state.examReports = [];
     if (!state.squareSkills) state.squareSkills = {};
     squareSkillKeys().forEach(function(key){
       if (!state.squareSkills[key]) state.squareSkills[key] = learningDefaults(today);
@@ -913,7 +926,7 @@
 
   function practiceSkillsInRange(focusTable, mode){
     if (!modeAllowed(mode || (focusTable ? 'table' : 'mixed'))) return [];
-    if (Object.prototype.hasOwnProperty.call(curriculumModes,mode)) return (mode === 'exam1126' ? examKeys(state.today.examChapter || 'all') : curriculum.keys(curriculumModes[mode]).concat(mode==='numberTheory'?curriculum.keys('divide'):[])).map(practiceSkill);
+    if (Object.prototype.hasOwnProperty.call(curriculumModes,mode)) return curriculum.keys(curriculumModes[mode]).concat(mode==='numberTheory'?curriculum.keys('divide'):[]).map(practiceSkill);
     if (mode === 'squares'){
       var squarePool = [];
       configuredTables().forEach(function(n){
@@ -972,7 +985,6 @@
   }
 
   function buildQueue(size, focusTable, mode){
-    if (mode === 'exam1126') return buildExamQueue(state.today.examChapter || 'all');
     var today = todayStr();
     mode = SESSION_MODES.indexOf(mode) === -1 ? (focusTable ? 'table' : 'mixed') : mode;
     var pool = shuffle(practiceSkillsInRange(focusTable, mode));
@@ -1459,7 +1471,7 @@
   function renderRomanQuestion(key, exercise){
     var revision = sessionRevision;
     questionText.classList.add('word-question');choicesWrap.classList.remove('word-choices','keypad');
-    choicesWrap.innerHTML = '';feedbackText.textContent = '';feedbackText.className = 'feedback';awaitTap = false;
+    choicesWrap.innerHTML = '';feedbackText.textContent = '';feedbackText.className = 'feedback';endFeedback();
     questionExplanation = exercise.explanation;questionStartTime = Date.now();setQuestionText(exercise.prompt);
     var form = document.createElement('form');form.className = 'roman-answer';
     var input = document.createElement('input');input.type = 'text';input.value = '';input.autocomplete = 'off';
@@ -1507,7 +1519,7 @@
     choicesWrap.classList.add('bracket-set-choices');
     choicesWrap.classList.remove('word-choices','keypad');
     choicesWrap.innerHTML = '';
-    feedbackText.textContent = '';feedbackText.className = 'feedback';awaitTap = false;
+    feedbackText.textContent = '';feedbackText.className = 'feedback';endFeedback();
     questionExplanation = exercise.explanation;questionStartTime = Date.now();
     setQuestionText('Setze die Klammern so, dass die Rechnung stimmt. Tippe dazu zwischen die Zeichen.');
     var form = document.createElement('form');form.className = 'bracket-set-form';form.noValidate = true;
@@ -1563,7 +1575,7 @@
       }
       var result=evaluateBracketExpression(expression);
       if(result===null){
-        questionHadHelp=true;feedbackText.className='feedback bad';feedbackText.textContent='Prüfe, ob jede öffnende Klammer geschlossen ist und Zahlen sowie Rechenzeichen zusammenpassen.';return;
+        feedbackText.className='feedback bad';feedbackText.textContent='Prüfe, ob jede öffnende Klammer geschlossen ist und Zahlen sowie Rechenzeichen zusammenpassen.';return;
       }
       gapButtons.forEach(function(button){button.disabled=true;});reset.disabled=true;check.disabled=true;
       onAnswer(key,result,exercise.correct,null,true,'Klammern setzen');
@@ -2129,7 +2141,7 @@
   var answering = false;
   var sessionRewardUnlocks = 0;
   var sessionRevision = 0;
-  var questionExplanation = '';
+  var questionExplanation = '', answerNote = '';
   var rewardGameChoiceOrigin = null;
 
   function showScreen(screen){
@@ -2138,7 +2150,7 @@
     el('screen-semi-intro').classList.toggle('active',screen===el('screen-semi-intro'));
     if (screen !== screenDone) clearConfetti();
     if(fullscreenScreen && fullscreenScreen!==screen)exitGameFullscreen();
-    ['screen-paper','screen-exam','screen-home','screen-question','screen-table-practice','screen-done','screen-stickers','screen-statistics','screen-achievements','screen-game-choice','screen-game','screen-flappy','screen-tower','screen-gravity','screen-brick','screen-snake','screen-snow','screen-runner','screen-doodle','screen-tiles','screen-maze','screen-asteroid','screen-golf','screen-grab','screen-pinball','screen-merge','screen-harbor','screen-frog','screen-chicken'].map(el).forEach(function(s){s.classList.toggle('active',s===screen);});
+    ['screen-paper','screen-home','screen-question','screen-table-practice','screen-done','screen-stickers','screen-statistics','screen-achievements','screen-game-choice','screen-game','screen-flappy','screen-tower','screen-gravity','screen-brick','screen-snake','screen-snow','screen-runner','screen-doodle','screen-tiles','screen-maze','screen-asteroid','screen-golf','screen-grab','screen-pinball','screen-merge','screen-harbor','screen-frog','screen-chicken'].map(el).forEach(function(s){s.classList.toggle('active',s===screen);});
     var game=[screenGame,screenFlappy,screenTower,el('screen-gravity'),el('screen-brick'),el('screen-snake'),el('screen-snow'),el('screen-runner'),el('screen-doodle'),el('screen-tiles'),el('screen-maze'),el('screen-asteroid'),el('screen-golf'),el('screen-grab'),el('screen-pinball'),el('screen-merge'),el('screen-harbor'),el('screen-frog'),el('screen-chicken')].indexOf(screen)!==-1;
     gearBtn.style.display=game || screen===screenQuestion?'none':'';
     profileBtn.style.display=game || screen===screenQuestion?'none':'';
@@ -2158,7 +2170,6 @@
     screen.scrollTop=0;window.scrollTo(0,0);updateViewport();
   }
   function renderStatistics(){
-    renderExamHistory(el('examPublicResults'));
     var day=todayStr(),today=state.history[day]||{correct:0,wrong:0},week=0,total=0;
     Object.keys(state.history).forEach(function(date){var h=state.history[date],count=h.correct+h.wrong;total+=count;if(date>=addDays(day,-6)&&date<=day)week+=count;});
     text('statToday',today.correct+today.wrong);text('statWeek',week);text('statTotal',total);text('statGames',state.reward.gamesPlayed||0);
@@ -2239,110 +2250,36 @@
 
   function renderCurriculumStatistics(){
     var container=el('curriculumStatistics');container.textContent='';
-    appendText(container,'h3','','Alle Übungen und Tests');
     var days=Object.keys(state.history).filter(function(date){return date>=addDays(todayStr(),-6)&&date<=todayStr();});
     var attempts=0,correct=0;
     days.forEach(function(date){attempts+=state.history[date].attempts||0;correct+=state.history[date].correct||0;});
-    appendText(container,'p','','Letzte 7 Tage: '+correct+' richtig bei '+attempts+' Antworten'+(attempts?' · '+Math.round(correct/attempts*100)+' %':'')+'.');
+    appendText(container,'h3','','Letzte 7 Tage');
+    appendText(container,'p','',attempts?correct+' von '+attempts+(attempts===1?' Antwort':' Antworten')+' richtig · '+Math.round(correct/attempts*100)+' %':'Noch keine Antworten.');
+    appendText(container,'h3','','Themen, Schwächstes zuerst');
+    var rows=[];
     Object.keys(curriculum.chapters).forEach(function(c){
       var good=0,bad=0;
-      examKeys(c).forEach(function(key){var skill=practiceSkill(key);if(skill){good+=skill.record.correctCount||0;bad+=skill.record.wrongCount||0;}});
-      appendText(container,'p','',curriculum.chapters[c].label+': '+good+' richtig / '+bad+' falsch (gesamter Lernstand, Übungen und Tests).');
+      chapterKeys(c).forEach(function(key){var skill=practiceSkill(key);if(skill){good+=skill.record.correctCount||0;bad+=skill.record.wrongCount||0;}});
+      if(good||bad)rows.push({label:curriculum.chapters[c].label,good:good,total:good+bad,rate:good/(good+bad)});
     });
-    appendText(container,'p','hint','Die folgende 1×1-Ansicht zeigt weiterhin die einzelnen Mal- und Geteiltfamilien. Den Teststand mit selbstständig gelösten Aufgaben findest du unter Test 11/26.');
-  }
-  function chapterForKey(key){
-    if(key.indexOf('k:')===0)return key.split(':')[1];
-    if(key.indexOf('t:')===0)return 'terms';
-    if(key.indexOf('sd:')===0)return key.indexOf('semiRest')!==-1?'rest':'divide';
-    return null;
-  }
-  function examKeys(chapter){
-    var keys=[];
-    Object.keys(curriculum.chapters).forEach(function(c){
-      if(chapter!=='all'&&c!==chapter)return;
-      keys=keys.concat(curriculum.keys(c));
-      if(c==='terms')keys=keys.concat(TERM_CONCEPTS.map(termSkillKey));
-      if(c==='divide')keys=keys.concat(semiSkillKeys('semiFree'));
-      if(c==='rest')keys=keys.concat(semiSkillKeys('semiRest'));
+    rows.sort(function(x,y){return x.rate-y.rate||y.total-x.total;});
+    if(!rows.length)appendText(container,'p','hint','Sobald dein Kind Themen übt, stehen sie hier.');
+    rows.forEach(function(row){
+      var line=appendText(container,'div','topic-score'+(row.rate<.8?' weak':''),'');
+      appendText(line,'span','topic-score-name',row.label);
+      appendText(line,'span','topic-score-value',row.good+' von '+row.total);
+      var bar=appendText(line,'span','topic-score-bar','');
+      appendText(bar,'i','','').style.width=Math.round(row.rate*100)+'%';
     });
-    return keys;
-  }
-  function buildExamQueue(chapter){
-    if(!modeAllowed('exam1126'))return [];
-    var queue=[];
-    Object.keys(curriculum.chapters).forEach(function(c){
-      if(chapter!=='all'&&c!==chapter)return;
-      var keys=shuffle(examKeys(c));
-      if(chapter==='all'){
-        keys=keys.slice(0,6);
-        // Always assess the actual multi-step methods, not only their prerequisites.
-        if(c==='terms'&&keys.indexOf('k:terms:roles')===-1)keys[0]='k:terms:roles';
-        if(c==='multiply'&&keys.indexOf('k:multiply:split')===-1)keys[0]='k:multiply:split';
-        if(c==='divide'&&!keys.some(function(k){return k.indexOf('sd:')===0;}))keys[0]='sd:semiFree:7';
-        if(c==='rest'&&!keys.some(function(k){return k.indexOf('sd:')===0;}))keys[0]='sd:semiRest:5';
-      }
-      queue=queue.concat(keys);
-    });
-    return shuffle(queue);
-  }
-  function normalizeExamAnswers(value){
-    if(!Array.isArray(value))return [];
-    return value.filter(function(a){return a&&typeof a.key==='string'&&chapterForKey(a.key)===a.chapter&&curriculum.chapters[a.chapter]&&
-      (curriculum.allKeys().indexOf(a.key)!==-1 || /^t:/.test(a.key)&&TERM_CONCEPTS.indexOf(a.key.slice(2))!==-1 || semiSkillKeys().indexOf(a.key)!==-1);})
-      .slice(0,100).map(function(a){return {chapter:a.chapter,key:a.key,correct:a.correct===true,independent:a.correct===true&&a.independent===true};});
-  }
-  function normalizeExamReports(value){
-    if(!Array.isArray(value))return [];
-    return value.filter(function(r){return r&&typeof r.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.date);}).slice(-20).map(function(r){
-      return {date:r.date,chapter:curriculum.chapters[r.chapter]?r.chapter:'all',answers:normalizeExamAnswers(r.answers)};
-    });
-  }
-  function finishExamReport(){
-    if(state.today.mode!=='exam1126'||state.today.examSaved)return;
-    state.examReports=state.examReports||[];
-    state.examReports.push({date:todayStr(),chapter:state.today.examChapter||'all',answers:normalizeExamAnswers(state.today.examAnswers)});
-    state.examReports=state.examReports.slice(-20);state.today.examSaved=true;
   }
   function appendText(parent,tag,cls,value){var node=document.createElement(tag);node.className=cls||'';node.textContent=value;parent.appendChild(node);return node;}
-  function renderExamSummary(parent,answers){
-    parent.textContent='';answers=normalizeExamAnswers(answers);
-    Object.keys(curriculum.chapters).forEach(function(chapter){
-      var rows=answers.filter(function(a){return a.chapter===chapter;}),independent=rows.filter(function(a){return a.independent;}).length;
-      var correct=rows.filter(function(a){return a.correct;}).length,percent=rows.length?Math.round(independent/rows.length*100):0;
-      var status=!rows.length?'Noch nicht geprüft':rows.length<4?'Erste Einschätzung':percent>=80?'Sitzt schon gut':percent>=50?'Weiter festigen':'Hier gezielt nachholen';
-      var box=appendText(parent,'div','exam-topic','');
-      appendText(box,'h3','',curriculum.chapters[chapter].label);
-      appendText(box,'p','',status+(rows.length?' · '+independent+'/'+rows.length+' selbstständig ('+percent+' %) · '+correct+' richtig insgesamt':''));
-      var bar=document.createElement('progress');bar.max=100;bar.value=percent;bar.setAttribute('aria-label',curriculum.chapters[chapter].label+': '+percent+' Prozent selbstständig');box.appendChild(bar);
-      if(rows.length&&percent<80){
-        var button=appendText(box,'button','secondary-btn','Dieses Kapitel üben');button.type='button';
-        button.addEventListener('click',function(){if(!modeAllowed('exam1126'))return;state.today.examChapter=chapter;startSession(true,null,'exam1126');});
-      }
-    });
-    appendText(parent,'p','hint','Selbstständig = richtig ohne Tipp oder korrigierte Teilrechnung. Eine einzelne Runde ist eine Momentaufnahme. Nicht geprüfte Themen bleiben offen.');
-  }
-  function renderExamHistory(parent){
-    parent=parent||el('examHistory');parent.textContent='';
-    var reports=state.examReports||[];
-    if(!reports.length){appendText(parent,'p','hint','Noch kein Test abgeschlossen.');return;}
-    // Latest completed result per chapter, so single-chapter tests do not erase the others.
-    var latest={},answers=[];
-    reports.forEach(function(report){
-      Object.keys(curriculum.chapters).forEach(function(chapter){
-        var subset=report.answers.filter(function(a){return a.chapter===chapter;});if(subset.length)latest[chapter]=subset;
-      });
-    });
-    Object.keys(latest).forEach(function(c){answers=answers.concat(latest[c]);});
-    appendText(parent,'p','hint','Letzter Abschluss: '+reports[reports.length-1].date+' · jeweils letzter Teststand pro Kapitel');
-    renderExamSummary(parent,answers);
-  }
-  function openExam(){
-    if(!modeAllowed('exam1126'))return;
-    var select=el('examChapter');select.textContent='';
-    appendText(select,'option','','Alle Kapitel · 36 Aufgaben').value='all';
-    Object.keys(curriculum.chapters).forEach(function(c){appendText(select,'option','',curriculum.chapters[c].label+' · '+examKeys(c).length+' Aufgaben').value=c;});
-    select.value=state.today.examChapter||'all';renderExamHistory();showScreen(el('screen-exam'));
+  // All learning records that belong to one chapter, for the parent overview.
+  function chapterKeys(c){
+    var keys=curriculum.keys(c);
+    if(c==='terms')keys=keys.concat(TERM_CONCEPTS.map(termSkillKey));
+    if(c==='divide')keys=keys.concat(semiSkillKeys('semiFree'));
+    if(c==='rest')keys=keys.concat(semiSkillKeys('semiRest'));
+    return keys;
   }
   function renderCurriculumVisual(parent,visual){
     if(!visual)return;
@@ -2372,9 +2309,18 @@
     }
     parent.appendChild(svg);
   }
+  function solutionText(fields){
+    function value(f){return /^[0-9]{5,}$/.test(f.value)?curriculum.format(Number(f.value)):f.value;}
+    if(fields.length===1)return value(fields[0]);
+    if(fields.length===2&&fields[0].label==='Stunde'&&fields[1].label==='Minute')return fields[0].value+':'+('0'+fields[1].value).slice(-2)+' Uhr';
+    return fields.map(function(f){return f.label+': '+value(f);}).join(', ');
+  }
   function renderCurriculumQuestion(key,exercise){
+    if(exercise.column){renderColumnQuestion(key,exercise);return;}
     var form=el('curriculumForm'),revision=sessionRevision,controls=[],inputs=[];
     form.textContent='';form.noValidate=true;setQuestionText(exercise.prompt);questionExplanation=exercise.explanation;
+    // Some generators only repeat the answer as explanation; show it once.
+    if(exercise.explanation===exercise.fields.map(function(f){return f.label+': '+f.value;}).join('; ')+'.')questionExplanation='';
     renderCurriculumVisual(form,exercise.visual);
     exercise.fields.forEach(function(field){
       var label=appendText(form,'label','curriculum-field',field.label),input;
@@ -2382,7 +2328,8 @@
         input=document.createElement('select');appendText(input,'option','','Bitte auswählen').value='';
         shuffle(field.options.filter(function(v,i,a){return a.indexOf(v)===i;}).slice()).forEach(function(v){appendText(input,'option','',v).value=v;});
       }else{
-        input=document.createElement('input');input.type='number';input.min='0';input.max='10000';input.step='1';input.autocomplete='off';input.setAttribute('enterkeyhint','done');
+        input=document.createElement('input');input.autocomplete='off';input.setAttribute('enterkeyhint','done');
+        input.type='text';input.setAttribute('inputmode',field.format==='decimal'?'decimal':'numeric');
       }
       input.value='';input.setAttribute('aria-label',field.label);label.appendChild(input);inputs.push(input);controls.push(input);
       input.addEventListener('keydown',function(event){if(event.key==='Enter'&&!event.isComposing){event.preventDefault();if(!event.repeat)form.onsubmit(event);}});
@@ -2391,12 +2338,222 @@
     form.onsubmit=function(event){
       event.preventDefault();if(!answering||revision!==sessionRevision)return;
       for(var i=0;i<inputs.length;i++)if(inputs[i].value===''){feedbackText.textContent='Fülle bitte noch „'+exercise.fields[i].label+'“ aus.';inputs[i].focus();return;}
-      var good=inputs.every(function(input,i){var field=exercise.fields[i];return field.options?input.value===field.value:/^[0-9]+$/.test(input.value)&&Number(input.value)===Number(field.value);});
+      var good=inputs.every(function(input,i){var field=exercise.fields[i];if(field.options)return input.value===field.value;
+        if(field.format==='decimal'){var typed=input.value.trim().replace(',','.');return /^[0-9]+(\.[0-9]{1,2})?$/.test(typed)&&Number(typed)===Number(field.value.replace(',','.'));}
+        return /^[0-9]+$/.test(input.value)&&Number(input.value)===Number(field.value);});
       controls.forEach(function(c){c.disabled=true;});
-      var solution=exercise.fields.map(function(f){return f.label+': '+f.value;}).join('; ');
+      var solution=solutionText(exercise.fields);
       onAnswer(key,good?solution:'Deine Antwort',solution,null,true,solution);
     };
     if(inputs.length)inputs[0].focus();
+  }
+
+  // Written arithmetic on squared paper, in the Bavarian final form. The result
+  // decides; the lines in between are help and are only marked when wrong.
+  var PLACE_NAMES=['Einer','Zehner','Hunderter','Tausender','Zehntausender','Hunderttausender','Millionen'];
+  var COLUMN_HELP={
+    add:'Beginne bei den Einern. Wird es 10 oder mehr, schreibst du die Einer hin und die 1 als Übertrag in die nächste Spalte.',
+    sub:'Reicht eine Ziffer oben nicht, entbündelst du: Streiche links daneben eine Ziffer, schreibe darüber eins weniger und rechne hier mit 10 mehr.',
+    mul:'Rechne jede Ziffer der ersten Zahl mal, von rechts nach links. Bei zwei Ziffern gibt es zwei Zeilen, die Zehnerzeile endet mit 0. Dann addierst du beide.',
+    div:'Beispiel 96 : 4. 9 : 4 geht 2-mal, 2 · 4 = 8, 9 − 8 = 1. Die 6 herunterholen: 16 : 4 = 4. Ergebnis 24.'};
+  function renderColumnQuestion(key,exercise){
+    var form=el('curriculumForm'),revision=sessionRevision,k=exercise.column,controls=[];
+    form.textContent='';form.noValidate=true;setQuestionText(exercise.prompt);questionExplanation=exercise.explanation;
+    var hint={add:'In die kleinen Kästchen kannst du den Übertrag schreiben.',
+      sub:'Tippe oben auf eine Ziffer, um sie zu streichen. Darüber kannst du notieren.',
+      mul:k.partials?'Schreibe beide Teilprodukte stellengerecht, dann die Summe.':'Rechne von rechts nach links.',
+      div:'Das Ergebnis zählt. Die Zeilen darunter helfen dir beim Rechnen.'}[k.op];
+    appendText(form,'p','hint column-hint',hint);
+    var help=appendText(form,'details','column-help','');
+    appendText(help,'summary','','So geht’s');appendText(help,'p','',COLUMN_HELP[k.op]);
+    var sheet=appendText(form,'div','column-sheet column-'+k.op,'');
+    function row(cls){return appendText(sheet,'div','column-row'+(cls?' '+cls:''),'');}
+    function cell(parent,value,cls){return appendText(parent,'span','column-cell'+(cls?' '+cls:''),value);}
+    function listen(input){
+      input.addEventListener('focus',function(){if(input.select)input.select();});
+      input.addEventListener('keydown',function(event){if(event.key==='Enter'&&!event.isComposing){event.preventDefault();if(!event.repeat)form.onsubmit(event);}});
+    }
+    function digitInput(parent,label,cls){
+      var input=document.createElement('input');input.type='text';input.className='column-cell column-input'+(cls?' '+cls:'');
+      input.setAttribute('inputmode','numeric');input.setAttribute('maxlength','2');input.autocomplete='off';
+      input.setAttribute('aria-label',label);input.setAttribute('enterkeyhint','done');input.value='';
+      parent.appendChild(input);controls.push(input);listen(input);return input;
+    }
+    function digitOf(input){return input.value.replace(/[^0-9]/g,'').slice(-1);}
+    // Boxes typed one by one; direction is where the cursor goes after a digit.
+    function walk(list,direction,filled){
+      list.forEach(function(input,index){
+        input.addEventListener('input',function(){
+          input.value=digitOf(input);
+          if(!input.value)return;
+          if(filled&&filled(index))return;
+          if(list[index+direction])list[index+direction].focus();
+        });
+        input.addEventListener('keydown',function(event){
+          var back=list[index-direction];
+          if(event.key==='Backspace'&&!input.value&&back){event.preventDefault();back.value='';back.focus();}
+        });
+      });
+    }
+    function answerRow(places,last,direction,width,sign,cls){
+      var line=row(cls),list=[],i;
+      cell(line,sign||'','column-sign');
+      for(i=0;i<=last;i++)list.push(digitInput(line,places+', '+PLACE_NAMES[width-1-i]));
+      for(i=last+1;i<width;i++)cell(line,'');
+      if(direction)walk(list,direction);
+      return {line:line,inputs:list};
+    }
+    // Division lines: digits are typed in reading order and stay right-aligned,
+    // so a one-digit and a two-digit product both land in the right columns.
+    function shiftRow(entry,expected,done){
+      var list=entry.inputs,end=list.length-1;
+      var last=list[end];
+      last.setAttribute('maxlength','2');
+      var held='';
+      last.addEventListener('input',function(){
+        var typed=digitOf(last);
+        if(!typed){held='';return;}
+        if(held&&end>0&&!list[0].value){for(var i=0;i<end-1;i++)list[i].value=list[i+1].value;list[end-1].value=held;}
+        last.value=held=typed;
+        var text=list.map(function(n){return n.value;}).join('').replace(/^0+(?=.)/,'');
+        if(text.length>=String(expected).length&&!(text==='0'&&expected!==0)){var to=done();if(to)to.focus();}
+      });
+      last.addEventListener('keydown',function(event){
+        if(event.key!=='Backspace'||!end)return;
+        event.preventDefault();
+        for(var i=end;i>0;i--)list[i].value=list[i-1].value;
+        list[0].value='';held=last.value;
+      });
+      walk(list.slice(0,end),1);
+    }
+    function textRow(text,sign,width,cls){
+      var line=row(cls),i,pad=width-text.length;
+      cell(line,sign||'','column-sign');
+      for(i=0;i<width;i++)cell(line,i<pad?'':text.charAt(i-pad));
+      return line;
+    }
+    function smallRow(label,width,cls){
+      var line=row('column-small-row'+(cls?' '+cls:'')),list=[],i;cell(line,'','column-sign');
+      for(i=0;i<width;i++)list.push(digitInput(line,label+', '+PLACE_NAMES[width-1-i]+' (freiwillig)','column-small'));
+      return list;
+    }
+    var width,result=null,partials=[],stepRows=[],quotient=[],rest=null;
+    if(k.op==='div'){
+      var dividend=String(k.dividend);width=dividend.length;
+      sheet.style.setProperty('--cols',width+3);
+      var head=row('column-equation');
+      var given=appendText(head,'div','column-row','');
+      cell(given,'','column-sign');
+      for(var d=0;d<width;d++)cell(given,dividend.charAt(d));
+      appendText(head,'span','column-text',': '+k.divisor+' =');
+      var answer=appendText(head,'div','column-row column-quotient','');
+      for(var q=0;q<width;q++)quotient.push(digitInput(answer,'Ergebnis, Ziffer '+(q+1)));
+      appendText(answer,'span','column-text','R');
+      rest=digitInput(answer,'Rest','column-rest');
+      rest.addEventListener('input',function(){rest.value=rest.value.replace(/[^0-9]/g,'');});
+      k.steps.forEach(function(step,i){
+        stepRows.push({entry:answerRow('Schritt '+(i+1)+', abziehen',step.column,0,width,'−'),value:step.product});
+        stepRows.push({entry:answerRow('Schritt '+(i+1)+', darunter',step.belowColumn,0,width,'','column-ruled'),value:step.below});
+      });
+      stepRows.forEach(function(step,i){
+        shiftRow(step.entry,step.value,function(){
+          if(i%2===0)return stepRows[i+1].entry.inputs[stepRows[i+1].entry.inputs.length-1];
+          return quotient[(i+1)/2];
+        });
+      });
+      walk(quotient,1,function(index){
+        var product=stepRows[index*2];
+        if(!product)return false;
+        product.entry.inputs[product.entry.inputs.length-1].focus();return true;
+      });
+    }else{
+      var texts=k.numbers.map(String);
+      width=Math.max(String(k.result).length,k.op==='mul'?texts[0].length+texts[1].length+1:Math.max.apply(null,texts.map(function(t){return t.length;})));
+      sheet.style.setProperty('--cols',width+1);
+      if(k.op==='mul'){
+        textRow(texts[0]+'·'+texts[1],'',width,'column-ruled');
+        if(k.partials){
+          partials.push(answerRow('Erstes Teilprodukt',width-1,-1,width));
+          partials.push(answerRow('Zweites Teilprodukt',width-1,-1,width,'+'));
+          walk(smallRow('Übertrag',width,'column-ruled'),-1);
+        }
+      }else if(k.op==='sub'){
+        walk(smallRow('Notiz beim Entbündeln',width),-1);
+        var top=row(),pad=width-texts[0].length;cell(top,'','column-sign');
+        for(var i=0;i<width;i++){
+          if(i<pad){cell(top,'');continue;}
+          (function(digit,place){
+            var button=appendText(top,'button','column-cell column-borrow',digit);button.type='button';
+            button.setAttribute('aria-pressed','false');button.setAttribute('aria-label',place+' '+digit+' streichen');
+            button.addEventListener('click',function(){button.setAttribute('aria-pressed',button.getAttribute('aria-pressed')==='true'?'false':'true');});
+            controls.push(button);
+          })(texts[0].charAt(i-pad),PLACE_NAMES[width-1-i]);
+        }
+        textRow(texts[1],'−',width,'column-ruled');
+      }else{
+        texts.forEach(function(t,index){textRow(t,index?'+':'',width);});
+        walk(smallRow('Übertrag',width,'column-ruled'),-1);
+      }
+      result=answerRow('Ergebnis',width-1,-1,width,'','column-result');
+    }
+    var check=appendText(form,'button','primary-btn column-check','Antwort prüfen');check.type='submit';controls.push(check);
+    // Empty boxes count as zero; a gap between digits is a mistake.
+    function read(list){
+      var value=0,seen=false,gap=false,hole=false;
+      list.forEach(function(input){
+        value=value*10+(Number(input.value)||0);
+        if(input.value===''){if(seen)hole=true;}
+        else{if(hole)gap=true;seen=true;}
+      });
+      return {value:value,filled:seen,gap:gap,endsEmpty:hole};
+    }
+    function flag(input){input.classList.add('column-wrong');input.setAttribute('aria-invalid','true');}
+    // Red only on the digits that differ from the right-aligned solution.
+    function markDigits(list,expected){
+      var text=String(expected),pad=list.length-text.length,marked=0;
+      list.forEach(function(input,i){
+        var want=i<pad?'':text.charAt(i-pad);
+        if(input.value===want||(want===''&&input.value==='0'))return;
+        flag(input);marked++;
+      });
+      if(!marked)list.forEach(flag);
+    }
+    form.onsubmit=function(event){
+      event.preventDefault();if(!answering||revision!==sessionRevision)return;
+      var typed=read(k.op==='div'?quotient:result.inputs);
+      if(!typed.filled){feedbackText.textContent='Trag zuerst dein Ergebnis ein.';(k.op==='div'?quotient[0]:result.inputs[width-1]).focus();return;}
+      var good,pathWrong=false;
+      if(k.op==='div'){
+        // The quotient is written from the left, so unused boxes on the right are fine.
+        var written=quotient.map(function(n){return n.value;}).join('');
+        good=!typed.gap&&Number(written)===k.quotient&&Number(rest.value||0)===k.rest;
+        if(!good){
+          var solution=String(k.quotient);
+          quotient.forEach(function(input,i){if(input.value!==(solution.charAt(i)||''))flag(input);});
+          if(Number(rest.value||0)!==k.rest)flag(rest);
+        }
+        stepRows.forEach(function(step){
+          var r=read(step.entry.inputs);
+          if(r.filled&&(r.value!==step.value||r.gap||r.endsEmpty)){markDigits(step.entry.inputs,step.value);pathWrong=true;}
+        });
+      }else{
+        good=typed.value===k.result&&!typed.gap&&!typed.endsEmpty;
+        if(!good)markDigits(result.inputs,k.result);
+        if(k.partials){
+          // Both orders (tens first or ones first) are correct; trailing zeros may be left out.
+          var values=partials.map(function(p){return read(p.inputs);}),expected=k.partials.slice();
+          if(values[0].value===expected[1]||values[1].value===expected[0])expected.reverse();
+          partials.forEach(function(entry,i){
+            if(values[i].filled&&(values[i].value!==expected[i]||values[i].gap)){markDigits(entry.inputs,expected[i]);pathWrong=true;}
+          });
+        }
+      }
+      controls.forEach(function(c){c.disabled=true;});
+      answerNote=good&&pathWrong?'Dein Ergebnis stimmt. Im Rechenweg sind noch Ziffern rot, schau sie dir an.':'';
+      onAnswer(key,good?k.solution:'Deine Antwort',k.solution,null,true,k.solution);
+    };
+    if(k.op==='div')quotient[0].focus();
+    else (partials.length?partials[0]:result).inputs[width-1].focus();
   }
 
   function renderHome(){
@@ -2408,7 +2565,6 @@
       document.activeElement.blur();
     }
     refreshDailySessionIfNeeded();
-    renderExamHistory();
     var newlyGranted = syncRewardMilestones();
     if (newlyGranted) saveState();
     var name = state.config.childName;
@@ -2417,7 +2573,7 @@
     renderPlayerBadge();
     homeSubtitle.textContent = recoveryPending
       ? "Heute kannst du deine Serie mit zwei Runden retten! 🔥"
-      : (state.config.divisionEnabled ? "Übe Mal- und Geteiltaufgaben!" : "Übe dein kleines Einmaleins!");
+      : "Was übst du heute?";
     streakVal.textContent = state.streak;
     var doneCount = state.today.completed ? state.config.tasksPerDay : state.today.index;
     todayVal.textContent = Math.min(doneCount, state.config.tasksPerDay) + "/" + state.config.tasksPerDay;
@@ -2460,15 +2616,16 @@
     ['semi','semiFree','semiRest'].forEach(function(mode){el(mode+'StartBtn').hidden = !modeAllowed(mode);});
     el('mixedLearning').hidden = !modeAllowed('mixed');
     el('mixedHomeDescription').textContent = state.config.divisionEnabled ? 'Mal- und Geteiltaufgaben aus deinem Lernplan.' : 'Malaufgaben aus deinem Lernplan.';
-    el('examLearning').hidden = !modeAllowed('exam1126');
-    el('homeFeatured').hidden = el('mixedLearning').hidden && el('examLearning').hidden;
-    el('homeFeatured').classList.toggle('single-feature',el('mixedLearning').hidden !== el('examLearning').hidden);
+    el('homeFeatured').hidden = el('mixedLearning').hidden;
     var visibleGroups = 0;
     [
-      ['homeGroupNumbers',['numbers10000Btn','romanBtn','termsBtn']],
-      ['homeGroupArithmetic',['tablePracticeBtn','squaresBtn','hundredsBtn','remainderBtn','numberTheoryBtn']],
-      ['homeGroupMethods',['semiMultiplyBtn','semiBtn','writtenBtn','precedenceBtn','bracketsBtn','bracketSetBtn']],
-      ['homeGroupApplication',['wordProblemsBtn','riddlesBtn']]
+      ['homeGroupArithmetic',['tablePracticeBtn','hundredsBtn','remainderBtn']],
+      ['homeGroupNumbers',['numbers10000Btn','numbersMillionBtn','estimateBtn','termsBtn']],
+      ['homeGroupColumn',['columnAddBtn','columnSubBtn','columnMulBtn','columnDivBtn','writtenBtn']],
+      ['homeGroupMethods',['semiMultiplyBtn','semiBtn']],
+      ['homeGroupSizes',['quantitiesBtn','timeBtn']],
+      ['homeGroupApplication',['wordProblemsBtn','riddlesBtn']],
+      ['homeGroupExtra',['precedenceBtn','bracketsBtn','bracketSetBtn','romanBtn','squaresBtn','numberTheoryBtn']]
     ].forEach(function(group){
       var visible = group[1].some(function(id){return !el(id).hidden;});
       el(group[0]).hidden = !visible;
@@ -2476,8 +2633,36 @@
     });
     el('homeTopicGroups').hidden = visibleGroups === 0;
 
-    el('homeSubtitle').textContent = 'Dein Lernplan · ' + normalizedModes(state.config.allowedModes).length + ' Themen zum Üben';
+    renderSuggestions();
     showScreen(screenHome);
+  }
+
+  // Up to three next steps: what still wobbles, then what is new or longest ago.
+  var SUGGESTION_ORDER=['columnAdd','numbersMillion','quantities','columnSub','time','columnMul','estimate','columnDiv'];
+  function suggestedTopics(){
+    var order=SUGGESTION_ORDER.concat(GRADE4_MODES,SESSION_MODES).filter(function(mode,i,all){
+      if(all.indexOf(mode)!==i||['mixed','table','semiFree','semiRest'].indexOf(mode)!==-1)return false;
+      if(mode==='semi')return ['semi','semiFree','semiRest'].some(modeAllowed);
+      return modeAllowed(mode)&&!el(mode+'Btn').disabled;
+    });
+    var log=state.topicLog||{};
+    function rate(mode){var e=log[mode];return e&&e.right+e.wrong>=3?e.right/(e.right+e.wrong):1;}
+    var weak=order.filter(function(m){return rate(m)<.8;}).sort(function(x,y){return rate(x)-rate(y);}).slice(0,2);
+    var rest=order.filter(function(m){return weak.indexOf(m)===-1;}).map(function(m,i){return {mode:m,last:log[m]?log[m].last:'',i:i};});
+    rest.sort(function(x,y){return x.last<y.last?-1:x.last>y.last?1:x.i-y.i;});
+    return weak.map(function(m){return {mode:m,reason:'Das wackelt noch'};}).concat(rest.map(function(r){
+      return {mode:r.mode,reason:r.last?'Länger nicht geübt':'Noch nicht probiert'};})).slice(0,3);
+  }
+  function renderSuggestions(){
+    var list=el('suggestionList'),topics=suggestedTopics();
+    list.textContent='';
+    el('homeSuggestions').hidden=!topics.length;
+    topics.forEach(function(topic){
+      var button=appendText(list,'button','suggestion','');button.type='button';
+      appendText(button,'strong','',topic.mode==='semi'?'Halbschriftlich dividieren':topic.mode==='written'?'Division in Teilschritten':MODE_LABELS[topic.mode]);
+      appendText(button,'small','',topic.reason);
+      button.addEventListener('click',function(){el(topic.mode+'Btn').click();});
+    });
   }
 
   function startSession(bonus, focusTable, mode){
@@ -2491,7 +2676,6 @@
     if (bonus || focused || specialMode || state.today.mode !== requestedMode){
       state.today.focusTable = focused ? selectedTable : null;
       state.today.mode = specialMode ? mode : (focused ? 'table' : 'mixed');
-      if (mode === 'exam1126'){state.today.examAnswers=[];state.today.examSaved=false;}
       state.today.queue = buildQueue(state.config.tasksPerDay, state.today.focusTable, state.today.mode);
       state.today.index = 0;
       state.today.correct = 0;
@@ -2508,7 +2692,7 @@
     // the unfinished round, never its learning records or earned rewards.
     sessionRevision++;
     answering = false;
-    awaitTap = false;
+    endFeedback();
     state.today.index = 0;
     state.today.correct = 0;
     state.today.bonus = false;
@@ -2535,7 +2719,7 @@
     // Keep calculations intact, while the surrounding sentence wraps normally.
     // Use DOM nodes rather than HTML so all text stays literal and safe.
     element.textContent = '';
-    var expression = /√[0-9]+(?:[ \t]*=[ \t]*[0-9?▢]+)?|[0-9?▢]+(?:[ \t]*(?:[+−\-·×*÷/:=]|und)[ \t]*[0-9?▢]+)+/g;
+    var expression = /√[0-9]+(?:[ \t]*=[ \t]*[0-9?▢]+)?|[0-9?▢]+(?:\u202f[0-9]+)*(?:[ \t]*(?:[+−\-·×*÷/:=]|und)[ \t]*[0-9?▢]+(?:\u202f[0-9]+)*)+/g;
     var match, cursor = 0;
     while ((match = expression.exec(value)) !== null){
       if (match.index > cursor) element.appendChild(document.createTextNode(value.slice(cursor, match.index)));
@@ -2562,7 +2746,7 @@
   }
 
   function renderQuestion(){
-    answerFeedbackToken++;awaitTap=false;questionHadHelp=false;
+    answerFeedbackToken++;endFeedback();
     questionText.classList.remove('bracket-set-question');
     choicesWrap.classList.remove('bracket-set-choices');
     if (state.today.index >= state.today.queue.length){
@@ -2586,8 +2770,6 @@
     var gen, fmt, placeholder;
     questionExplanation = '';
     el('curriculumForm').hidden = skill.kind !== 'curriculum';
-    el('examQuestionLabel').hidden = state.today.mode !== 'exam1126';
-    el('examQuestionLabel').textContent = 'Test 11/26 · '+(curriculum.chapters[chapterForKey(key)] || {label:''}).label+' · Aufgabe '+(state.today.index+1)+' / '+state.today.queue.length;
     el('precedenceHint').hidden = skill.kind !== 'precedence';
     el('bracketHint').hidden = skill.kind !== 'bracket';
     writtenForm.hidden = skill.kind !== 'written';
@@ -2602,19 +2784,19 @@
     }
     if (skill.kind === 'roman'){renderRomanQuestion(key, romanQuestion(skill.direction));return;}
     if (skill.kind === 'remainder'){
-      feedbackText.textContent = '';feedbackText.className = 'feedback';awaitTap = false;
+      feedbackText.textContent = '';feedbackText.className = 'feedback';endFeedback();
       questionText.classList.remove('word-question');choicesWrap.classList.remove('word-choices');
       choicesWrap.innerHTML = '';questionStartTime = Date.now();
       renderRemainderDivision(key, remainderDivisionQuestion(skill));return;
     }
     if (skill.kind === 'semi'){
-      feedbackText.textContent = '';feedbackText.className = 'feedback';awaitTap = false;choicesWrap.innerHTML = '';
+      feedbackText.textContent = '';feedbackText.className = 'feedback';endFeedback();choicesWrap.innerHTML = '';
       questionStartTime = Date.now();renderSemiDivision(key,semiDivisionQuestion(skill));return;
     }
     if (skill.kind === 'written'){
       feedbackText.textContent = '';
       feedbackText.className = 'feedback';
-      awaitTap = false;
+      endFeedback();
       choicesWrap.innerHTML = '';
       questionStartTime = Date.now();
       renderWrittenDivision(key, writtenDivisionQuestion(skill));
@@ -2670,7 +2852,7 @@
     }
     feedbackText.textContent = '';
     feedbackText.className = 'feedback';
-    awaitTap = false;
+    endFeedback();
 
     choicesWrap.innerHTML = '';
     var answerMode = state.config.answerMode;
@@ -2820,7 +3002,7 @@
     }
     function focus(input){input.focus();}
     function live(){return answering&&revision===sessionRevision;}
-    function say(message,bad){if(bad)questionHadHelp=true;feedbackText.className='feedback '+(bad?'bad':'good');feedbackText.textContent=message;}
+    function say(message,bad){feedbackText.className='feedback '+(bad?'bad':'good');feedbackText.textContent=message;}
     var heading=node('div','semi-heading'),layout=node('div','semi-layout');
     var context=node('div','semi-context'),entry=node('div','semi-entry'),actions=node('div','semi-actions');
     heading.appendChild(node('h2','written-title',semiModeLabel(exercise.mode)));
@@ -2864,7 +3046,6 @@
     var tipText=node('p','semi-tip');tipText.setAttribute('role','status');
     tip.addEventListener('click',function(){
       if(!live())return;
-      questionHadHelp=true;
       var allowed=semiAllowedParts(remaining,exercise.divisor);
       tipText.textContent=phase==='parts'?'Passende Stellenwertanteile: '+allowed.map(function(part){return part+' ('+semiPartUnit(part)+')';}).join(' oder ')+'. Nutze die passende Einmaleins-Aufgabe.':'Addiere deine Teilergebnisse: '+quotients.join(' + ')+'. Ein Rest ist kleiner als '+exercise.divisor+'.';
     });
@@ -3114,11 +3295,6 @@
     var elapsed = Date.now() - questionStartTime;
     var learningElapsed = wasTyped ? Math.max(0, elapsed - INPUT_TIME_COMPENSATION_MS) : elapsed;
     var isCorrect = chosen === correct;
-    if(state.today.mode === 'exam1126'){
-      state.today.examAnswers = state.today.examAnswers || [];
-      state.today.examAnswers.push({chapter:chapterForKey(key),key:key,correct:isCorrect,independent:isCorrect&&!questionHadHelp});
-    }
-
     choicesWrap.querySelectorAll('.choice-btn').forEach(function(b){
       b.classList.add('locked');
       if (b.dataset.answer === String(correct)) b.classList.add('correct');
@@ -3147,6 +3323,7 @@
         feedbackText.textContent += " ➗ Division freigeschaltet!";
       }
       feedbackText.className = 'feedback good';
+      if (answerNote) feedbackText.textContent += ' ' + answerNote;
     } else {
       playWrongSound();
       var prefix = BAD_MESSAGES_PREFIX[Math.floor(Math.random() * BAD_MESSAGES_PREFIX.length)];
@@ -3155,7 +3332,7 @@
       // Missed facts come back later in the same session, capped so a hard
       // fact can't stretch the session endlessly.
       var rq = state.today.requeueCounts = state.today.requeueCounts || {};
-      if (state.today.mode !== 'exam1126' && (rq[key] || 0) < 2){
+      if ((rq[key] || 0) < 2){
         rq[key] = (rq[key] || 0) + 1;
         enqueueRetry(key);
       }
@@ -3166,13 +3343,33 @@
     state.today.index++;
     saveState();
 
+    logTopic(state.today.mode, isCorrect);
     var answerRevision = sessionRevision,feedbackToken = ++answerFeedbackToken;
+    var hold = !isCorrect || !!answerNote;
+    answerNote = '';
     awaitTap = true;
-    if (isCorrect){
+    var next = el('nextTaskBtn');
+    next.hidden = false;
+    screenQuestion.classList.add('answered');
+    if (hold && next.focus) next.focus();
+    if (feedbackText.scrollIntoView) { feedbackText.scrollIntoView({block:'nearest'}); next.scrollIntoView({block:'nearest'}); }
+    if (!hold){
       setTimeout(function(){
         if (answerRevision === sessionRevision && feedbackToken === answerFeedbackToken) renderQuestion();
       }, questionExplanation ? 4500 : (newlyMastered ? 2400 : CORRECT_ADVANCE_DELAY_MS));
     }
+  }
+
+  // What was practised when, for the suggestions on the home screen.
+  function logTopic(mode, correct){
+    if (mode === 'mixed' || mode === 'table') return;
+    if (mode === 'semiFree' || mode === 'semiRest') mode = 'semi';
+    var log = state.topicLog || (state.topicLog = {});
+    var entry = log[mode] || (log[mode] = {last:'', right:0, wrong:0});
+    entry.last = todayStr();
+    // Only the recent answers count, so a topic can recover.
+    if (entry.right + entry.wrong >= 12){ entry.right = Math.round(entry.right / 2); entry.wrong = Math.round(entry.wrong / 2); }
+    if (correct) entry.right++; else entry.wrong++;
   }
 
   var BADGE_MILESTONES = [7, 14, 30, 60, 100];
@@ -3208,7 +3405,6 @@
   }
 
   function finishSession(){
-    finishExamReport();
     var wasBonus = state.today.bonus;
     var focusedTable = state.today.focusTable;
     var newSticker = null;
@@ -3271,8 +3467,6 @@
       doneSubtitle.textContent = { squares:'Quadrate und Wurzeln geübt! 🌟', roman:'Römische Zahlen geübt! 🌟', precedence:'Punkt vor Strich geübt! 🌟', brackets:'Klammern verstanden! 🌟', bracketSet:'Klammern gesetzt! 🌟', remainder:'Division mit Rest geübt! 🌟', hundreds:'Rechnen mit 100ern geschafft! 🌟',
         terms:'Rechenbegriffe geübt! 🌟', riddles:'Zahlenrätsel gelöst! 🌟', written:'Schriftlich dividiert! 🌟',semi:'Halbschriftlich dividiert! 🌟',semiFree:'Deinen eigenen Rechenweg gefunden! 🌟',semiRest:'Mit Rest dividiert! 🌟' }[state.today.mode];
     }
-    el('examDoneResults').hidden = state.today.mode !== 'exam1126';
-    if(state.today.mode === 'exam1126'){doneSubtitle.textContent='Test 11/26 abgeschlossen!';renderExamSummary(el('examDoneResults'),state.today.examAnswers);}
     doneCorrectVal.textContent = state.today.correct + "/" + state.today.queue.length;
     doneRewardGameBtn.style.display = state.reward.availablePlays > 0 ? 'block' : 'none';
     doneRewardGameBtn.style.marginBottom = state.reward.availablePlays > 0 ? '12px' : '';
@@ -3284,21 +3478,16 @@
     launchConfetti();
   }
 
-  // Capture runs before an answer button/submit handler: the gesture that
-  // submits an answer must never also dismiss its newly displayed feedback.
-  // Cancel a feedback touch so its synthetic click cannot answer the next task.
+  // Feedback stays until the child asks for the next task (or, after a plain
+  // correct answer, until the short pause is over). Scrolling never skips it.
   var awaitTap = false,answerFeedbackToken = 0;
-  function tapAdvance(e){
+  function endFeedback(){awaitTap=false;el('nextTaskBtn').hidden=true;screenQuestion.classList.remove('answered');}
+  function nextTask(){
     if (!awaitTap || !screenQuestion.classList.contains('active')) return;
-    if (e.target.closest && e.target.closest('.gear-btn, .modal-overlay, #abortSessionBtn')) return;
-    if (document.querySelector('.modal-overlay.active')) return;
-    if (e.preventDefault) e.preventDefault();
-    if (e.stopPropagation) e.stopPropagation();
-    awaitTap = false;
+    endFeedback();
     renderQuestion();
   }
-  document.addEventListener('click', tapAdvance, true);
-  document.addEventListener('touchstart', tapAdvance, { passive: false, capture: true });
+  el('nextTaskBtn').addEventListener('click', nextTask);
 
   startBtn.addEventListener('click', function(){ startSession(false); });
   function navigateBack(){
@@ -3337,10 +3526,7 @@
   document.addEventListener('touchcancel',function(){edgeBackTouch=null;},{passive:true});
 
   bonusBtn.addEventListener('click', function(){ startSession(true, null); });
-  el('exam1126Btn').addEventListener('click',openExam);
-  el('examStartBtn').addEventListener('click',function(){state.today.examChapter=el('examChapter').value;startSession(state.today.completed,null,'exam1126');});
-  el('examBackBtn').addEventListener('click',renderHome);
-  ['semiMultiply','numbers10000','wordProblems','numberTheory'].forEach(function(mode){el(mode+'Btn').addEventListener('click',function(){startSession(state.today.completed,null,mode);});});
+  ['semiMultiply','numbers10000','wordProblems','numberTheory','columnAdd','columnSub','columnMul','columnDiv','quantities','time','numbersMillion','estimate'].forEach(function(mode){el(mode+'Btn').addEventListener('click',function(){startSession(state.today.completed,null,mode);});});
   doneBonusBtn.addEventListener('click', function(){ startSession(true, state.today.focusTable, state.today.mode); });
   hundredsBtn.addEventListener('click', function(){ startSession(state.today.completed, null, 'hundreds'); });
   termsBtn.addEventListener('click', function(){ startSession(state.today.completed, null, 'terms'); });
@@ -6304,6 +6490,7 @@
         del.textContent = 'Löschen';
         del.style.cssText = 'border:none; background:none; color:var(--bad); font-weight:600; cursor:pointer; font-size:0.85rem;';
         del.addEventListener('click', function(){
+          if (!mayDiscardChanges()) return;
           if (!confirm('Profil "' + (p.config.childName || 'Ohne Namen') + '" mit gesamtem Fortschritt löschen?')) return;
           delete root.profiles[id];
           if (root.activeProfileId === id){
@@ -6312,6 +6499,7 @@
             saveState();
           }
           openAdmin(); // refresh all admin fields for the (possibly new) active profile
+          showAdminTab('adminPanelManage');
         });
         row.appendChild(del);
       }
@@ -6321,7 +6509,7 @@
 
   addProfileBtn.addEventListener('click', function(){
     var name = newProfileNameInput.value.trim();
-    if (!name) return;
+    if (!name || !mayDiscardChanges()) return;
     var id = 'p' + Date.now();
     var prof = defaultProfile();
     prof.config.childName = name;
@@ -6329,6 +6517,7 @@
     setActiveProfile(id);
     newProfileNameInput.value = '';
     openAdmin(); // refresh admin fields for the new active profile
+    showAdminTab('adminPanelManage');
   });
 
   // ---------- Admin ----------
@@ -6556,28 +6745,69 @@
       panel.hidden = !selected;
       panel.classList.toggle('active', selected);
     });
-    adminSaveActions.hidden = panelId === 'adminPanelOverview';
+    adminSaveActions.hidden = (panelId === 'adminPanelOverview' || panelId === 'adminPanelManage') && !adminChanged();
   }
 
-  function renderLearningPlan(modes){
-    var container = el('learningPlanChoices');container.innerHTML = '';el('learningPlanError').textContent = '';
-    SESSION_MODES.forEach(function(mode){
-      var label = document.createElement('label'), input = document.createElement('input');
-      input.type = 'checkbox';input.value = mode;input.checked = modes.indexOf(mode) !== -1;
-      label.appendChild(input);label.appendChild(document.createTextNode(MODE_LABELS[mode]));container.appendChild(label);
+  var planInputs = [], planGroupViews = [];
+  var MODE_HINTS = {mixed:'Malaufgaben, wahlweise mit Division',table:'Eine Reihe gezielt',hundreds:'6 · 400, 2400 : 6',remainder:'17 : 5 = 3 R 2',
+    numbers10000:'Stellenwerte, Zahlenstrahl (Einstieg)',numbersMillion:'Stellenwerte, Ergänzen, Ordnen',estimate:'Runden, Fehler finden, Probe',terms:'Summe, Differenz und Co.',
+    columnAdd:'Kästchenform mit Übertrag',columnSub:'Abziehverfahren mit Entbündeln',columnMul:'Ein- und zweistellige Malnehmer',columnDiv:'Teiler bis 10, auch mit Rest',written:'Hunderter, Zehner, Einer einzeln',
+    semiMultiply:'In Teilschritten malnehmen',semi:'Mit vorgeschlagenen Anteilen',semiFree:'Anteile selbst wählen',semiRest:'Anteile wählen, Rest angeben',
+    quantities:'m, kg, l, €, Komma, ½ und ¼',time:'Uhrzeiten und Dauer',wordProblems:'Textaufgaben',riddles:'Gesuchte Zahl finden',
+    precedence:'Gymnasium Klasse 5',brackets:'Gymnasium Klasse 5',bracketSet:'Gymnasium Klasse 5',roman:'Zahlenbereich unter „Üben“',squares:'Weiterführend',numberTheory:'Mit Primzahlen und Quersumme'};
+  function sameModes(a,b){return a.length === b.length && a.every(function(mode){return b.indexOf(mode) !== -1;});}
+  function planPresetModes(level){
+    if (level === '4') return GRADE4_MODES.slice();
+    if (level === '5') return ['precedence','brackets','bracketSet','written','semiFree','semiRest','remainder','roman'];
+    return SESSION_MODES.slice();
+  }
+  function updatePlanSummary(){
+    var selected = selectedLearningModes();
+    planGroupViews.forEach(function(view){
+      var on = view.inputs.filter(function(input){return input.checked;}).length;
+      view.count.textContent = on + ' von ' + view.inputs.length;
+      view.count.classList.toggle('none', !on);
+      view.toggle.textContent = on === view.inputs.length ? 'Alle abwählen' : 'Alle wählen';
+    });
+    el('learningPlanSummary').textContent = selected.length + ' von ' + SESSION_MODES.length + ' Themen aktiv';
+    ['4','5','All'].forEach(function(level){
+      el('plan'+level+'Btn').setAttribute('aria-pressed', String(sameModes(selected, planPresetModes(level))));
     });
   }
+  function renderLearningPlan(modes){
+    var container = el('learningPlanChoices');container.innerHTML = '';el('learningPlanError').textContent = '';
+    planInputs = [];planGroupViews = [];
+    PLAN_GROUPS.forEach(function(group){
+      var box = document.createElement('details'), summary = document.createElement('summary'), view = {inputs:[]};
+      box.className = 'plan-group' + (group.extra ? ' plan-group-extra' : '');
+      appendText(summary,'span','plan-group-title',group.title);
+      view.count = appendText(summary,'span','plan-group-count','');
+      box.appendChild(summary);
+      view.toggle = appendText(box,'button','plan-group-toggle','');view.toggle.type = 'button';
+      group.modes.forEach(function(mode){
+        var label = document.createElement('label'), input = document.createElement('input'), text = document.createElement('span');
+        input.type = 'checkbox';input.value = mode;input.checked = modes.indexOf(mode) !== -1;
+        appendText(text,'strong','',MODE_LABELS[mode]);appendText(text,'small','',MODE_HINTS[mode]);
+        label.appendChild(input);label.appendChild(text);box.appendChild(label);
+        input.addEventListener('change',updatePlanSummary);
+        view.inputs.push(input);planInputs.push(input);
+      });
+      view.toggle.addEventListener('click',function(){
+        var all = view.inputs.every(function(input){return input.checked;});
+        view.inputs.forEach(function(input){input.checked = !all;});
+        updatePlanSummary();
+      });
+      planGroupViews.push(view);container.appendChild(box);
+    });
+    updatePlanSummary();
+  }
   function selectedLearningModes(){
-    var result = [];
-    Array.prototype.forEach.call(el('learningPlanChoices').children,read);
-    function read(label){var input = label.children[0];if (input.checked) result.push(input.value);}
-    return result;
+    var checked = planInputs.filter(function(input){return input.checked;}).map(function(input){return input.value;});
+    return SESSION_MODES.filter(function(mode){return checked.indexOf(mode) !== -1;});
   }
   ['4','5','All'].forEach(function(level){
     el('plan'+level+'Btn').addEventListener('click',function(){
-      var modes = level === '5' ? ['precedence','brackets','bracketSet','written','semiFree','semiRest','remainder','roman'] : SESSION_MODES.slice();
-      if (level === '4') modes = modes.filter(function(mode){return mode !== 'semiFree' && mode !== 'semiRest' && mode !== 'brackets' && mode !== 'bracketSet';});
-      renderLearningPlan(modes);
+      renderLearningPlan(planPresetModes(level));
       el('romanMin').value = level === '5' ? 100 : 1;el('romanMax').value = level === '4' ? 1000 : 3999;
     });
   });
@@ -6585,6 +6815,7 @@
   function openAdmin(){
     populateRangeSelects();
     renderLearningPlan(state.config.allowedModes);
+    el('adminActiveProfile').textContent = 'Einstellungen für: ' + (state.config.childName || 'dieses Profil');
     el('romanMin').value = state.config.romanMin;el('romanMax').value = state.config.romanMax;
     renderAdminProfiles();
     accentThemeSel.value = state.config.accentTheme || 'purple';
@@ -6601,14 +6832,29 @@
     gapToggle.checked = !!state.config.gapTasks;
     divisionToggle.checked = !!state.config.divisionEnabled;
     newPinInput.value = '';
+    el('pinChangeStatus').textContent = '';
+    openedDraft = adminDraft();
     selectDashboardOperation('multiply');
     renderBackupReminder();
     showAdminTab('adminPanelLearning', false);
     adminOverlay.classList.add('active');updateViewport();
   }
-  function closeAdminModal(){
+  var openedDraft = '';
+  function adminDraft(){
+    return JSON.stringify([selectedLearningModes(),el('romanMin').value,el('romanMax').value,rangeMinSel.value,rangeMaxSel.value,
+      selectedTablesFromControls(),tasksPerDayInput.value,newFactsPerRoundInput.value,autoUnlockTablesToggle.checked,
+      rewardEveryInput.value,accentThemeSel.value,soundToggle.checked,answerModeSel.value,gapToggle.checked,divisionToggle.checked].map(String));
+  }
+  function adminChanged(){ return !!openedDraft && adminDraft() !== openedDraft; }
+  function mayDiscardChanges(){ return !adminChanged() || confirm('Ungespeicherte Änderungen verwerfen?'); }
+  function closeAdminModal(saved){
+    if (saved !== true && !mayDiscardChanges()) return;
+    openedDraft = '';
     adminOverlay.classList.remove('active');updateViewport();
   }
+  adminOverlay.addEventListener('keydown', function(e){
+    if (e.key === 'Escape'){ e.preventDefault(); closeAdminModal(); }
+  });
 
   var pendingPinAction = null;
   function openPinPrompt(action){
@@ -6700,6 +6946,7 @@
     if (!rewardEvery || rewardEvery < 1) rewardEvery = 10;
     if (rewardEvery > 100) rewardEvery = 100;
     var rewardIntervalChanged = rewardEvery !== state.config.rewardEvery;
+    var roundBefore = roundSettings();
     var wasAutoUnlocking = state.config.autoUnlockTables;
 
     var allowed = selectedLearningModes();
@@ -6726,7 +6973,6 @@
     if (state.config.autoUnlockTables && (!wasAutoUnlocking || !state.curriculum.unlockedTables.length)){
       state.curriculum.unlockedTables = [tables[0]];
     }
-    if (/^\d{4}$/.test(newPinInput.value)) root.pin = newPinInput.value;
     if (rewardIntervalChanged){
       // Preserve unlocked games, but rebase the counter so toggling this
       // setting cannot grant duplicates or postpone the next interval.
@@ -6734,20 +6980,45 @@
     }
 
     ensureFactPool();
-    state.today.newFactKeys = [];
-    state.today.focusTable = null;
-    state.today.mode = firstLearningMode();
-    state.today.queue = buildQueue(tasks, null, state.today.mode);
-    state.today.index = 0;
-    state.today.correct = 0;
-    state.today.completed = false;
-    state.today.bonus = false;
-    state.today.requeueCounts = {};
+    if (roundSettings() !== roundBefore){
+      var done = state.today.completed;
+      state.today.newFactKeys = [];
+      state.today.focusTable = null;
+      state.today.mode = firstLearningMode();
+      state.today.queue = buildQueue(tasks, null, state.today.mode);
+      state.today.index = 0;
+      state.today.correct = 0;
+      state.today.completed = done;
+      state.today.bonus = false;
+      state.today.requeueCounts = {};
+    }
     applyAccentTheme(state.config.accentTheme);
     saveState();
 
-    closeAdminModal();
+    closeAdminModal(true);
     renderHome();
+    showNotice('Gespeichert');
+  });
+
+  function roundSettings(){
+    var cfg = state.config;
+    return JSON.stringify([cfg.allowedModes,cfg.min,cfg.max,cfg.enabledTables,cfg.tasksPerDay,cfg.newFactsPerRound,
+      cfg.autoUnlockTables,cfg.gapTasks,cfg.divisionEnabled,cfg.romanMin,cfg.romanMax,cfg.answerMode]);
+  }
+  var noticeTimer = 0;
+  function showNotice(text){
+    var notice = el('savedNotice');
+    notice.textContent = text;
+    notice.classList.add('visible');
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(function(){ notice.classList.remove('visible'); notice.textContent = ''; }, 2500);
+  }
+  el('savePinBtn').addEventListener('click', function(){
+    if (!/^\d{4}$/.test(newPinInput.value)){ el('pinChangeStatus').textContent = 'Die PIN braucht genau 4 Ziffern.'; return; }
+    root.pin = newPinInput.value;
+    saveState();
+    newPinInput.value = '';
+    el('pinChangeStatus').textContent = 'Neue PIN gespeichert.';
   });
 
   exportBtn.addEventListener('click', function(){
@@ -6797,7 +7068,7 @@
   });
 
   resetProgressBtn.addEventListener('click', function(){
-    if (!confirm('Wirklich den gesamten Lernfortschritt dieses Profils löschen? Das kann nicht rückgängig gemacht werden.')) return;
+    if (!confirm('Wirklich den gesamten Lernfortschritt von ' + (state.config.childName || 'diesem Profil') + ' löschen? Das kann nicht rückgängig gemacht werden. Vorher lässt er sich unter „Exportieren“ sichern.')) return;
     var cfg = state.config;
     var fresh = defaultProfile();
     fresh.config = cfg;
