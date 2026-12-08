@@ -7,8 +7,19 @@
     divide:{label:'Halbschriftlich dividieren',types:['tens','inverse','relation']},
     rest:{label:'Dividieren mit Rest',types:['division','proof','baskets','divisors','prime','multiple','digitRest']},
     numbers:{label:'Zahlenraum bis 10.000',types:['place','decompose','bundle','digits','counters','move','crossSum','word','writeWord','line','neighbor','previous','next','sequence','sequenceRule','blocks']},
-    stories:{label:'Sachaufgaben',types:['multiply','divide','rest','roundUp','twoStep','question','money']}
+    stories:{label:'Sachaufgaben',types:['multiply','divide','rest','roundUp','twoStep','question','money']},
+    // Grade 4 Bavaria (LehrplanPLUS 3/4).
+    colAdd:{label:'Schriftlich addieren',types:['three','four','five','mixed','addends']},
+    colSub:{label:'Schriftlich subtrahieren',types:['plain','borrow','zeros','big','mixed']},
+    colMul:{label:'Schriftlich multiplizieren',types:['one','oneBig','two','twoBig','zero']},
+    colDiv:{label:'Schriftlich dividieren (Endform)',types:['plain','big','rest','zero','ten']},
+    quantities:{label:'Größen umwandeln',types:['length','weight','volume','money','commaLength','commaMoney','fraction','compare','price']},
+    time:{label:'Zeit und Zeitspannen',types:['units','end','duration','start','fraction']},
+    million:{label:'Zahlen bis 1 Million',types:['place','decompose','complete','neighbor','compare','line','sequence','word','writeWord']},
+    estimate:{label:'Überschlag und Kontrolle',types:['round','sum','difference','product','plausible','findError','inverse']}
   };
+  // The six older chapters use their own generator below.
+  var baseChapters=['terms','multiply','divide','rest','numbers','stories'];
   function number(a,b){return a+Math.floor(Math.random()*(b-a+1));}
   function pick(a){return a[number(0,a.length-1)];}
   function digitSum(n){return String(n).split('').reduce(function(s,d){return s+Number(d);},0);}
@@ -17,7 +28,174 @@
     if(n<20)return small[n];
     if(n<100)return (n%10?(n%10===1?'ein':small[n%10])+'und':'')+['','','zwanzig','dreißig','vierzig','fünfzig','sechzig','siebzig','achtzig','neunzig'][Math.floor(n/10)];
     if(n<1000)return (Math.floor(n/100)===1?'ein':small[Math.floor(n/100)])+'hundert'+(n%100?word(n%100):'');
-    return (Math.floor(n/1000)===1?'ein':word(Math.floor(n/1000)))+'tausend'+(n%1000?word(n%1000):'');
+    if(n===1000000)return 'eine Million';
+    // "einhundertein" + "tausend", not "einhunderteinstausend".
+    return (Math.floor(n/1000)===1?'ein':word(Math.floor(n/1000)).replace(/eins$/,'ein'))+'tausend'+(n%1000?word(n%1000):'');
+  }
+  // From five digits on, groups of three are separated by a narrow space.
+  function show(n){var t=String(n);return n>=10000?t.replace(/\B(?=(\d{3})+$)/g,'\u202f'):t;}
+  function comma(cents){return Math.floor(cents/100)+','+(cents%100<10?'0':'')+cents%100;}
+  function clock(minutes){var h=Math.floor(minutes/60)%24,m=minutes%60;return h+':'+(m<10?'0':'')+m;}
+  function digitsOf(n){return String(n).split('').map(Number);}
+  // Long division as written in Bavarian schools: per place a subtraction and the next digit brought down.
+  function divisionSteps(dividend,divisor){
+    var d=digitsOf(dividend),current=0,started=false,steps=[];
+    for(var i=0;i<d.length;i++){
+      current=current*10+d[i];
+      var q=Math.floor(current/divisor);
+      if(!started&&!q&&i<d.length-1)continue;
+      started=true;
+      var product=q*divisor;current-=product;
+      var more=i<d.length-1;
+      steps.push({column:i,product:product,below:more?current*10+d[i+1]:current,belowColumn:more?i+1:i});
+    }
+    return steps;
+  }
+  // Does the subtraction need unbundling, and does it have to pass a zero?
+  function borrows(a,b){return String(b).split('').reverse().some(function(v,i){return Number(v)>Math.floor(a/Math.pow(10,i))%10;});}
+  function writtenTask(chapter,type){
+    var a,b,numbers,column;
+    if(chapter==='colAdd'){
+      var size={three:[100,899],four:[1000,8999],five:[10000,89999],mixed:[10000,99999],addends:[100,9999]}[type];
+      a=number(size[0],size[1]);b=type==='mixed'?number(100,9999):number(size[0],size[1]);
+      numbers=type==='addends'?[a,b,number(size[0],size[1])]:[a,b];
+      column={op:'add',numbers:numbers,result:numbers.reduce(function(x,y){return x+y;},0)};
+    }else if(chapter==='colSub'){
+      if(type==='plain'){a=number(5,9)*100+number(5,9)*10+number(5,9);b=number(1,4)*100+number(0,4)*10+number(0,4);}
+      else if(type==='zeros'){var ones=number(0,8);a=number(2,9)*1000+ones;b=number(11,98)*10+number(ones+1,9);}
+      else{
+        var range={borrow:[1000,9999],big:[100000,999999],mixed:[10000,99999]}[type];
+        a=number(range[0],range[1]);b=type==='mixed'?number(100,9999):number(Math.floor(range[0]/10),a-1);
+        if(!borrows(a,b)){a=type==='borrow'?5234:type==='big'?532041:40213;b=type==='borrow'?2768:type==='big'?187465:7586;}
+      }
+      column={op:'sub',numbers:[a,b],result:a-b};
+    }else if(chapter==='colMul'){
+      if(type==='one'){a=number(102,999);b=number(2,9);}
+      else if(type==='oneBig'){a=number(1002,9999);b=number(2,9);}
+      else if(type==='two'){a=number(23,99);b=number(12,99);}
+      else if(type==='twoBig'){a=number(102,999);b=number(12,99);}
+      else{a=number(1,9)*100+number(1,9);b=pick([number(2,9)*10,number(12,99)]);}
+      if(b>10&&b%10===0&&type!=='zero')b+=number(1,9);
+      column={op:'mul',numbers:[a,b],result:a*b,partials:b>9?[a*Math.floor(b/10)*10,a*(b%10)]:null};
+    }else{
+      var divisor=type==='ten'?10:number(2,9),quotient,rest=0;
+      if(type==='big')quotient=number(1001,Math.floor(99999/divisor));
+      else if(type==='zero'){quotient=number(1,9)*100+number(1,9);}
+      else quotient=number(102,Math.floor(9999/divisor));
+      if(type==='rest'||type==='ten')rest=number(1,divisor-1);
+      var dividend=quotient*divisor+rest;
+      column={op:'div',dividend:dividend,divisor:divisor,quotient:quotient,rest:rest,steps:divisionSteps(dividend,divisor)};
+    }
+    var sign={add:' + ',sub:' − ',mul:' · '}[column.op],prompt,explanation,solution;
+    if(column.op==='div'){
+      prompt='Rechne schriftlich: '+show(column.dividend)+' : '+column.divisor;
+      solution=show(column.quotient)+(column.rest?' R '+column.rest:'');
+      explanation='Probe: '+show(column.quotient)+' · '+column.divisor+(column.rest?' + '+column.rest:'')+' = '+show(column.dividend)+'.';
+    }else{
+      prompt='Rechne schriftlich: '+column.numbers.map(show).join(sign);
+      solution=show(column.result);
+      explanation=column.partials?'Teilprodukte: '+show(column.partials[0])+' und '+show(column.partials[1])+'.':
+        column.op==='sub'?'Probe: '+show(column.result)+' + '+show(column.numbers[1])+' = '+show(column.numbers[0])+'.':
+        column.numbers.map(show).join(sign)+' = '+solution+'.';
+    }
+    column.solution=solution;
+    return {prompt:prompt,fields:[],explanation:explanation,visual:null,column:column};
+  }
+  function gradeFour(chapter,type){
+    if(chapter.indexOf('col')===0)return writtenTask(chapter,type);
+    var prompt='',fields=[],explanation='',visual=null,a,b,c,n;
+    function numeric(label,value){fields.push({label:label,value:String(value)});}
+    function choice(label,value,options){fields.push({label:label,value:String(value),options:options.map(String)});}
+    function decimal(label,value){fields.push({label:label,value:value,format:'decimal'});}
+    if(chapter==='quantities'){
+      if(type==='length'){
+        var l=pick([['km','m',1000],['m','cm',100],['cm','mm',10]]);a=number(2,9);b=number(1,l[2]-1);
+        if(Math.random()<.5){prompt=a+' '+l[0]+' '+b+' '+l[1]+' = ? '+l[1];numeric(l[1],a*l[2]+b);}
+        else{prompt=(a*l[2]+b)+' '+l[1]+' = ? '+l[0]+' ? '+l[1];numeric(l[0],a);numeric(l[1],b);}
+        explanation='1 '+l[0]+' = '+l[2]+' '+l[1]+'.';
+      }else if(type==='weight'||type==='volume'){
+        var u=type==='weight'?['kg','g']:['l','ml'];a=number(1,9);b=pick([5,50,75,250,400,500,750,number(1,999)]);
+        if(Math.random()<.5){prompt=a+' '+u[0]+' '+b+' '+u[1]+' = ? '+u[1];numeric(u[1],a*1000+b);}
+        else{prompt=show(a*1000+b)+' '+u[1]+' = ? '+u[0]+' ? '+u[1];numeric(u[0],a);numeric(u[1],b);}
+        explanation='1 '+u[0]+' = 1000 '+u[1]+'.';
+      }else if(type==='money'){
+        a=number(2,48);b=pick([number(1,9),number(1,9)*10,number(11,99)]);
+        prompt=a+' € '+b+' ct = ? ct';numeric('Cent',a*100+b);explanation='1 € = 100 ct.';
+      }else if(type==='commaLength'||type==='commaMoney'){
+        var unit=type==='commaLength'?['m','cm']:['€','ct'];a=number(1,9);b=pick([number(1,9),number(1,9)*10,number(11,99)]);n=a*100+b;
+        if(Math.random()<.5){prompt='Schreibe mit Komma: '+a+' '+unit[0]+' '+b+' '+unit[1];decimal(unit[0]==='m'?'Meter':'Euro',comma(n));}
+        else{prompt=comma(n)+' '+unit[0]+' = ? '+unit[1];numeric(unit[1],n);}
+        explanation=comma(n)+' '+unit[0]+' = '+a+' '+unit[0]+' '+b+' '+unit[1]+'.';
+      }else if(type==='fraction'){
+        var f=pick([['½',2],['¼',4],['¾',4]]),big=pick([['l','ml',1000],['kg','g',1000],['km','m',1000],['m','cm',100]]);
+        n=big[2]/f[1]*(f[0]==='¾'?3:1);prompt=f[0]+' '+big[0]+' = ? '+big[1];numeric(big[1],n);explanation='1 '+big[0]+' = '+big[2]+' '+big[1]+', davon '+f[0]+'.';
+      }else if(type==='compare'){
+        var pair=pick([['m','cm',100],['kg','g',1000],['km','m',1000],['l','ml',1000],['cm','mm',10]]);
+        a=number(1,8)*pair[2]+number(1,pair[2]-1);b=pick([a,a+number(1,pair[2]),Math.max(1,a-number(1,pair[2]))]);
+        var left=Math.floor(a/pair[2])+' '+pair[0]+' '+a%pair[2]+' '+pair[1],sign=a<b?'<':a>b?'>':'=';
+        prompt='Vergleiche: '+left+'  ○  '+show(b)+' '+pair[1];choice('Zeichen',sign,['<','>','=']);explanation=left+' = '+show(a)+' '+pair[1]+'.';
+      }else{
+        var thing=pick(['Hefte','Stifte','Brezen','Sticker']);a=number(2,5);b=a+number(1,4);c=pick([40,50,60,80,90,120,150]);
+        prompt=a+' '+thing+' kosten '+comma(a*c)+' €. Wie viel kosten '+b+' '+thing+'?';decimal('Preis in €',comma(b*c));
+        explanation='Eines kostet '+comma(c)+' €, '+b+' kosten '+comma(b*c)+' €.';
+      }
+    }else if(chapter==='time'){
+      var start=number(7,17)*60+number(0,11)*5,length=number(0,2)*60+number(1,11)*5;
+      if(type==='units'){
+        var t=pick([['h','min',60],['min','s',60],['Tage','h',24]]);a=number(2,t[0]==='Tage'?4:5);b=number(1,t[2]-1);
+        if(Math.random()<.5){prompt=a+' '+t[0]+' '+b+' '+t[1]+' = ? '+t[1];numeric(t[1],a*t[2]+b);}
+        else{prompt=(a*t[2]+b)+' '+t[1]+' = ? '+t[0]+' ? '+t[1];numeric(t[0],a);numeric(t[1],b);}
+        explanation=(t[0]==='Tage'?'1 Tag':'1 '+t[0])+' = '+t[2]+' '+t[1]+'.';
+      }else if(type==='end'){
+        prompt='Der Bus fährt um '+clock(start)+' Uhr ab und braucht '+(length>=60?Math.floor(length/60)+' h ':'')+length%60+' min. Wann kommt er an?';
+        n=start+length;numeric('Stunde',Math.floor(n/60)%24);numeric('Minute',n%60);explanation='Ankunft um '+clock(n)+' Uhr.';
+      }else if(type==='start'){
+        n=start+length;prompt='Der Film endet um '+clock(n)+' Uhr und dauert '+(length>=60?Math.floor(length/60)+' h ':'')+length%60+' min. Wann beginnt er?';
+        numeric('Stunde',Math.floor(start/60));numeric('Minute',start%60);explanation='Rückwärts gerechnet: Beginn um '+clock(start)+' Uhr.';
+      }else if(type==='duration'){
+        n=start+length;prompt='Wie lange dauert es von '+clock(start)+' Uhr bis '+clock(n)+' Uhr?';
+        numeric('Stunden',Math.floor(length/60));numeric('Minuten',length%60);explanation='Von '+clock(start)+' bis '+clock(n)+' Uhr sind es '+Math.floor(length/60)+' h '+length%60+' min.';
+      }else{
+        var part=pick([['Eine Viertelstunde','min',15],['Eine halbe Stunde','min',30],['Eine Dreiviertelstunde','min',45],['Eine halbe Minute','s',30],['Ein halber Tag','h',12],['Eine Viertelminute','s',15]]);
+        prompt=part[0]+' = ? '+part[1];numeric(part[1],part[2]);
+      }
+    }else if(chapter==='million'){
+      n=number(10000,999999);var digits=digitsOf(number(100000,999999)),names=['Hunderttausender','Zehntausender','Tausender','Hunderter','Zehner','Einer'];
+      if(type==='place'){n=Number(digits.join(''));prompt=['HT','ZT','T','H','Z','E'].map(function(s,i){return digits[i]+' '+s;}).join(' + ');numeric('Zahl',n);}
+      else if(type==='decompose'){n=Number(digits.join(''));prompt='Zerlege '+show(n)+' in die Stellenwerttafel.';names.forEach(function(s,i){numeric(s,digits[i]);});}
+      else if(type==='complete'){var goal=pick([1000,10000,100000,1000000]);a=number(1,99)*goal/100;prompt=show(a)+' + ? = '+show(goal);numeric('Ergänzung',goal-a);}
+      else if(type==='neighbor'){var p=pick([[1000,'Tausender'],[10000,'Zehntausender'],[100000,'Hunderttausender']]);if(n%p[0]===0)n++;if(n<p[0])n+=p[0];
+        prompt='Nenne die benachbarten '+p[1]+' von '+show(n)+'.';numeric('Kleinerer Nachbar',Math.floor(n/p[0])*p[0]);numeric('Größerer Nachbar',(Math.floor(n/p[0])+1)*p[0]);}
+      else if(type==='compare'){a=n;b=pick([a,Number(String(a).split('').reverse().join('').replace(/^0+/,''))||a+1,a+pick([-1000,-90,90,1000])]);
+        prompt='Vergleiche: '+show(a)+'  ○  '+show(b);choice('Zeichen',a<b?'<':a>b?'>':'=',['<','>','=']);}
+      else if(type==='line'){var step=pick([1000,10000,100000]),from=step===100000?0:number(0,8)*step*10,index=number(1,9);
+        visual={kind:'line',start:from,step:step,index:index};prompt='Welche Zahl markiert der Pfeil am Zahlenstrahl?';numeric('Zahl',from+index*step);}
+      else if(type==='sequence'){var jump=pick([500,2000,2500,5000,10000,25000])*(Math.random()<.5?-1:1);a=number(2,6)*100000+number(0,9)*1000;
+        prompt='Zahlenfolge: '+[a,a+jump,a+2*jump].map(show).join(', ')+', …';numeric('Nächste Zahl',a+3*jump);}
+      else if(type==='word'){prompt='Schreibe als Zahl: '+word(n);numeric('Zahl',n);}
+      else{prompt='Welches Zahlwort gehört zu '+show(n)+'?';choice('Zahlwort',word(n),[word(n),word(n+1000),word(n-100),word(n+10)]);}
+    }else{
+      var to=function(value,place){return Math.round(value/place)*place;};
+      var placeName={10:'Zehner',100:'Hunderter',1000:'Tausender'};
+      if(type==='round'){var pl=pick([10,100,1000]);n=number(pl*2,pl*pl>100000?99999:pl*98);if(n%pl===0)n+=pl/2-1;
+        prompt='Runde '+show(n)+' auf '+placeName[pl]+'.';numeric('Gerundet',to(n,pl));explanation='Ab 5 an der Stelle rechts daneben wird aufgerundet.';}
+      else if(type==='sum'||type==='difference'){a=number(4100,9899);b=number(1100,3899);var minus=type==='difference';
+        prompt='Überschlage mit gerundeten Tausendern: '+a+(minus?' − ':' + ')+b;
+        numeric(a+' gerundet',to(a,1000));numeric(b+' gerundet',to(b,1000));numeric('Überschlag',minus?to(a,1000)-to(b,1000):to(a,1000)+to(b,1000));}
+      else if(type==='product'){a=number(105,895);b=number(3,9);prompt='Überschlage mit gerundeten Hundertern: '+a+' · '+b;
+        numeric(a+' gerundet',to(a,100));numeric('Überschlag',to(a,100)*b);}
+      else if(type==='plausible'){a=number(190,890);b=number(4,9);var right=Math.random()<.5;n=right?a*b:a*b+pick([-1,1])*pick([1000,1500,2000]);if(n<0)n=a*b+1500;
+        prompt='Prüfe mit einem Überschlag: Kann '+a+' · '+b+' = '+show(n)+' stimmen?';choice('Entscheidung',right?'Ja, das kann stimmen':'Nein, das kann nicht stimmen',['Ja, das kann stimmen','Nein, das kann nicht stimmen']);
+        explanation='Überschlag: '+to(a,100)+' · '+b+' = '+show(to(a,100)*b)+'.';}
+      else if(type==='findError'){a=number(2100,5899);b=number(1100,3899);var place=pick([[1,'Einer'],[10,'Zehner'],[100,'Hunderter'],[1000,'Tausender']]),sum=a+b,digit=Math.floor(sum/place[0])%10;
+        var wrong=sum+(digit===9?-1:1)*place[0];prompt='In '+a+' + '+b+' = '+show(wrong)+' steckt ein Fehler. Finde ihn.';
+        choice('Falsche Stelle',place[1],['Einer','Zehner','Hunderter','Tausender']);numeric('Richtiges Ergebnis',sum);}
+      else{if(Math.random()<.5){a=number(2000,9000);b=number(200,1900);prompt=a+' − '+b+' = '+(a-b)+'. Welche Zahl muss bei der Probe '+(a-b)+' + '+b+' herauskommen?';numeric('Ergebnis der Probe',a);}
+        else{b=number(3,9);c=number(102,899);prompt=show(b*c)+' : '+b+' = '+c+'. Mit welcher Rechnung machst du die Probe?';
+          choice('Probe',c+' · '+b,[c+' · '+b,c+' + '+b,c+' : '+b,show(b*c)+' · '+b]);}}
+    }
+    if(!explanation)explanation=fields.map(function(f){return f.label+': '+f.value;}).join('; ')+'.';
+    return {prompt:prompt,fields:fields,explanation:explanation,visual:visual};
   }
   function keys(chapter){return chapters[chapter].types.map(function(type){return 'k:'+chapter+':'+type;});}
   // Keep retired records for earned rewards and existing backups, never schedule them.
@@ -25,6 +203,7 @@
   function allKeys(){return Object.keys(chapters).reduce(function(a,c){return a.concat(keys(c));},[]).concat(retiredKeys);}
   function question(chapter,type){
     if(!chapters[chapter] || chapters[chapter].types.indexOf(type) === -1)return null;
+    if(baseChapters.indexOf(chapter)===-1)return gradeFour(chapter,type);
     var a=number(2,9),b=number(12,99),n=number(1000,9999),d=number(2,10),q=number(12,99),r=number(0,d-1);
     var prompt='',fields=[],explanation='',visual=null;
     function field(label,value,options){fields.push({label:label,value:String(value),options:options});}
@@ -92,5 +271,5 @@
     if(!explanation)explanation=fields.map(function(f){return f.label+': '+f.value;}).join('; ')+'.';
     return {prompt:prompt,fields:fields,explanation:explanation,visual:visual};
   }
-  root.TestCurriculum={chapters:chapters,retiredKeys:retiredKeys,keys:keys,allKeys:allKeys,question:question,word:word};
+  root.TestCurriculum={chapters:chapters,baseChapters:baseChapters,divisionSteps:divisionSteps,format:show,retiredKeys:retiredKeys,keys:keys,allKeys:allKeys,question:question,word:word};
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -91,6 +91,7 @@ var context = {
   performance:{ now:function(){ return 1; } },
   location:{ search:'', protocol:'file:' }, navigator:{},
   setTimeout:function(callback){ timers.push(callback); },
+  clearTimeout:function(){},
   requestAnimationFrame:function(){ return 1; }, cancelAnimationFrame:function(){}
 };
 vm.createContext(context);
@@ -114,9 +115,9 @@ source = source.replace(/\}\)\(\);\s*$/, [
   'semiDivisionQuestion:semiDivisionQuestion, semiSuggestedPart:semiSuggestedPart, semiAllowedParts:semiAllowedParts, checkSemiPart:checkSemiPart, renderSemiDivision:renderSemiDivision,',
   'correctAnswersForProfile:correctAnswersForProfile, startSession:startSession,',
   'renderQuestion:renderQuestion, onAnswer:onAnswer, finishSession:finishSession,',
-  'examKeys:examKeys, buildExamQueue:buildExamQueue, openExam:openExam, renderCurriculumQuestion:renderCurriculumQuestion, renderExamSummary:renderExamSummary,',
+  'chapterKeys:chapterKeys, renderCurriculumQuestion:renderCurriculumQuestion,',
   'refreshDailySessionIfNeeded:refreshDailySessionIfNeeded, repeatRoundLabel:repeatRoundLabel,',
-  'tapAdvance:tapAdvance,',
+  'nextTask:nextTask,',
   'getConfetti:function(){return confettiLayer;},',
   'normalizeAvatar:normalizeAvatar, avatarOptions:AVATAR_OPTIONS, avatarSvg:avatarSvg,',
   'openPlayerEditor:openPlayerEditor, getRoot:function(){return root;}, renderHome:renderHome,',
@@ -129,6 +130,7 @@ source = source.replace(/\}\)\(\);\s*$/, [
   'games:function(){return {dino:rewardGame,flappy:flappyGame,tower:towerGame,gravity:gravityGame,brick:arcadeGames.brick,snake:arcadeGames.snake,snow:arcadeGames.snow,runner:arcadeGames.runner,doodle:arcadeGames.doodle,tiles:arcadeGames.tiles,maze:arcadeGames.maze,asteroid:arcadeGames.asteroid,golf:arcadeGames.golf,grab:arcadeGames.grab,pinball:arcadeGames.pinball,merge:arcadeGames.merge,harbor:arcadeGames.harbor};},',
   'extras:extraArcade, resizeExtraCanvases:resizeExtraCanvases,',
   'finishArcadeGame:finishArcadeGame,',
+  'renderColumn:renderColumnQuestion, renderCurriculum:renderCurriculumQuestion, curriculum:curriculum,',
   'chickenGame:function(){return chickenGame;}, startChickenGame:startChickenGame, chickenStep:chickenStep, stopChickenGame:stopChickenGame,',
   'frogGame:function(){return frogGame;}, startFrogGame:startFrogGame, frogStep:frogStep, tapFrog:tapFrog, stopFrogGame:stopFrogGame,',
   'runnerAction:runnerAction, runnerUpdate:updateRunnerGame, runnerResize:resizeRunnerCanvas,',
@@ -446,7 +448,7 @@ assert.strictEqual(restored.today.focusTable, null);
   var wrongFeedback = timers.splice(0);
   elements.abortSessionBtn.events.click();
   wrongFeedback.forEach(function(callback){ callback(); });
-  api.tapAdvance({ target:{} });
+  api.nextTask();
   assert(elements['screen-home'].classList.contains('active'));
   assert.strictEqual(JSON.stringify(interrupted.history), wrongHistory);
   // Aborting a bonus round must not undo a previously completed day.
@@ -1915,7 +1917,9 @@ assert.strictEqual(romanProfile.romanSkills.toRoman.correctCount,1,'Aborted form
 
 // Presets are drafts until save; disabled topics are hidden and blocked, including retries/rollover.
 api.openAdmin();elements.plan5Btn.click();assert(api.modeAllowed('mixed'),'Draft does not alter saved plan');
-var planInputs=elements.learningPlanChoices.children.map(function(label){return label.children[0];});
+function planBoxes(){return elements.learningPlanChoices.children.reduce(function(all,group){
+  return all.concat(group.children.filter(function(n){return n.children.length&&n.children[0].type==='checkbox';}).map(function(label){return label.children[0];}));},[]);}
+var planInputs=planBoxes();
 assert.deepStrictEqual(planInputs.filter(function(input){return input.checked;}).map(function(input){return input.value;}).sort(),
   ['bracketSet','brackets','precedence','remainder','roman','semiFree','semiRest','written']);
 elements.saveAdmin.click();assert(!api.modeAllowed('mixed'));assert(!api.modeAllowed('table'));assert(!api.modeAllowed('semi'));
@@ -1927,11 +1931,11 @@ var savedPlan=JSON.stringify(romanProfile.today);api.startSession(true,null,'ter
 romanProfile.today.mode='mixed';romanProfile.today.queue=['1x1'];romanProfile.today.index=0;
 api.refreshDailySessionIfNeeded();assert.notStrictEqual(romanProfile.today.mode,'mixed');assert(!romanProfile.today.queue.includes('1x1'));
 romanProfile.today.date='2000-01-01';api.refreshDailySessionIfNeeded();assert(api.modeAllowed(romanProfile.today.mode));assert(romanProfile.today.queue.length>0);
-api.openAdmin();elements.learningPlanChoices.children.forEach(function(label){label.children[0].checked=false;});
+api.openAdmin();planBoxes().forEach(function(input){input.checked=false;});
 var previousModes=JSON.stringify(romanProfile.config.allowedModes);elements.saveAdmin.click();
 assert(elements.learningPlanError.textContent.includes('mindestens'));assert.strictEqual(JSON.stringify(romanProfile.config.allowedModes),previousModes);
 // A single-topic plan remains playable; all numeric bounds are clamped on save/import.
-elements.learningPlanChoices.children.find(function(label){return label.children[0].value==='roman';}).children[0].checked=true;
+planBoxes().find(function(input){return input.value==='roman';}).checked=true;
 elements.romanMin.value='5000';elements.romanMax.value='10';elements.saveAdmin.click();
 assert.strictEqual(romanProfile.config.romanMin,3999);assert.strictEqual(romanProfile.config.romanMax,3999);
 assert.strictEqual(romanProfile.today.mode,'roman');assert.strictEqual(romanProfile.today.queue.length,4);
@@ -1939,7 +1943,7 @@ api.startSession(false,null,'roman');assert(/3999|MMMCMXCIX/.test(elements.quest
 var planBackup=api.normalizeProfile(JSON.parse(storage.km_1x1_trainer_v2).profiles[api.getRoot().activeProfileId]);
 assert.strictEqual(JSON.stringify(planBackup.config.allowedModes),'["roman"]');assert.strictEqual(planBackup.romanSkills.toRoman.correctCount,1);
 var oldPlan=api.defaultProfile();delete oldPlan.config.allowedModes;delete oldPlan.romanSkills;
-api.normalizeProfile(oldPlan);assert.strictEqual(oldPlan.config.allowedModes.length,20);assert.strictEqual(oldPlan.romanSkills.toRoman.correctCount,0);
+api.normalizeProfile(oldPlan);assert.strictEqual(oldPlan.config.allowedModes.length,27);assert.strictEqual(oldPlan.romanSkills.toRoman.correctCount,0);
 oldPlan.config.allowedModes=['bad',null];oldPlan.config.romanMin=-50;oldPlan.config.romanMax=10000;api.normalizeProfile(oldPlan);
 assert.strictEqual(JSON.stringify(oldPlan.config.allowedModes),'["roman"]');assert.strictEqual(oldPlan.config.romanMin,1);assert.strictEqual(oldPlan.config.romanMax,3999);
 console.log('Roman: 1..3999 conversion, both keypads, place-value feedback, retries, rewards and backup OK; learning plans: presets, save validation, hidden/blocked modes, rollover and profile PIN OK');
@@ -1994,14 +1998,15 @@ keyboardPanel.getBoundingClientRect=keyboardPanelRect;api.viewport();flushKeyboa
 context.requestAnimationFrame=keyboardRaf;context.cancelAnimationFrame=keyboardCancel;
 console.log('Native learning keyboard: all three semi modes follow visible height AND offset; minimal input scroll, stable typing, zoom, close and exit reset OK');
 
-// Feedback waits for a fresh gesture; correct timers cannot overwrite a later answer.
+// Feedback waits for the "Weiter" button; touching or scrolling never skips it.
 var feedbackProfile=api.normalizeProfile(api.defaultProfile());feedbackProfile.config.sound=false;
 feedbackProfile.config.tasksPerDay=4;api.setState(feedbackProfile);api.ensureFactPool();
 api.startSession(false,null,'roman');timers.length=0;
+assert.strictEqual(elements.nextTaskBtn.hidden,true);
 var firstFeedbackKey=feedbackProfile.today.queue[0];api.onAnswer(firstFeedbackKey,'yes','yes',null,false,'Test');
 var automaticAdvance=timers.splice(0);assert.strictEqual(automaticAdvance.length,1);
-var prevented=0,stopped=0,advanceGesture={target:{},preventDefault:function(){prevented++;},stopPropagation:function(){stopped++;}};
-api.tapAdvance(advanceGesture);assert.strictEqual(prevented,1);assert.strictEqual(stopped,1);
+assert.strictEqual(elements.nextTaskBtn.hidden,false);
+elements.nextTaskBtn.click();assert.strictEqual(elements.nextTaskBtn.hidden,true);
 var freshForm=elements.choicesWrap.children[0];
 automaticAdvance.forEach(function(callback){callback();});
 assert.strictEqual(elements.choicesWrap.children[0],freshForm,'Skipped correct timer must not regenerate a question');
@@ -2011,13 +2016,13 @@ assert.strictEqual(timers.length,0,'Wrong answer has no automatic advance timer'
 var wrongForm=elements.choicesWrap.children[0],wrongFeedbackText=elements.feedbackText.textContent;
 automaticAdvance.forEach(function(callback){callback();});
 assert.strictEqual(elements.choicesWrap.children[0],wrongForm);assert.strictEqual(elements.feedbackText.textContent,wrongFeedbackText);
-api.tapAdvance({target:{closest:function(){return true;}}});assert.strictEqual(elements.choicesWrap.children[0],wrongForm,'Back and modal controls remain available');
-api.tapAdvance(advanceGesture);assert.notStrictEqual(elements.choicesWrap.children[0],wrongForm,'Wrong feedback advances immediately on the next gesture');
-var onceAdvanced=elements.choicesWrap.children[0];api.tapAdvance(advanceGesture);assert.strictEqual(elements.choicesWrap.children[0],onceAdvanced,'One gesture cannot skip a second question');
+assert(!/touchstart', *nextTask/.test(source),'No gesture other than the button advances');
+elements.nextTaskBtn.click();assert.notStrictEqual(elements.choicesWrap.children[0],wrongForm,'Button advances');
+var onceAdvanced=elements.choicesWrap.children[0];elements.nextTaskBtn.click();assert.strictEqual(elements.choicesWrap.children[0],onceAdvanced,'A second press cannot skip a question');
 api.onAnswer(feedbackProfile.today.queue[feedbackProfile.today.index],'yes','yes',null,false,'Test');
 var regularAdvance=timers.splice(0);regularAdvance.forEach(function(callback){callback();});
-assert.notStrictEqual(elements.choicesWrap.children[0],onceAdvanced,'Correct feedback still advances automatically without a gesture');
-console.log('Feedback: wrong waits indefinitely for touch/click; correct supports immediate skip or normal timer; stale timers, double gestures and navigation guards OK');
+assert.notStrictEqual(elements.choicesWrap.children[0],onceAdvanced,'Correct feedback still advances automatically');
+console.log('Feedback: wrong waits for the button; correct supports button or timer; stale timers and double presses OK');
 
 
 // Native Done/Enter submits each semi-written phase without hiding the keyboard.
@@ -2362,9 +2367,9 @@ var penaltyProfile=api.normalizeProfile(api.defaultProfile());penaltyProfile.con
 assert.strictEqual(penaltyProfile.reward.chickenLeaderboard.length,3);assert.strictEqual(penaltyProfile.reward.chickenLeaderboard[2].score,-400);context.performance.now=originalNow;
 console.log('Chicken Shooter signed results: real miss deductions, negative first record, worse/better rounds, ranking and backup OK');
 
-// November curriculum: run real form submissions through shared learning/rewards.
+// Curriculum chapters: run real form submissions through shared learning/rewards.
 var curriculum=context.window.TestCurriculum;
-Object.keys(curriculum.chapters).forEach(function(chapter){
+curriculum.baseChapters.forEach(function(chapter){
   curriculum.chapters[chapter].types.forEach(function(type){
     for(var sample=0;sample<200;sample++){
       var task=curriculum.question(chapter,type);
@@ -2399,14 +2404,9 @@ Object.keys(curriculum.chapters).forEach(function(chapter){
 assert.strictEqual(curriculum.word(10000),'zehntausend');assert.strictEqual(curriculum.word(1012),'eintausendzwölf');
 assert.strictEqual(curriculum.word(7021),'siebentausendeinundzwanzig');
 var november=api.normalizeProfile(api.defaultProfile());november.config.sound=false;november.config.rewardEvery=1;
-api.setState(november);api.ensureFactPool();api.openExam();assert(elements['screen-exam'].classList.contains('active'));
-for(var round=0;round<50;round++){
-  var full=api.buildExamQueue('all');assert.strictEqual(full.length,36);assert.strictEqual(new Set(full).size,36);
-  Object.keys(curriculum.chapters).forEach(function(chapter){assert.strictEqual(full.filter(function(k){return api.examKeys(chapter).indexOf(k)!==-1;}).length,6);});
-  assert(full.some(function(k){return k.indexOf('sd:semiFree:')===0;}));assert(full.some(function(k){return k.indexOf('sd:semiRest:')===0;}));
-}
-november.today.examChapter='multiply';api.startSession(false,null,'exam1126');
-assert.strictEqual(november.today.queue.length,6);assert(november.today.queue.every(function(k){return k.indexOf('k:multiply:')===0;}));
+api.setState(november);api.ensureFactPool();
+api.startSession(false,null,'semiMultiply');
+assert(november.today.queue.every(function(k){return k.indexOf('k:multiply:')===0;}));
 // Deterministic known exercise with multiple fields; empty field must not submit.
 november.today.queue=['k:multiply:split'];november.today.index=0;api.renderQuestion();
 var known={prompt:'4 · 23',fields:[{label:'4 · 20',value:'80'},{label:'4 · 3',value:'12'},{label:'Summe',value:'92'}],explanation:'80 + 12 = 92.'};
@@ -2417,50 +2417,27 @@ assert.strictEqual(november.today.index,0);assert.strictEqual(api.correctAnswers
 formInputs[1].value='12';formInputs[2].value='92';var staleSubmit=elements.curriculumForm.onsubmit;
 staleSubmit({preventDefault:function(){}});staleSubmit({preventDefault:function(){}});
 assert.strictEqual(api.correctAnswersForProfile(november),1);assert.strictEqual(november.reward.availablePlays,1);
-assert.strictEqual(november.history[november.today.date].correct,1);assert.strictEqual(november.today.examAnswers[0].independent,true);
-api.finishSession();api.finishSession();assert.strictEqual(november.examReports.length,1);assert.strictEqual(elements.examDoneResults.hidden,false);
-var backupNovember=api.normalizeProfile(JSON.parse(JSON.stringify(november)));
-assert.strictEqual(api.correctAnswersForProfile(backupNovember),1);assert.strictEqual(backupNovember.examReports[0].answers[0].correct,true);
-november.today.examChapter='stories';api.startSession(true,null,'exam1126');november.today.queue=['k:stories:roundUp'];november.today.index=0;api.renderQuestion();
-api.renderCurriculumQuestion('k:stories:roundUp',{prompt:'Busse',fields:[{label:'Busse',value:'4'}],explanation:'Ein zusätzlicher Bus.'});
-curriculumInputs()[0].value='3';elements.curriculumForm.onsubmit({preventDefault:function(){}});
-assert.strictEqual(november.today.queue.length,1,'No remedial retries in assessment');assert.strictEqual(november.today.examAnswers[0].correct,false);
-assert.strictEqual(november.reward.availablePlays,1);assert.strictEqual(november.history[november.today.date].wrong,1);
-api.finishSession();assert.strictEqual(november.examReports.length,2);
-api.openExam();assert(elements.examHistory.textContent.includes('Halbschriftlich multiplizieren'));assert(elements.examHistory.textContent.includes('Sachaufgaben'));
-// Intermediate semi errors lower independence, but final correct answers still earn exactly once.
-november.today.examChapter='divide';api.startSession(true,null,'exam1126');november.today.queue=['sd:semiFree:3'];november.today.index=0;api.renderQuestion();
-api.renderSemiDivision('sd:semiFree:3',{dividend:123,divisor:3,correct:41,rest:0,mode:'semiFree'});
-var semiForm=elements.semiDivisionForm;
-function findDeep(node,id){if(node.id===id)return node;for(var i=0;i<node.children.length;i++){var found=findDeep(node.children[i],id);if(found)return found;}return null;}
-findDeep(semiForm,'semiChunk').value='120';findDeep(semiForm,'semiPartResult').value='39';semiForm.onsubmit({preventDefault:function(){}});
-findDeep(semiForm,'semiPartResult').value='40';semiForm.onsubmit({preventDefault:function(){}});
-findDeep(semiForm,'semiChunk').value='3';findDeep(semiForm,'semiPartResult').value='1';semiForm.onsubmit({preventDefault:function(){}});
-findDeep(semiForm,'semiTotal').value='41';semiForm.onsubmit({preventDefault:function(){}});
-assert.strictEqual(november.today.examAnswers[0].correct,true);assert.strictEqual(november.today.examAnswers[0].independent,false);
-assert.strictEqual(november.reward.availablePlays,2);assert.strictEqual(api.correctAnswersForProfile(november),2);
-api.finishSession();api.renderHome();assert.strictEqual(elements['screen-exam'].classList.contains('active'),false);
-november.config.allowedModes=['roman'];var blockedQueue=JSON.stringify(november.today);api.startSession(true,null,'exam1126');assert.strictEqual(JSON.stringify(november.today),blockedQueue);
-console.log('Test 11/26: all generators, semantic checks, chapter balance, real forms, empty/stale/double submit, rewards/history, corrected steps, reports/backups and plan guards OK');
+assert.strictEqual(november.history[november.today.date].correct,1);
+console.log('Curriculum forms: all generators, semantic checks, empty/stale/double submit, rewards and history OK');
 
 var legacyFull=api.defaultProfile();delete legacyFull.config.curriculumVersion;legacyFull.config.allowedModes=['mixed','table','hundreds','terms','riddles','written','semi','semiFree','semiRest','remainder','precedence','roman'];api.normalizeProfile(legacyFull);
-assert.strictEqual(legacyFull.config.allowedModes.length,20,'A formerly complete plan gains every newer topic');
-legacyFull.config.allowedModes=legacyFull.config.allowedModes.filter(function(mode){return mode!=='exam1126';});api.normalizeProfile(legacyFull);assert(legacyFull.config.allowedModes.indexOf('exam1126')===-1,'Explicit new-topic opt-out survives later loads');
-assert.strictEqual(api.buildExamQueue('all').length,0,'Queue builder respects disabled test mode');
+assert.strictEqual(legacyFull.config.allowedModes.length,27,'A formerly complete plan gains every newer topic');
+// The removed Test 11/26: saved round and plan entry disappear, old reports stay in the data.
+var oldExam=api.defaultProfile();oldExam.config.allowedModes=['mixed','exam1126'];oldExam.today.mode='exam1126';oldExam.today.queue=['k:multiply:split'];oldExam.examReports=[{date:'2026-11-01'}];
+api.normalizeProfile(oldExam);
+assert.strictEqual(oldExam.config.allowedModes.join(),'mixed');assert.strictEqual(oldExam.today.mode,'mixed');
+assert.strictEqual(oldExam.today.queue.indexOf('k:multiply:split'),-1);assert.strictEqual(oldExam.examReports.length,1);
 
 // Group visibility follows the actual visible buttons, including semiFree-only plans.
 var groupedProfile=api.normalizeProfile(api.defaultProfile());api.setState(groupedProfile);api.ensureFactPool();
 groupedProfile.config.allowedModes=['semiFree'];api.renderHome();
 assert.strictEqual(elements.homeGroupMethods.hidden,false);assert.strictEqual(elements.semiBtn.hidden,false);
-['homeGroupNumbers','homeGroupArithmetic','homeGroupApplication','homeFeatured'].forEach(function(id){assert.strictEqual(elements[id].hidden,true);});
-groupedProfile.config.allowedModes=['exam1126'];api.renderHome();
-assert.strictEqual(elements.homeTopicGroups.hidden,true);assert.strictEqual(elements.examLearning.hidden,false);assert.strictEqual(elements.mixedLearning.hidden,true);
-assert(elements.homeFeatured.classList.contains('single-feature'));
+['homeGroupNumbers','homeGroupArithmetic','homeGroupColumn','homeGroupSizes','homeGroupApplication','homeGroupExtra','homeFeatured'].forEach(function(id){assert.strictEqual(elements[id].hidden,true);});
 groupedProfile.config.allowedModes=['mixed','numbers10000'];api.renderHome();
-assert.strictEqual(elements.homeGroupNumbers.hidden,false);assert.strictEqual(elements.homeGroupMethods.hidden,true);assert.strictEqual(elements.examLearning.hidden,true);
+assert.strictEqual(elements.homeGroupNumbers.hidden,false);assert.strictEqual(elements.homeGroupMethods.hidden,true);
 assert.strictEqual(elements.mixedLearning.hidden,false);
 api.renderHome();assert.strictEqual(elements.numbers10000Btn.children.length,0,'Topic buttons stay text-only across renders');
-console.log('Home clusters: topic membership, empty-group hiding, semiFree-only plan, featured test and text-only buttons OK');
+console.log('Home clusters: topic membership, empty-group hiding, semiFree-only plan, text-only buttons OK');
 
 // Retired unit-selection tasks must disappear without taking away earned progress.
 var withoutUnits=api.normalizeProfile(api.defaultProfile());api.setState(withoutUnits);api.ensureFactPool();
@@ -2470,9 +2447,8 @@ api.normalizeProfile(withoutUnits);
 assert.strictEqual(JSON.stringify(withoutUnits.today.queue),'["k:stories:multiply","k:stories:divide"]');assert.strictEqual(withoutUnits.today.index,1);
 assert.strictEqual(api.correctAnswersForProfile(withoutUnits),3);
 assert.strictEqual(api.practiceSkill('k:stories:units'),null);assert.strictEqual(curriculum.question('stories','units'),null);
-assert.strictEqual(api.examKeys('stories').length,7);
+assert.strictEqual(api.chapterKeys('stories').length,7);
 assert(api.practiceSkillsInRange(null,'wordProblems').every(function(skill){return skill.key!=='k:stories:units';}));
-assert(api.buildExamQueue('all').every(function(key){return key!=='k:stories:units';}));
 assert.strictEqual(api.correctAnswersForProfile(api.normalizeProfile(JSON.parse(JSON.stringify(withoutUnits)))),3);
 console.log('Unit selection removed from practice, tests and saved queues; historical rewards and backup counts preserved');
 
@@ -2508,13 +2484,13 @@ assert.strictEqual(squaresProfile.history[Object.keys(squaresProfile.history).so
 assert.strictEqual(api.correctAnswersForProfile(squaresProfile),1);
 var sqBackup=api.normalizeProfile(JSON.parse(JSON.stringify(squaresProfile)));
 assert.strictEqual(sqBackup.squareSkills['sq:root:7'].correctCount,1);assert.strictEqual(api.correctAnswersForProfile(sqBackup),1);
-api.tapAdvance({target:elements.questionText,preventDefault:function(){},stopPropagation:function(){}});assert(elements.doneSubtitle.textContent.includes('Quadrate'));
+api.nextTask();assert(elements.doneSubtitle.textContent.includes('Quadrate'));
 api.startSession(true,null,'squares');assert.strictEqual(squaresProfile.today.mode,'squares');
 squaresProfile.config.answerMode='choice';squaresProfile.today.queue=['sq:square:20'];squaresProfile.today.index=0;api.renderQuestion();
 assert.strictEqual(elements.questionText.textContent,'20 · 20');
 api.onAnswer('sq:square:20',39,400,null,false,'20 · 20 = 400');
 assert.strictEqual(squaresProfile.today.queue.length,2);assert.strictEqual(squaresProfile.squareSkills['sq:square:20'].wrongCount,1);
-api.tapAdvance({target:elements.questionText,preventDefault:function(){},stopPropagation:function(){}});api.onAnswer('sq:square:20',400,400,null,false,'20 · 20 = 400');
+api.nextTask();api.onAnswer('sq:square:20',400,400,null,false,'20 · 20 = 400');
 assert.strictEqual(squaresProfile.squareSkills['sq:square:20'].correctCount,1);
 squaresProfile.config.allowedModes=['roman'];api.renderHome();assert.strictEqual(elements.squaresBtn.hidden,true);
 var sqBlocked=JSON.stringify(squaresProfile.today);api.startSession(true,null,'squares');assert.strictEqual(JSON.stringify(squaresProfile.today),sqBlocked);
@@ -2704,5 +2680,88 @@ console.log('Dino, Flappy and Tower: keyboard start, one Space action, native to
   assert.strictEqual(reward.grabLeaderboard.length,1,'Demo games stay out of the list');
   elements.grabHomeBtn.click();
   assert.strictEqual(api.normalizeProfile(JSON.parse(JSON.stringify(api.getState()))).reward.grabLeaderboard[0].score,420);
+})();
+// Grade 4 Bavaria: preset, upgrade of full plans, written arithmetic and comma answers.
+(function(){
+  var profile=api.getState(),C=api.curriculum;
+  api.openAdmin();elements.plan4Btn.click();
+  var chosen=planBoxes().filter(function(i){return i.checked;}).map(function(i){return i.value;});
+  ['columnAdd','columnSub','columnMul','columnDiv','quantities','time','numbersMillion','estimate','mixed'].forEach(function(m){assert(chosen.indexOf(m)>=0,m);});
+  ['precedence','brackets','bracketSet','roman','squares','numberTheory'].forEach(function(m){assert(chosen.indexOf(m)<0,m);});
+  assert.strictEqual(elements.plan4Btn.attributes['aria-pressed'],'true');
+  assert.strictEqual(elements.learningPlanSummary.textContent,chosen.length+' von 27 Themen aktiv');
+  elements.saveAdmin.click();assert(api.modeAllowed('columnDiv')&&!api.modeAllowed('roman'));
+  var v1=api.defaultProfile();v1.config.curriculumVersion=1;v1.config.allowedModes=v1.config.allowedModes.slice(0,19).concat('exam1126');
+  assert.strictEqual(api.normalizeProfile(v1).config.allowedModes.length,27,'Full plan of version 1 gains the new topics');
+  var limited=api.defaultProfile();limited.config.curriculumVersion=1;limited.config.allowedModes=['mixed','roman'];
+  assert.strictEqual(api.normalizeProfile(limited).config.allowedModes.join(),'mixed,roman','Restricted plans stay unchanged');
+  assert.strictEqual(api.buildQueue(5,null,'columnSub').length,5);
+  assert.strictEqual(api.buildQueue(5,null,'estimate').length,5);
+
+  function nodes(node){return node.children.reduce(function(all,n){return all.concat(n,nodes(n));},[]);}
+  function boxes(label){return nodes(elements.curriculumForm).filter(function(n){return (n.attributes['aria-label']||'').indexOf(label)===0;});}
+  function type(label,digits){var list=boxes(label);String(digits).split('').forEach(function(d,i,all){list[list.length-all.length+i].value=d;});}
+  function check(task,fill){
+    api.startSession(true,null,'columnAdd');
+    api.renderColumn(api.curriculum.keys('colAdd')[0],{prompt:'Test',explanation:'',column:task});
+    var before=profile.today.correct;fill();elements.curriculumForm.onsubmit({preventDefault:function(){}});
+    return profile.today.correct-before===1;
+  }
+  var mul={op:'mul',numbers:[364,35],result:12740,partials:[10920,1820],solution:'12740'};
+  assert(check(mul,function(){type('Erstes',1092);boxes('Erstes')[boxes('Erstes').length-1].value='';var a=boxes('Erstes');a.forEach(function(n){n.value='';});'1092'.split('').forEach(function(d,i){a[a.length-5+i].value=d;});type('Zweites',1820);type('Ergebnis',12740);}),'Tens first, final zero left out');
+  assert(check(mul,function(){type('Erstes',1820);type('Zweites',10920);type('Ergebnis',12740);}),'Ones first');
+  assert(check(mul,function(){type('Erstes',1820);type('Zweites',1092);type('Ergebnis',12740);}),'Misplaced partial product is only a hint');
+  assert(elements.feedbackText.textContent.includes('Rechenweg'));
+  assert(!check(mul,function(){type('Erstes',1820);type('Zweites',10920);type('Ergebnis',12730);}),'Wrong result');
+  var add={op:'add',numbers:[4805,297],result:5102,solution:'5102'};
+  assert(check(add,function(){type('Ergebnis',5102);}));
+  assert(!check(add,function(){var r=boxes('Ergebnis');r[0].value='5';r[1].value='1';r[3].value='2';}),'A gap is not a zero');
+  var div={op:'div',dividend:3139,divisor:6,quotient:523,rest:1,steps:C.divisionSteps(3139,6),solution:'523 R 1'};
+  function solveDivision(restValue,withPath){
+    return function(){
+      var digits=boxes('Ergebnis, Ziffer');'523'.split('').forEach(function(d,i){digits[i].value=d;});
+      boxes('Rest')[0].value=restValue;
+      if(withPath)div.steps.forEach(function(s,i){type('Schritt '+(i+1)+', abziehen',s.product);type('Schritt '+(i+1)+', darunter',s.below);});
+    };
+  }
+  assert(check(div,solveDivision('1',true)));
+  timers.length=0;assert(check(div,solveDivision('1',false)),'The result decides; lines are optional');
+  assert.strictEqual(timers.length,1,'Correct answer without wrong lines moves on by itself');
+  timers.length=0;assert(check(div,function(){solveDivision('1',false)();type('Schritt 1, abziehen',24);}),'A wrong line does not spoil a right result');
+  assert.strictEqual(timers.length,0,'A wrong line holds the feedback');
+  assert(elements.feedbackText.textContent.includes('Rechenweg'));
+  assert(!check(div,solveDivision('2',true)),'Wrong remainder');
+  assert(!elements.feedbackText.textContent.includes('Rechenweg'));
+  assert(!check({op:'sub',numbers:[700,238],result:462,solution:'462'},function(){type('Ergebnis',472);}));
+
+  function comma(value){
+    api.startSession(true,null,'quantities');
+    api.renderCurriculum(C.keys('quantities')[0],{prompt:'Test',explanation:'',fields:[{label:'Meter',value:'3,08',format:'decimal'}]});
+    var input=nodes(elements.curriculumForm).find(function(n){return n.attributes['aria-label']==='Meter';});
+    var before=profile.today.correct;input.value=value;elements.curriculumForm.onsubmit({preventDefault:function(){}});
+    return profile.today.correct-before===1;
+  }
+  assert(comma('3,08')&&comma('3.08'),'Comma or point');
+  assert(!comma('3,8'),'3,8 m is not 3 m 8 cm');
+
+  // Parent area: saving unrelated settings keeps today's round; closing with edits asks first.
+  api.startSession(true,null,'roman');profile.today.index=2;
+  var queue=JSON.stringify(profile.today.queue);
+  api.openAdmin();elements.accentTheme.value='blue';elements.saveAdmin.click();
+  assert.strictEqual(JSON.stringify(profile.today.queue),queue);assert.strictEqual(profile.today.index,2);
+  var asked=0,keepConfirm=context.confirm;context.confirm=function(){asked++;return false;};
+  api.openAdmin();elements.closeAdmin.click();assert.strictEqual(asked,0,'Nothing changed, nothing asked');
+  api.openAdmin();elements.tasksPerDay.value='9';elements.closeAdmin.click();
+  assert.strictEqual(asked,1);assert(elements.adminOverlay.classList.contains('active'),'Declining keeps the dialog open');
+  context.confirm=function(){return true;};elements.closeAdmin.click();
+  assert(!elements.adminOverlay.classList.contains('active'));context.confirm=keepConfirm;
+
+  // Suggestions put a wobbling topic first.
+  profile.config.allowedModes=['mixed','columnAdd','quantities','time','estimate'];
+  profile.topicLog={time:{last:'2026-01-01',right:1,wrong:4}};
+  api.renderHome();
+  assert(elements.suggestionList.children[0].textContent.includes('wackelt'));
+  assert.strictEqual(elements.suggestionList.children.length,3);
+  api.openAdmin();elements.planAllBtn.click();elements.saveAdmin.click();
 })();
 console.log('Mini-Golf, Schatzgreifer and Taschen-Flipper integrate with reward, pause, deadline, records, backups and demo isolation.');

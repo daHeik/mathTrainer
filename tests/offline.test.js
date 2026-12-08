@@ -18,17 +18,19 @@ assets.forEach(function(asset){ assert(fs.existsSync(path.join(root, asset)), 'M
 var html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 var home = html.slice(html.indexOf('id="screen-home"'), html.indexOf('id="screen-semi-intro"'));
 var homeGroups = [
-  ['Numbers',['numbers10000Btn','romanBtn','termsBtn']],
-  ['Arithmetic',['tablePracticeBtn','hundredsBtn','remainderBtn','numberTheoryBtn']],
-  ['Methods',['semiMultiplyBtn','semiBtn','writtenBtn','precedenceBtn']],
-  ['Application',['wordProblemsBtn','riddlesBtn']]
+  ['Arithmetic',['tablePracticeBtn','hundredsBtn','remainderBtn']],
+  ['Numbers',['numbers10000Btn','numbersMillionBtn','estimateBtn','termsBtn']],
+  ['Column',['columnAddBtn','columnSubBtn','columnMulBtn','columnDivBtn','writtenBtn']],
+  ['Methods',['semiMultiplyBtn','semiBtn']],
+  ['Sizes',['quantitiesBtn','timeBtn']],
+  ['Application',['wordProblemsBtn','riddlesBtn']],
+  ['Extra',['precedenceBtn','bracketsBtn','bracketSetBtn','romanBtn','squaresBtn','numberTheoryBtn']]
 ];
 homeGroups.forEach(function(group){
   var section=home.slice(home.indexOf('id="homeGroup'+group[0]+'"'));
-  section=section.slice(0,section.indexOf('</section>'));
+  section=section.slice(0,section.indexOf('</details>'));
   group[1].forEach(function(id){assert(section.indexOf('id="'+id+'"')!==-1,'Topic belongs to '+group[0]+': '+id);});
 });
-assert(home.indexOf('id="exam1126Btn"')<home.indexOf('id="homeTopicGroups"'),'Test has a separate entry above topic groups');
 assert(home.indexOf('id="mixedLearning"')<home.indexOf('id="homeTopicGroups"'),'Mixed round stays directly accessible');
 var css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
 // Avatar imports must not replace the app shell, learning forms or game layout.
