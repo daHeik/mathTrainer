@@ -3,7 +3,7 @@
 | Projektinformationen | Stand |
 | --- | --- |
 | Projektablage | Ordner `mathServer` neben `arcade-core` und den übrigen Projekten |
-| Version | Version 88 (2026-12-09): Weihnachts-Themes für alle 19 Spiele und Top-5-Bestenlisten in allen Spielen aus dem gemeinsamen Kern, PWA-Cache `1x1-trainer-v88`; keine separate semantische App-Version |
+| Version | Version 89 (2026-12-09): waagerechte Stellenwerttafel (HT ZT T \| H Z E) und Bricks-Weihnachtsblech nahtlos auf einem Holztisch, Fläche um das quadratische Spielfeld in Spielfeldfarbe; Vorgänger Version 88 mit Weihnachts-Themes und Top 5 in allen Spielen. PWA-Cache `1x1-trainer-v89`; keine separate semantische App-Version |
 | Letzte Quellcodeänderung | 2026-12-09 |
 | Letzte Projekt-/README-Änderung | 2026-12-09 |
 | HTML-Anleitung | [mathTrainer-Dokumentation.html](../manuals/mathTrainer-Dokumentation.html) |
@@ -468,7 +468,7 @@ Beim Wechsel ins Blattarchiv gibt der Editor die Strichliste, den Wiederholen-St
 
 ## Technischer Deep-Dive – Offline, Aktualisierung und Hosting
 
-`sw.js` installiert eine feste App-Dateiliste unter `1x1-trainer-v88`, entfernt alte Cacheversionen dieses Projekts und verwendet anschließend Netzwerk zuerst mit Cache-Fallback für die aufgelisteten App-Dateien. Skripte und Stylesheet tragen die Version in der Adresse (`app.js?v=87`) in `index.html` und `sw.js`; beide bei jeder Veröffentlichung gemeinsam erhöhen. Eine dem Worker unbekannte Version wird nie mit einer anderen beantwortet. Bei Netzfehlern und HTTP-5xx liefert er die vorhandene Kopie aus dem aktuellen Projektcache. Offline-Demoaufrufe mit Query-Parametern nutzen die gecachte Startseite. Erfolgreiche direkte Abrufe aktualisieren den Cache, fehlende Skripte behalten ihren Fehlerstatus. Das Manifest und die Icons erlauben eine Home-Bildschirm-Installation. Zuverlässiger Service-Worker-Betrieb benötigt localhost oder HTTPS; HTTP auf einer Pi-LAN-IP allein garantiert keine Offline-PWA auf iOS.
+`sw.js` installiert eine feste App-Dateiliste unter `1x1-trainer-v89`, entfernt alte Cacheversionen dieses Projekts und verwendet anschließend Netzwerk zuerst mit Cache-Fallback für die aufgelisteten App-Dateien. Skripte und Stylesheet tragen die Version in der Adresse (`app.js?v=87`) in `index.html` und `sw.js`; beide bei jeder Veröffentlichung gemeinsam erhöhen. Eine dem Worker unbekannte Version wird nie mit einer anderen beantwortet. Bei Netzfehlern und HTTP-5xx liefert er die vorhandene Kopie aus dem aktuellen Projektcache. Offline-Demoaufrufe mit Query-Parametern nutzen die gecachte Startseite. Erfolgreiche direkte Abrufe aktualisieren den Cache, fehlende Skripte behalten ihren Fehlerstatus. Das Manifest und die Icons erlauben eine Home-Bildschirm-Installation. Zuverlässiger Service-Worker-Betrieb benötigt localhost oder HTTPS; HTTP auf einer Pi-LAN-IP allein garantiert keine Offline-PWA auf iOS.
 
 Statische Bereitstellung benötigt keinen Appprozess. Für einen dauerhaft laufenden Pi sind nginx/Apache oder ein ausdrücklich eingerichteter systemd-Testserver möglich. Der vorhandene Pages-Workflow veröffentlicht bei Push auf `main` das Repository als statische Seite. Vor Veröffentlichung daher den ausgelieferten Dateiumfang prüfen; technische Dokumentation mit privaten Projektpfaden ist nicht automatisch für die Öffentlichkeit bestimmt. Diese Dokumentationsarbeit löst keinen Push oder Deployment aus.
 
@@ -570,7 +570,7 @@ In der Weihnachtszeit bekommt jedes der 19 Spiele ein eigenes Thema statt einer 
 | Flattervogel | **Dächerflug in der Heiligen Nacht:** ein Rotkehlchen mit Bommelmütze zwischen Eissäulen und verschneiten Schornsteinen, erleuchtete Dächer, ab und zu ein Rentierschlitten. |
 | Turmbauer | **Lebkuchen-Turm:** Lebkuchenblöcke mit Zuckerguss und Perlen, Weihnachtsdorf mit großem Baum, Schlitten mit Banner, Schneeflocken statt Vögeln, ein Stern statt der Raumstation. |
 | Gravity Run | **Wichtel-Werkstatt:** Holzwerkstatt mit Frostfenstern und Spielzeugregalen, Zuckerstangen-Schienen, Geschenkstapel als Hindernisse, Christbaumkugeln als Münzen, die Figur als Wichtel. |
-| Bricks | **Plätzchenblech:** Butter- und Schokoplätzchen als Steine, Nudelholz als Schläger, kandierte Kirsche als Ball, Extras als Geschenke. |
+| Bricks | **Plätzchenblech:** ein Backblech mit Kupferrand auf dunklem Holztisch, der auch die Fläche um das quadratische Spielfeld füllt; Butter- und Schokoplätzchen als Steine, Nudelholz als Schläger, kandierte Kirsche als Ball, Extras als Geschenke. |
 | Cleo | **Lichterkette auf dem Strickpulli:** die Raupe leuchtet als Lichterkette auf Norwegermuster. |
 | Schneefahrt | **Nachtabfahrt zur Bergweihnacht:** Nachthimmel mit Nordlicht, Berghütten mit Kranz, Zuckerstangen-Schanzen, ein Schneemann auf dem Schlitten als Verfolger. |
 | Metro Run | **Weihnachtsmarkt-Express:** Buden („Maronen“, „Lebkuchen“), Schneemänner, Lichterketten an den Fassaden, rote Tram mit Kranz. |
