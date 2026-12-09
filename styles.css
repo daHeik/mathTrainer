@@ -999,6 +999,11 @@ body.focused-view .app-bar {padding-top:calc(4px + var(--safe-top));padding-bott
 .classic-game.game-immersive .game-wrap canvas {object-fit:contain;}
 #screen-golf .game-wrap {background:#12372f;}
 #screen-grab .game-wrap {background:#134858;}
+/* The core marks each game frame with data-season; letterbox colours follow the Christmas scenes. */
+#screen-golf .game-wrap[data-season=christmas] {background:#172b52;}
+#screen-grab .game-wrap[data-season=christmas] {background:#10304a;}
+#screen-merge .game-wrap[data-season=christmas] {background:#3a2418;}
+#screen-harbor .game-wrap[data-season=christmas] {background:#0f2442;}
 #screen-pinball .game-wrap {background:#211f3d;}
 .classic-controls {display:flex;gap:8px;flex:none;width:100%;justify-content:center;margin:0;}
 .classic-controls button {touch-action:none;flex:1;min-height:44px;border:0;border-radius:12px;background:#e2eaf1;color:#29495f;font-size:1.4rem;font-weight:700;}
@@ -1256,6 +1261,10 @@ body.learning-input-viewport {position:fixed;top:var(--app-top,0px);left:0;right
 .semi-result-note {margin:0 0 10px;color:var(--ink-soft);font-size:.72rem;line-height:1.35;}
 
 /* Chicken Shooter shares the host's immersive, paused and fullscreen lifecycle. */
+.frog-season{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.frog-season>g{display:none}.frog-scene[data-season=halloween] .frog-halloween,.frog-scene[data-season=christmas] .frog-christmas{display:inline}.frog-scene[data-season=halloween]{background:linear-gradient(160deg,#afb48b,#729273 60%,#536e65)}
+/* Christmas: "Eisteich". Frozen pond, ice holes, frogs in bobble hats and scarves. */
+.frog-scene[data-season=christmas]{background:radial-gradient(ellipse at 20% 0,#ffffff 0,transparent 55%),linear-gradient(170deg,#eef5fb,#d5e5f0 55%,#bcd3e3)}.frog-scene[data-season=christmas] .frog-scenery{background:none}.frog-scene[data-season=christmas] .frog-pond{background:linear-gradient(115deg,#cfe8f5 0 30%,#e9f6fc 34%,#bfdff0 38% 70%,#e2f2fa 74%,#c7e3f2 78%);border-color:#ffffff;box-shadow:inset 0 0 0 3px #a8cde3}.frog-scene[data-season=christmas] :is(.frog-waterlily,.frog-reeds){display:none}.frog-scene[data-season=christmas] .frog-pebble{background:#ffffff;box-shadow:24px 7px 0 -5px #f1f6fa,-7px 18px 0 -6px #c9dae6}.frog-scene[data-season=christmas] .frog-rim{fill:#e3eef6}.frog-scene[data-season=christmas] .frog-rim-front{fill:#f7fbfe}.frog-scene[data-season=christmas] .frog-hole-wall{fill:#4d7c9c}.frog-scene[data-season=christmas] .frog-water{fill:#1d3e57}.frog-scene[data-season=christmas] .frog-grass{stroke:#bcd6e8}.frog-scene[data-season=christmas] .frog-festive{display:inline}.frog-scene[data-season=christmas] .frog-hole svg{filter:drop-shadow(0 3px 2px #2a4a6630)}.frog-scene[data-season=christmas] .frog-point{color:#c8323f;text-shadow:0 2px 0 #ffffff}
+
 #screen-chicken.game-immersive {background:#f3f6ed;gap:8px;}
 .chicken-scene {position:relative;flex:1 1 0;min-height:180px;width:100%;overflow:hidden;border-radius:22px;background:#bcdde4;}
 #chickenCanvas {display:block;width:100%;height:100%;position:absolute;inset:0;cursor:crosshair;touch-action:manipulation;}

@@ -527,10 +527,8 @@
     });
     p.reward.frogLeaderboard=FrogPunch.topFive(p.reward.frogLeaderboard);
     p.reward.chickenLeaderboard=ChickenShooter.topFive(p.reward.chickenLeaderboard);
-    p.reward.brickLeaderboard=ArcadeRecords.topFive(p.reward.brickLeaderboard,'brick');
-    p.reward.pinballLeaderboard=ArcadeRecords.topFive(p.reward.pinballLeaderboard,'pinball');
-    p.reward.grabLeaderboard=ArcadeRecords.topFive(p.reward.grabLeaderboard,'grab');
-    ['pinballFairLeaderboard','pinballClockLeaderboard','pinballDeepLeaderboard'].forEach(function(key){p.reward[key]=ArcadeRecords.topFive(p.reward[key],'pinball');});
+    // Every game's Top 5 (field -> entry ID prefix); unknown or broken entries are dropped.
+    Object.keys(ArcadeRecords.BOARDS).forEach(function(key){p.reward[key]=ArcadeRecords.topFive(p.reward[key],ArcadeRecords.BOARDS[key]);});
     p.reward.pinballTable=ArcadeRecords.pinTable(p.reward.pinballTable);
     if(!Number.isSafeInteger(p.reward.bestChickenScore))p.reward.bestChickenScore=p.reward.chickenLeaderboard.length?p.reward.chickenLeaderboard[0].score:0;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(p.reward.gamesTrackedSince || '')) p.reward.gamesTrackedSince = todayStr();
