@@ -2079,7 +2079,10 @@
   // glaze (row colour kept), chocolate for tougher bricks, a rolling pin and a candied cherry.
   function drawBrickXmas(g){
     var ctx=g.ctx,t=g.elapsed;
-    ctx.fillStyle='#4a4f59';ctx.fillRect(0,0,480,480);ctx.fillStyle='#6b717d';ctx.fillRect(4,4,472,472);ctx.fillStyle='#3d424b';ctx.fillRect(10,10,460,460);
+    // The tray lies on a dark wooden table; the app paints the same colour around the square canvas.
+    ctx.fillStyle='#3a2418';ctx.fillRect(0,0,480,480);
+    var rim=ctx.createLinearGradient(0,0,0,480);rim.addColorStop(0,'#c9965f');rim.addColorStop(1,'#8f5f36');ctx.fillStyle=rim;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(5,5,470,470,14);else ctx.rect(5,5,470,470);ctx.fill();
+    ctx.fillStyle='#6e4527';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(10,10,460,460,10);else ctx.rect(10,10,460,460);ctx.fill();
     var paper=ctx.createLinearGradient(0,0,480,480);paper.addColorStop(0,'#f6ead3');paper.addColorStop(1,'#ecdcbd');ctx.fillStyle=paper;ctx.fillRect(14,14,452,452);
     ctx.strokeStyle='rgba(160,120,70,.12)';ctx.lineWidth=1;for(var crease=0;crease<5;crease++){ctx.beginPath();ctx.moveTo(14,60+crease*97);ctx.lineTo(466,90+crease*83);ctx.stroke();}
     for(var f=0;f<60;f++){ctx.fillStyle='rgba(255,255,255,.55)';ctx.fillRect(20+(f*149)%440,20+(f*83)%440,2,2);}

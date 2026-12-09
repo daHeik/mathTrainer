@@ -997,6 +997,9 @@ body.focused-view .app-bar {padding-top:calc(4px + var(--safe-top));padding-bott
 /* Classic games use the actual slot aspect ratio; large held controls never scroll. */
 .classic-game .game-wrap {touch-action:none;}
 .classic-game.game-immersive .game-wrap canvas {object-fit:contain;}
+#screen-brick .game-wrap {background:#112838;}
+#screen-brick .game-wrap[data-season=halloween] {background:#201a30;}
+#screen-brick .game-wrap[data-season=christmas] {background:#3a2418;}
 #screen-golf .game-wrap {background:#12372f;}
 #screen-grab .game-wrap {background:#134858;}
 /* The core marks each game frame with data-season; letterbox colours follow the Christmas scenes. */
