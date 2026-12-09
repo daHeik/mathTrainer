@@ -1,6 +1,6 @@
 'use strict';
 var assert=require('assert'),fs=require('fs'),vm=require('vm'),path=require('path');
-var context={window:{}};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'..','frog-punch.js'),'utf8'),context);
+var context={window:{}};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'..','arcade','frog-punch.js'),'utf8'),context);
 var api=context.window.FrogPunch;
 function live(g){return g.holes.map(function(h,i){return h.born!==null&&h.hitAt===null?i:-1;}).filter(function(i){return i>=0;});}
 var g=api.create(function(){return .5;});assert.strictEqual(g.holes.length,0);assert(!api.hit(g,0));

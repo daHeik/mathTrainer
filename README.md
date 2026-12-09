@@ -3,9 +3,9 @@
 | Projektinformationen | Stand |
 | --- | --- |
 | Projektablage | `/Users/heik/Documents/Agentic/mathServer` |
-| Version | Basis `f05f519` (2026-12-08), lokale Änderungen (Lehrplan Klasse 4, Bedienung nach Design-Kritik), PWA-Cache `1x1-trainer-v86`; keine separate semantische App-Version |
-| Letzte Quellcodeänderung | 2026-12-08 |
-| Letzte Projekt-/README-Änderung | 2026-12-08 |
+| Version | Basis `ee6ec78` (2026-12-08), lokale, noch nicht committete Fehlerbehebungen und gemeinsamer Spielekern, PWA-Cache `1x1-trainer-v87`; keine separate semantische App-Version |
+| Letzte Quellcodeänderung | 2026-12-09 |
+| Letzte Projekt-/README-Änderung | 2026-12-09 |
 | HTML-Anleitung | [mathTrainer-Dokumentation.html](../manuals/mathTrainer-Dokumentation.html) |
 
 ## TL;DR – so funktioniert mathTrainer
@@ -28,7 +28,7 @@ Die App kommt ohne Werbung, Benutzerkonto, Tracker oder Telemetrie aus. Sie
 überträgt selbst keine Lernstände oder Profildaten an einen Server.
 
 Die Oberfläche liegt in `index.html`, das Styling in `styles.css` und die
-Anwendungs- und Spiellogik in `app.js`, `arcade-extra.js` sowie `frog-punch.js` und `chicken-shooter.js`. `blank-paper.js` enthält die Zeichenfläche und das Blattarchiv. `flappy.html`, `tower.html`,
+Anwendungslogik in `app.js`, die Spiele im gemeinsamen Spielekern unter `arcade/` (siehe „Gemeinsamer Spielekern“). `blank-paper.js` enthält die Zeichenfläche und das Blattarchiv. `flappy.html`, `tower.html`,
 `gravity.html`, `brick.html`, `snake.html`, `snow.html`, `runner.html`,
 `doodle.html`, `tiles.html`, `maze.html`, `asteroid.html`, `frog.html` und `chicken.html` sind
 kleine Direktstarter, die dieselben integrierten Spiele ohne Lernbelohnung
@@ -254,7 +254,7 @@ Die JavaScript-Struktur verwendet überwiegend `var` und Funktionen, ergänzt um
 
 Multiplikationsfamilien werden kanonisch mit `a <= b` gespeichert, beispielsweise `3x8`; die Anzeige darf die Faktoren tauschen. Division referenziert dieselbe Familie mit `d:3x8`, hat aber einen eigenen Lernstand unter `fact.division`. Sie wird dauerhaft ab Multiplikationsstufe 4 freigegeben. Bei eingeschalteter Division und geeigneten Familien wird pro neu geplanter gemischter Runde mindestens ein Divisionsplatz reserviert.
 
-Acht Stufen verwenden 1, 1, 2, 4, 7, 12, 20 und 32 Tage Wiederholungsabstand. Zwei richtige Abrufe in Folge sind für Aufstieg erforderlich. Schnelle richtige Antworten können zwei Stufen gewinnen, normale eine, langsame keine; Fehler setzen die richtige Folge zurück und senken um zwei Stufen. Reaktionszeit hat hier also eine andere Bedeutung als im Vokabeltrainer. Anzeigen von Rechenwegen verwenden `·` und `:`, gespeicherte IDs behalten ASCII-`x`.
+Acht Stufen verwenden 1, 1, 2, 4, 7, 12, 20 und 32 Tage Wiederholungsabstand. Zwei richtige Abrufe in Folge sind für Aufstieg erforderlich. Schnelle richtige Antworten können zwei Stufen gewinnen, normale eine. Langsame gewinnen beim Abrufwissen (etwa Einmaleins, Hunderter, Quadrate) keine Stufe; Kapitelaufgaben (`curriculum_*`), schriftliche und halbschriftliche Division sowie Division mit Rest steigen auch bei langem Rechnen um eine Stufe; Fehler setzen die richtige Folge zurück und senken um zwei Stufen. Reaktionszeit hat hier also eine andere Bedeutung als im Vokabeltrainer. Anzeigen von Rechenwegen verwenden `·` und `:`, gespeicherte IDs behalten ASCII-`x`.
 
 Neue-Aufgaben-Limit gilt pro Runde. `newFactsPerDay` bleibt nur als Kompatibilitätsspiegel von `newFactsPerRound` erhalten. Fokussierte Reihenrunden speichern `today.focusTable`; die gewählte Reihe kommt aus `enabledTables`, der zweite Faktor aber aus dem ganzen konfigurierten Zahlenbereich. Fällige Wiederholungen haben Vorrang, die übrigen Plätze werden mit verschiedenen Reihenmitgliedern gefüllt.
 
@@ -298,9 +298,19 @@ Aktueller Wurzelschlüssel ist `km_1x1_trainer_v2`; `km_1x1_trainer_v1` dient al
 
 Backups sind lokal erzeugte JSON-Dateien und werden vor Übernahme geprüft. Neue Lern- oder Rekordfelder brauchen Normalisierung und Import-/Exportunterstützung. `gamesPlayed` beginnt bei Migration mit null und `gamesTrackedSince`; historische Spielzahlen dürfen nicht aus Belohnungen geschätzt werden. Der Eltern-PIN ist eine lokale Bedienungssperre und keine Zugriffskontrolle gegen Personen mit Browser-/Dateizugriff.
 
+**Ladefehler.** Lässt sich der gespeicherte Bestand nicht lesen (beschädigtes JSON, unbekannte Struktur, unpassende Skriptstände), setzt `loadRoot()` `loadFailed`: Die gespeicherte Zeichenkette bleibt unverändert, eine Kopie liegt unter `km_1x1_trainer_v2_unlesbar`, ein Hinweis erscheint und es wird nichts gespeichert. „Exportieren“ gibt dann die gespeicherten Rohdaten aus; ein gültiger Import beendet den Zustand. Scheitert nur das Schreiben (voller Speicher), läuft die Runde weiter und ein Hinweis erscheint. Hat ein anderer Tab gespeichert, schreibt der veraltete Tab nicht mehr und lädt bei der nächsten Benutzung neu. Beim Speichern entfallen unbenutzte Rechenarten je Verlaufstag; `normalizeProfile()` ergänzt sie wieder.
+
+**Backup-Herkunft.** Exporte tragen `app: "mathTrainer"`. Der Import lehnt fremde Kennungen (etwa eine Vokabeltrainer-Sicherung) und Profile ohne `facts` ab; ältere Sicherungen ohne Kennung bleiben lesbar.
+
+**Tageswechsel.** Bleibt die App über Mitternacht offen, beginnt die nächste Runde den neuen Tag (keine Bonusrunde von gestern); beim Zurückkehren auf die Startseite wird sie neu aufgebaut.
+
+**Zahleneingabe.** Leerzeichen und Tausenderpunkte in Kapitelaufgaben (`12.000`, `12 000`) zählen als richtige Schreibweise.
+
 ## Technischer Deep-Dive – Belohnungen, Canvas und Spielphysik
 
 Die ursprünglichen zwölf Canvas-Spiele teilen Lebenszyklus, Pause, erste-Spielaktion-Buchung, Profilrekorde und Touchabbildung. Das dreizehnte Spiel, Frog Punch, verwendet SVG-/DOM-Ziele und drei Zeitrunden; es ist in dieselbe Auswahl, Pause und Kontingentbuchung integriert. Als vierzehntes Spiel ergänzt Chicken Shooter eine eigenständige 90-Sekunden-Partie mit saisonalem Hühnerhof und eigener Top-5-Liste. Die ursprünglichen Spiele liegen in `app.js`, Doodle/2048/Pac-Man/Asteroids in `arcade-extra.js` mit `VocabArcade.create()` als Schnittstelle. Ein Spiel auf der Auswahlseite zu öffnen bucht noch nichts ab. Aktive Spielzeit und Versuchszahl werden unabhängig vom Öffnen der Spielauswahl geführt. Eine Verlängerung derselben Welt wie in Vocabulator ist hier nicht implementiert.
+
+Hat ein Lauf mit angebuchtem Kontingent begonnen, fragt der Zurück-Pfeil zuvor „Spiel beenden?“ (Weiterspielen oder Beenden); das Spiel ist währenddessen pausiert, Demos und beendete Spiele fragen nicht. Auf hohen Bildschirmen zeigt Gravity Run nur den Teil der Welt ab 190 Einheiten von links (hinter der Figur); Hindernisse, Tempo und Kollisionen bleiben unverändert. Die Pfeiltasten von Cleo reagieren beim Drücken, nicht erst beim Loslassen.
 
 Bei Dino, Flattervogel, Turmbauer und Gravity Run schreibt die Spielschleife Zeit, Punkte und andere Anzeigen nur bei geändertem Text ins DOM.
 
@@ -308,7 +318,7 @@ Bei Dino, Flattervogel, Turmbauer und Gravity Run schreibt die Spielschleife Zei
 
 Beide Spiele bieten eine Partie mit bis zu fünf aktiven Minuten. Es gibt keine Frist für einzelne Züge. Beim Öffnen erscheint die Spielanleitung. Die erste Spielaktion löst eine verdiente Belohnung ein. Die Direktstarter [Kugel-Merge](merge.html) und [Blockhafen](harbor.html) öffnen kostenlose Offline-Demos ohne Änderung der Profilrekorde.
 
-**Kugel-Merge.** Zum Zielen im Glas ziehen und zum Abwerfen loslassen. Alternativ mit den Pfeiltasten zielen und mit der Leertaste abwerfen. Das erste Paar besteht aus zwei Zweien. Berühren sich gleiche Zahlen, entsteht eine doppelt so große Zahl, deren Wert als Punkte zählt. Auch eine soeben entstandene Kugel kann gleich weiter verschmelzen. Oben rechts steht die nächste Kugel. Das erste Ziel ist eine 16. Ab einer selbst gebauten 32 können auch Achter fallen. Die wachsenden Kugeln brauchen Platz. Bleibt der Stapel über der gestrichelten Linie, endet die Partie.
+**Kugel-Merge.** Zum Zielen im Glas ziehen und zum Abwerfen loslassen. Alternativ mit den Pfeiltasten zielen und mit der Leertaste abwerfen. Das erste Paar besteht aus zwei Zweien. Berühren sich gleiche Zahlen, entsteht eine doppelt so große Zahl, deren Wert als Punkte zählt. Auch eine soeben entstandene Kugel kann gleich weiter verschmelzen. Oben rechts steht die nächste Kugel. Das erste Ziel ist eine 16. Ab einer selbst gebauten 32 können auch Achter fallen. Die wachsenden Kugeln brauchen Platz. Bleibt der Stapel über der gestrichelten Linie, endet die Partie. Die Linie liegt 56 Einheiten tiefer als im Kern-Standard (Höhe 230).
 
 **Blockhafen.** Eine der drei Frachten wählen und auf dem 8 × 8 Felder großen Kai platzieren. Dazu auf das linke obere Zielfeld der Form tippen oder die Fracht dorthin ziehen. „Drehen“ dreht die ausgewählte Fracht um 90 Grad. An der Tastatur wechselt N die Fracht, R dreht, die Pfeile bewegen die Vorschau, die Leertaste setzt. Die erste Dreierkiste kann die unterste Reihe schließen. Jede volle Reihe oder Spalte wird geräumt. Ein gelegtes Feld zählt einen Punkt. Eine geräumte Linie gibt zehn Zusatzpunkte, zwei im selben Zug geben vierzig. Erst nach der dritten Platzierung kommt neue Fracht. Ab der dritten Lieferung kommen längere und verzweigte Formen hinzu, ab der fünften auch ein Fünferwinkel. Die Partie endet, wenn keine verbliebene Fracht in irgendeiner Drehung passt.
 
@@ -318,7 +328,7 @@ Beide Spiele bieten eine Partie mit bis zu fünf aktiven Minuten. Es gibt keine 
 
 Die drei Spiele stammen aus Vocabulator `dd849bd` (Version 66, MIT). Sie verwenden die übernommenen Canvas-Grafiken, Physik, Eingaberegeln und mobilen Spielflächen. Im Mathetrainer teilen sie sich mit den vorhandenen Spielen die Kontingentbuchung bei der ersten Spielaktion, Pause und drei Minuten aktive Spielzeit.
 
-- **Mini-Golf** bietet sechs Bahnen mit eigenen Hindernissen, darunter Mühle, Sprungschanze und Burgtunnel. Im Spielfeld zurückziehen und loslassen. Per Tastatur mit links/rechts zielen, mit hoch/runter die Kraft wählen und mit der Leertaste schlagen. Nach sechs erfolglosen Schlägen ist ein Versuch verbraucht.
+- **Mini-Golf** bietet sechs Bahnen mit eigenen Hindernissen, darunter Mühle, Sprungschanze und Burgtunnel. Im Spielfeld zurückziehen und loslassen. Per Tastatur mit links/rechts zielen, mit hoch/runter die Kraft wählen und mit der Leertaste schlagen. Nach sechs erfolglosen Schlägen ist ein Versuch verbraucht. Auf Mühlenhof und Steilkurve zeigen weiße Punkte den Weg (Bande bzw. U-Kurve) und Ziel und Kraft sind dafür voreingestellt; der Becher fängt Bälle bis 20 Einheiten Abstand und Tempo 400.
 - **Schatzgreifer** startet beim ersten Tippen auf das Spielfeld oder per Leertaste. Weitere Eingaben lassen den Greifer ausfahren. Acht Fische schwimmen in eigenen Tiefen; ihre Punktzahl steht auf dem Fisch. Die Tiefe bestimmt die höchstmögliche Größe: oben nur kleine, in der Mitte auch mittlere und große, ganz unten auch riesige – kleine kommen überall vor. Je tiefer, desto langsamer (von 140 bis 42 Spieleinheiten je Sekunde). Gefangene Fische schwimmen von der Seite wieder herein. Die Punkte sind Tiefenwert (10 bis 60) mal Größe (klein 1, mittel 2, groß 3, riesig 5), also bei gleicher Größe unten mehr, höchstens 300. Der Haken fängt das Erste, was er berührt, für die tiefen Fische braucht es also eine Lücke darüber. Große Fische werden langsamer eingeholt; wertvolle kommen später wieder (nach `Punkte / 20` Sekunden, mindestens 3,5), oft in anderer Größe. Truhe (100), Perlen (30), Stiefel (−35) und Dose (−20) liegen am Grund, die Krabbe trägt einen Schatz (200). Die drei aktiven Minuten begrenzen die Runde.
 
   Für Spannung sorgen vier Ereignisse:
@@ -458,18 +468,45 @@ Beim Wechsel ins Blattarchiv gibt der Editor die Strichliste, den Wiederholen-St
 
 ## Technischer Deep-Dive – Offline, Aktualisierung und Hosting
 
-`sw.js` installiert eine feste App-Dateiliste unter `1x1-trainer-v86`, entfernt alte Cacheversionen dieses Projekts und verwendet anschließend Netzwerk zuerst mit Cache-Fallback für die aufgelisteten App-Dateien. Bei Netzfehlern und HTTP-5xx liefert er die vorhandene Kopie aus dem aktuellen Projektcache. Offline-Demoaufrufe mit Query-Parametern nutzen die gecachte Startseite. Erfolgreiche direkte Abrufe aktualisieren den Cache, fehlende Skripte behalten ihren Fehlerstatus. Das Manifest und die Icons erlauben eine Home-Bildschirm-Installation. Zuverlässiger Service-Worker-Betrieb benötigt localhost oder HTTPS; HTTP auf einer Pi-LAN-IP allein garantiert keine Offline-PWA auf iOS.
+`sw.js` installiert eine feste App-Dateiliste unter `1x1-trainer-v87`, entfernt alte Cacheversionen dieses Projekts und verwendet anschließend Netzwerk zuerst mit Cache-Fallback für die aufgelisteten App-Dateien. Skripte und Stylesheet tragen die Version in der Adresse (`app.js?v=87`) in `index.html` und `sw.js`; beide bei jeder Veröffentlichung gemeinsam erhöhen. Eine dem Worker unbekannte Version wird nie mit einer anderen beantwortet. Bei Netzfehlern und HTTP-5xx liefert er die vorhandene Kopie aus dem aktuellen Projektcache. Offline-Demoaufrufe mit Query-Parametern nutzen die gecachte Startseite. Erfolgreiche direkte Abrufe aktualisieren den Cache, fehlende Skripte behalten ihren Fehlerstatus. Das Manifest und die Icons erlauben eine Home-Bildschirm-Installation. Zuverlässiger Service-Worker-Betrieb benötigt localhost oder HTTPS; HTTP auf einer Pi-LAN-IP allein garantiert keine Offline-PWA auf iOS.
 
 Statische Bereitstellung benötigt keinen Appprozess. Für einen dauerhaft laufenden Pi sind nginx/Apache oder ein ausdrücklich eingerichteter systemd-Testserver möglich. Der vorhandene Pages-Workflow veröffentlicht bei Push auf `main` das Repository als statische Seite. Vor Veröffentlichung daher den ausgelieferten Dateiumfang prüfen; technische Dokumentation mit privaten Projektpfaden ist nicht automatisch für die Öffentlichkeit bestimmt. Diese Dokumentationsarbeit löst keinen Push oder Deployment aus.
+
+## Spielbedienung – versehentliche Eingaben und Querformat
+
+- Nach einem Fehlversuch zählt der nächste Tipp erst nach 0,6 Sekunden.
+- Pac-Man startet auch durch Antippen. In Blockhafen und Kugel-Merge schließt der erste Tipp nur die Hinweiskarte. Mini-Golf lässt sich auch von der Karte aus ziehen.
+- Hinweise zur Tastatur erscheinen nur bei Geräten mit Maus/Trackpad.
+- Auf dem Jahrmarkt-Flippertisch nimmt eine Achterbahn die Kugel erst nach einem neuen Flipperdruck seit der letzten Fahrt an; ohne Eingaben läuft die Kugel ab.
+- Im Querformat bleibt das Feld von Metro Run, Doodle Jump und Flipper hochkant. Bei niedriger Höhe stehen Anzeige und Tasten neben dem Feld. Beim Drehen des Geräts pausiert ein laufendes Spiel.
+
+## Gemeinsamer Spielekern (`arcade/`)
+
+Die neunzehn Spiele liegen in `arcade/`. Diese Dateien sind erzeugte Kopien des lokalen Nachbarordners `arcade-core` und werden hier nicht von Hand geändert; `node tests/arcade-sync.test.js` meldet Abweichungen von den Prüfsummen in `arcade/MANIFEST.json`.
+
+| Datei | Aufgabe |
+| --- | --- |
+| `arcade/runtime.js` | Spielablauf (Kontingent, Zeit, Versuche, Rekorde, Pause, Canvas, Eingabe, Saisons) und die Spiele, die früher in `app.js` standen |
+| `arcade/records.js` | Gespeicherte Namen und Formate der Rekorde und Top-5-Listen |
+| `arcade/arcade-extra.js`, `frog-punch.js`, `chicken-shooter.js` | Spielmodelle |
+
+`app.js` übergibt ein Objekt `arcadeHost` mit Profilzugriff (`reward()` immer als Abfrage, weil Profilwechsel und Import das Objekt ersetzen), Kontingentabbuchung, Regeln (`timeExtension`, `durationMs`, `maxAttempts`), Aussehen, Texten und Oberflächenfunktionen. Der Kern greift weder auf den Browser-Speicher noch auf das Netz zu. Eigene Regeln und das eigene Halloween-Aussehen bleiben so je App erhalten.
+
+Spiele ändern: in `arcade-core/src/` bearbeiten, `python3 arcade-core/sync.py <App-Ordner>` ausführen (`--check` zeigt nur Abweichungen), alle `tests/*.test.js` laufen lassen und vor einer Veröffentlichung die Versionskennung in `index.html` und `sw.js` erhöhen. Eine neue Datei muss zusätzlich in `index.html`, `sw.js` und die Tests eingetragen werden. Spielregeln dieser App prüft `tests/arcade-rules.test.js`; `tests/arcade-boot.js` und `tests/arcade-hook.js` sind die zugehörigen Testhelfer.
 
 ## Tests und Fehlersuche
 
 ```sh
 node tests/learning-modes.test.js
+node tests/arcade-sync.test.js
+node tests/arcade-rules.test.js
+node tests/arcade-snow.test.js
 node tests/arcade-extra.test.js
 node tests/frog-punch.test.js
 node tests/curriculum-grade4.test.js
 node tests/offline.test.js
+node tests/chicken-shooter.test.js
+node tests/regression.test.js
 ```
 
 Die Lernmodustests prüfen Generatoren, Antworten, Wiederholungen, Belohnungen, Migration und Rundenabschluss mit einem DOM-Ersatz. Die Arcadetests prüfen echte Mechanikinvarianten wie 2048-Verschmelzen, erreichbare Plattformen und Labyrinthverbindungen. Frog-Punch-Tests prüfen 750-ms-Einzelfenster und Einsekunden-Paare, Doppelwellen, drei Zeitrunden, Punktzählung, Pause und sichere Top-5-Sortierung; die App-Integration prüft Kontingent, Demo-Isolation, Konfetti, Backup und Hervorhebung. Offlineprüfungen kontrollieren Appdateien/Cacheintegration. Diese Prüfungen ersetzen keine Sichtprüfung auf einem physischen iPhone/iPad.
@@ -923,7 +960,8 @@ sudo systemctl enable --now mathserver
 
 ```bash
 sudo apt install nginx
-sudo cp index.html styles.css app.js arcade-extra.js frog-punch.js frog.html icons.svg flappy.html tower.html gravity.html brick.html snake.html snow.html runner.html doodle.html tiles.html maze.html asteroid.html manifest.json sw.js icon-192.png icon-512.png /var/www/html/
+sudo cp -r arcade /var/www/html/
+sudo cp index.html styles.css app.js curriculum.js blank-paper.js chicken.html frog.html golf.html grab.html pinball.html merge.html harbor.html icons.svg flappy.html tower.html gravity.html brick.html snake.html snow.html runner.html doodle.html tiles.html maze.html asteroid.html manifest.json sw.js icon-192.png icon-512.png /var/www/html/
 ```
 
 Danach ist die Seite über `http://<pi-ip>/` erreichbar.

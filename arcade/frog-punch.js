@@ -1,4 +1,5 @@
-(function(){
+/* Frog Punch, MIT. */
+(function(global){
   'use strict';
   // Active simulation time only; the host owns pause, animation frames and rewards.
   var DURATION=40,COUNT=15;
@@ -52,5 +53,6 @@
       seen[e.id]=true;return true;
     }).map(function(e,i){return {id:e.id,at:e.at,score:e.score,order:i};}).sort(function(a,b){return b.score-a.score||b.at-a.at||a.order-b.order;}).slice(0,5).map(function(e){return {id:e.id,at:e.at,score:e.score};});
   }
-  window.FrogPunch={create:create,beginRound:beginRound,advance:advance,hit:hit,pose:pose,topFive:topFive,duration:DURATION,count:COUNT};
-})();
+  var api={create:create,beginRound:beginRound,advance:advance,hit:hit,pose:pose,topFive:topFive,duration:DURATION,count:COUNT};
+  if(typeof module!=='undefined'&&module.exports)module.exports=api;else global.FrogPunch=api;
+})(typeof window!=='undefined'?window:this);

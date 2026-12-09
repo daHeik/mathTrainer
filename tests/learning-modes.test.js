@@ -25,13 +25,18 @@ function Element(){
   };
 }
 Element.prototype.addEventListener = function(name, callback){ this.events[name] = callback; };
-Element.prototype.appendChild = function(child){ this.children.push(child); };
+Element.prototype.appendChild = function(child){ this.children.push(child); child.parentNode = this; };
 Element.prototype.setAttribute = function(key,value){this.attributes[key]=String(value);};
 Element.prototype.removeAttribute = function(key){delete this.attributes[key];};
 Element.prototype.getAttribute = function(key){ return this.attributes[key] || ''; };
 Element.prototype.getClientRects = function(){return [{}];};
 Element.prototype.blur = function(){};
-Element.prototype.remove = function(){ this.removed = true; };
+Element.prototype.remove = function(){ this.removed = true; var list = this.parentNode && this.parentNode.children, at = list ? list.indexOf(this) : -1; if (at >= 0) list.splice(at, 1); };
+function pressHome(id){
+  elements[id].events.click();
+  var screen = elements['screen-' + id.replace('HomeBtn','')], last = screen && screen.children[screen.children.length - 1];
+  if (last && last.className === 'game-leave-overlay') last.children[0].children[3].events.click();
+}
 Element.prototype.getContext = function(){
   return new Proxy({
     measureText:function(){ return { width:1 }; },
@@ -66,6 +71,7 @@ Array.from(html.matchAll(/<canvas\b[^>]*\bid="([^"]+)"[^>]*>/g)).forEach(functio
   if(height)elements[match[1]].height=Number(height[1]);
 });
 var storage = {};
+var retryWait = 0; // advanced to get past the retry card delay
 var timers = [];
 var documentKeydowns = [];
 var context = {
@@ -88,7 +94,7 @@ var context = {
   },
   window:{ scrollTo:function(){}, addEventListener:function(){} },
   localStorage:{ getItem:function(key){ return storage[key] || null; }, setItem:function(key, value){ storage[key] = value; } },
-  performance:{ now:function(){ return 1; } },
+  performance:{ now:function(){ return 1 + retryWait; } },
   location:{ search:'', protocol:'file:' }, navigator:{},
   setTimeout:function(callback){ timers.push(callback); },
   clearTimeout:function(){},
@@ -96,12 +102,16 @@ var context = {
 };
 vm.createContext(context);
 vm.runInContext(fs.readFileSync(path.join(__dirname,'..','curriculum.js'),'utf8'),context);
-vm.runInContext(fs.readFileSync(path.join(__dirname,'..','arcade-extra.js'),'utf8'),context);
+vm.runInContext(fs.readFileSync(path.join(__dirname,'..','arcade','records.js'),'utf8'),context);
+context.ArcadeRecords=context.window.ArcadeRecords;
+vm.runInContext(fs.readFileSync(path.join(__dirname,'..','arcade','arcade-extra.js'),'utf8'),context);
 context.VocabArcade=context.window.VocabArcade;
-vm.runInContext(fs.readFileSync(path.join(__dirname,'..','frog-punch.js'),'utf8'),context);
+vm.runInContext(fs.readFileSync(path.join(__dirname,'..','arcade','frog-punch.js'),'utf8'),context);
 context.FrogPunch=context.window.FrogPunch;
-vm.runInContext(fs.readFileSync(path.join(__dirname,'..','chicken-shooter.js'),'utf8'),context);
+vm.runInContext(fs.readFileSync(path.join(__dirname,'..','arcade','chicken-shooter.js'),'utf8'),context);
 context.ChickenShooter=context.window.ChickenShooter;
+vm.runInContext(require('./arcade-hook')(),context);
+context.ArcadeRuntime=context.window.ArcadeRuntime;
 source = source.replace(/\}\)\(\);\s*$/, [
   'globalThis.testApi = {',
   'defaultProfile:defaultProfile, normalizeProfile:normalizeProfile, ensureFactPool:ensureFactPool,',
@@ -803,7 +813,7 @@ api.ensureFactPool();
   assert.strictEqual(gameProfile.reward.availablePlays, playsBefore);
   assert(screen.classList.contains('game-immersive'));
   // Simply opening and leaving does not spend a play.
-  elements[spec[1] + 'HomeBtn'].events.click();
+  pressHome(spec[1] + 'HomeBtn');
   assert.strictEqual(gameProfile.reward.availablePlays, playsBefore);
   assert(!screen.classList.contains('game-immersive'));
   choose.events.click();
@@ -833,7 +843,9 @@ api.ensureFactPool();
     api.arcadeHud('brick');
     assert.strictEqual(elements.brickTime.textContent, '2:00');
     api.loseArcadeAttempt('brick');
+    retryWait = 700;
     assert(api.beginArcadeAttempt('brick'), 'Bricks allows another attempt before five minutes');
+    retryWait = 0;
     assert.strictEqual(gameProfile.reward.availablePlays, playsBefore - 1);
   }
   api.activeGameStep(game, limit / 1000);
@@ -845,7 +857,7 @@ api.ensureFactPool();
   assert(elements['screen-game-choice'].classList.contains('active'));
   assert.strictEqual(api.getConfetti(), null, spec[2] + ' replay must not launch confetti');
   assert.strictEqual(gameProfile.reward.availablePlays, playsBefore - 1);
-  elements[spec[1] + 'HomeBtn'].events.click();
+  pressHome(spec[1] + 'HomeBtn');
 });
 elements.navGames.events.click();
 assert(elements['screen-game-choice'].classList.contains('active'));
@@ -893,7 +905,7 @@ assert(Math.abs(brick.ballSpeed - api.brickLevelSpeed(6) * 1.15) < 0.00001);
 var factor = brick.speedFactor;
 brick.level = 7; api.makeBrickLevel(); api.resetBrickBall();
 assert(Math.abs(brick.ballSpeed - api.brickLevelSpeed(7) * factor) < 0.00001);
-elements.brickHomeBtn.events.click();
+pressHome('brickHomeBtn');
 // High-contrast holes break the rail; only Superman draws a bridge across them.
 [0, 332].forEach(function(y){
   var fills = [], labels = [];
@@ -955,20 +967,22 @@ api.placeTowerBlock();
 assert.strictEqual(tower.attempts, 1);
 assert.strictEqual(tower.height, 65);
 assert.strictEqual(tower.cameraY, highCamera);
+retryWait = 700;
 api.placeTowerBlock(); // Continue the same tower, rather than restoring the ground.
+retryWait = 0;
 assert(tower.running);
 assert.strictEqual(tower.cameraY, highCamera);
 var towerCtx = api.towerContext(), originalFillRect = towerCtx.fillRect, fills = [];
 towerCtx.fillRect = function(x,y,w,h){ fills.push({color:this.fillStyle,y:y}); };
 api.drawTowerGame();
 assert(!fills.some(function(fill){ return fill.color === '#b8dc87' || fill.color === '#7fba66'; }));
-elements.towerHomeBtn.events.click();
+pressHome('towerHomeBtn');
 api.startTowerGame(true);
 fills = []; api.drawTowerGame();
 assert.strictEqual(api.games().tower.cameraY, 0);
 assert(fills.some(function(fill){ return fill.color === '#b8dc87' && fill.y === 465; }));
 towerCtx.fillRect = originalFillRect;
-elements.towerHomeBtn.events.click();
+pressHome('towerHomeBtn');
 console.log('Tower: stable world coordinates, moving scenery, grass removal and altitude events through floor 65 OK');
 // Snow: every landed flip adds 20 percentage points; active whole seconds lose 1.
 api.startArcadeGame('snow', true);
@@ -1051,10 +1065,10 @@ assert(snow.rocks[0].x >= snow.distance + lookAhead, 'Fast terrain must spawn wi
   assert.strictEqual(g.attempts, spec.breaks ? 0 : 1);
   if (spec.breaks) assert.strictEqual(g.score, 30);
 });
-elements.snowHomeBtn.events.click();
+pressHome('snowHomeBtn');
 api.startArcadeGame('snow', true);
 assert.strictEqual(api.snowSpeedPercent(api.games().snow), 100);
-elements.snowHomeBtn.events.click();
+pressHome('snowHomeBtn');
 console.log('Snow: landed-flip boosts, active-time decay, 100..200% caps, jump physics and 150% rock collisions OK');
 // The right edge leads the camera before the rider reaches a downhill ravine.
 api.startArcadeGame('snow',true);
@@ -1100,7 +1114,7 @@ assert(snow.player.y-12-snow.cameraY>=72);
   assert(snow.player.y-12-snow.cameraY>=height*.2-1e-7);
 });
 elements.snowCanvas.viewHeight=originalSnowHeight;
-elements.snowHomeBtn.events.click();
+pressHome('snowHomeBtn');
 console.log('Snow camera: right-edge lookahead with rider priority, 20..80% grounded/grinding, 20..90% jumps, portrait and immediate clamps OK');
 // A successful landing grants one active second of rock smashing at base speed.
 api.startArcadeGame('snow',true);
@@ -1129,7 +1143,7 @@ api.stepGame('snow',.11);
 snow.rocks=[{x:snow.distance+155,w:40,h:35}];
 api.stepGame('snow',.001);
 assert.strictEqual(snow.attempts,1,'Normal rock collision resumes after the window');
-elements.snowHomeBtn.events.click();
+pressHome('snowHomeBtn');
 console.log('Snow landing: one active second of rock smashing, including landing frame and pause OK');
 // Base speed never grows with elapsed time. Each chase locks its starting speed.
 api.startArcadeGame('snow',true);snow=api.games().snow;
@@ -1153,7 +1167,7 @@ assert.strictEqual(snow.chaser.speed,302,'Next chase samples its own starting ri
 api.updateSnowChaser(snow,1);assert.strictEqual(snow.chaser.gap,164,'Below the cap the chaser still gains ground');
 snow.chaser=null;snow.nextChaseAt=snow.elapsed;snow.speedPercent=200;api.updateSnowChaser(snow,0);
 assert(Math.abs(snow.chaser.speed-400.4)<1e-8,'A chase starting at maximum boost is capped too');
-elements.snowHomeBtn.events.click();
+pressHome('snowHomeBtn');
 console.log('Snow pace: fixed base speed, locked initial pace plus 16px/s capped at two-flip speed, later boost/decay and max-boost starts OK');
 // Cleo glides along locked grid segments, with only one future turn buffered.
 api.startArcadeGame('snake', true);
@@ -1191,7 +1205,7 @@ cleoPoint(0,8,10.5);
 api.resumeGame(elements['screen-snake']);
 api.stepGame('snake',cleoStep/2);
 cleoPoint(0,8,11);
-elements.snakeHomeBtn.events.click();
+pressHome('snakeHomeBtn');
 
 // Every wrapping direction interpolates across the seam, not across the board.
 [
@@ -1212,7 +1226,7 @@ elements.snakeHomeBtn.events.click();
   delete cleo.ctx.translate;
   api.stepGame('snake',duration/2);
   cleoPoint(0,(spec.x+spec.dx+20)%20,(spec.y+spec.dy+20)%20);
-  elements.snakeHomeBtn.events.click();
+  pressHome('snakeHomeBtn');
 });
 
 // Eating and collisions happen at arrival, not when rendering begins moving.
@@ -1234,12 +1248,12 @@ assert.strictEqual(cleo.attempts,1);
 assert.strictEqual(cleo.tick,0);
 assert.strictEqual(cleo.stepDuration,0);
 assert.strictEqual(cleo.turns.length,0);
-elements.snakeHomeBtn.events.click();
+pressHome('snakeHomeBtn');
 api.startArcadeGame('snake',true);cleo=api.games().snake;
 cleo.food={x:0,y:0};api.beginArcadeAttempt('snake');
 api.stepGame('snake',api.snakeStepTime(cleo)*2.5);
 cleoPoint(0,9.5,10); // Catch-up can cross several cells without losing remainder.
-elements.snakeHomeBtn.events.click();
+pressHome('snakeHomeBtn');
 console.log('Cleo: smooth grid movement, one buffered turn, corners, wrap rendering, pause, food and collisions OK');
 // Metro Run: integration and real world-preserving collision/collectible paths.
 var metroProfile=api.getState();metroProfile.reward.availablePlays=1;elements.chooseRunnerBtn.click();var metro=api.games().runner;
@@ -1256,7 +1270,7 @@ for(var t=0;t<.5;t+=1/60)api.runnerUpdate(1/60);assert.equal(metro.attempts,0);a
 metro=cleanMetro();metro.objects=[{type:'gate',length:2,lane:0,z:.2}];api.runnerAction('slide');api.runnerUpdate(.01);assert.equal(metro.attempts,0);
 metro=cleanMetro();metro.objects=[{type:'train',length:14,lane:0,z:.2},{type:'coin',lane:1,z:90}];metro.distance=0;metro.coins=7;metro.score=140;
 api.runnerUpdate(.01);assert.equal(metro.attempts,1);assert(metro.awaitingStart);assert.equal(metro.coins,7);assert(metro.distance>0);assert.equal(metro.score,140);assert(metro.objects.some(function(o){return o.z===90;}));assert(metro.graceUntil>metro.elapsed);
-var freeze=metro.playTimeMs;api.runnerUpdate(1);assert.equal(metro.playTimeMs,freeze);api.beginArcadeAttempt('runner');assert(metro.running);
+var freeze=metro.playTimeMs;api.runnerUpdate(1);assert.equal(metro.playTimeMs,freeze);retryWait+=700;api.beginArcadeAttempt('runner');retryWait=0;assert(metro.running);
 metro=cleanMetro();metro.objects=[{type:'shield',lane:0,z:.2}];api.runnerUpdate(.01);assert.equal(metro.shieldUntil,metro.elapsed+8);
 metro.objects=[{type:'train',lane:0,z:metro.distance+.2,length:14}];api.runnerUpdate(.01);assert.equal(metro.attempts,0);assert.equal(metro.shieldUntil,0);assert(metro.graceUntil>metro.elapsed);
 metro=cleanMetro();metro.objects=[{type:'magnet',lane:0,z:.2}];api.runnerUpdate(.01);assert.equal(metro.magnetUntil,metro.elapsed+10);
@@ -1270,7 +1284,7 @@ elements.runnerWrap.events.pointerdown(event);elements.runnerWrap.events.pointer
 elements.runnerWrap.getBoundingClientRect=function(){return {width:390,height:650};};api.runnerResize();assert.equal(elements.runnerCanvas.height,800);
 var near=api.runnerProject(metro,1,0),far=api.runnerProject(metro,1,100);assert(near.y>far.y);assert(near.k>far.k);api.runnerDraw();
 elements.runnerWrap.getBoundingClientRect=function(){return {width:800,height:300};};api.runnerResize();assert.equal(elements.runnerCanvas.height,300);api.runnerDraw();
-metro.playTimeMs=180000;api.runArcadeGame('runner',1000);assert.equal(metro.active,false);elements.runnerHomeBtn.click();assert.equal(api.games().runner,null);
+metro.playTimeMs=180000;api.runArcadeGame('runner',1000);assert.equal(metro.active,false);pressHome('runnerHomeBtn');assert.equal(api.games().runner,null);
 assert(api.getState().reward.bestRunnerScore>=140);
 api.getState().reward.availablePlays=0;elements.navGames.click();assert.equal(elements.chooseRunnerBtn.disabled,true);
 console.log('OK: eighth-game rewards/locking, jump/slide/lane rules, continuation, coins/shield/magnet, swipe/cancel, pause/timer, responsive projection and backup record.');
@@ -1305,7 +1319,7 @@ Object.keys(denseRows).forEach(function(key){
   assert(row.length<3||row.some(function(o){return o.type==='barrier'||o.type==='gate';}));
 });
 context.Math.random=savedRandom;
-elements.runnerHomeBtn.events.click();
+pressHome('runnerHomeBtn');
 console.log('Metro perspective, late-stage routes and cosmetic-only Halloween drawing OK');
 // Halloween weather fades slowly, never flashes the full screen and honors reduced motion.
 assert.strictEqual(api.halloweenWeather(0,false).lightning,0);
@@ -1327,18 +1341,19 @@ context.window.matchMedia=function(){return {matches:true};};
 api.drawHalloweenSky(weatherCtx,480,720,12.6,false);
 assert(weatherLines.indexOf('#d4c6ef')===-1,'Reduced motion disables lightning');
 delete context.window.matchMedia;
-// Cleo's pickups are always pumpkins, including replacement food after eating.
+// Cleo rotates six fruits all year; Halloween paints them as pumpkins.
+var fruits=['apple','banana','orange','pear','grapes','lemon'];
 api.startArcadeGame('snake',true);cleo=api.games().snake;
-assert.strictEqual(cleo.food.type,'pumpkin');
-cleo.food={x:8,y:10,type:'pumpkin'};api.beginArcadeAttempt('snake');
+var firstFruit=cleo.food.type;assert(fruits.indexOf(firstFruit)!==-1);
+cleo.food={x:8,y:10,type:firstFruit};api.beginArcadeAttempt('snake');
 api.stepGame('snake',api.snakeStepTime(cleo));
 assert.strictEqual(cleo.score,25);
-assert.strictEqual(cleo.food.type,'pumpkin');
+assert(fruits.indexOf(cleo.food.type)!==-1&&cleo.food.type!==firstFruit,'No fruit twice in a row');
 var pumpkinColors=[],pumpkinCtx=new Element().getContext();
 pumpkinCtx.fill=function(){pumpkinColors.push(pumpkinCtx.fillStyle);};
 api.drawSnakePumpkin(pumpkinCtx,cleo.food);
 assert(pumpkinColors.indexOf('#df6f28')!==-1,'Pumpkin has a distinct orange body');
-elements.snakeHomeBtn.events.click();
+pressHome('snakeHomeBtn');
 console.log('Halloween: slow distant weather, reduced motion, no screen flash, pumpkin rendering and pickups OK');
 // All four new games share real rewards, pause, continuation, records and timers.
 ['doodle','tiles','maze','asteroid'].forEach(function(kind){
@@ -1376,7 +1391,7 @@ console.log('Halloween: slow distant weather, reduced motion, no screen flash, p
  elements[kind+'PauseBtn'].click();api.extras.draw(kind);
  g.score=321;g.playTimeMs=api.gameDurationMs(g);api.runArcadeGame(kind,1000);assert.equal(g.active,false);
  var field={doodle:'bestDoodleScore',tiles:'bestTilesScore',maze:'bestMazeScore',asteroid:'bestAsteroidScore'}[kind];assert.equal(api.getState().reward[field],321);
- elements[kind+'HomeBtn'].click();assert.equal(api.games()[kind],null);
+ pressHome(kind+'HomeBtn');assert.equal(api.games()[kind],null);
 });
 var savedRoot=JSON.parse(storage.km_1x1_trainer_v2);
 var newer=savedRoot.profiles[savedRoot.activeProfileId];
@@ -1516,7 +1531,7 @@ var transforms=[];retina.ctx.setTransform=function(){transforms.push(Array.from(
 assert.strictEqual(transforms[0][0],transforms[0][3]);assert(Math.abs(transforms[0][0]-retina.canvas.width/480)<1e-8);
 api.extras.action('tiles','left',true);retina.playTimeMs=180000;api.runArcadeGame('tiles',1000);assert(retina.active);
 retina.playTimeMs=300000;api.runArcadeGame('tiles',2000);assert(!retina.active);assert(elements.tilesOverlayTitle.textContent.indexOf('Fünf Minuten')!==-1);
-elements.tilesWrap.getBoundingClientRect=oldSlot;elements.tilesCanvas.getBoundingClientRect=oldCanvasSlot;elements.tilesHomeBtn.events.click();
+elements.tilesWrap.getBoundingClientRect=oldSlot;elements.tilesCanvas.getBoundingClientRect=oldCanvasSlot;pressHome('tilesHomeBtn');
 // Each game's bitmap is sharp, while its world dimensions remain logical.
 [
   ['Dino','game','dino'],['Flappy','flappy','flappy'],['Tower','tower','tower'],['Gravity','gravity','gravity'],
@@ -1529,7 +1544,7 @@ elements.tilesWrap.getBoundingClientRect=oldSlot;elements.tilesCanvas.getBoundin
   var before=JSON.stringify([game.player,game.ship,game.board,game.distance]);
   api.prepareGameCanvas(canvas,canvas.getContext('2d'),spec[1]==='gravity'||spec[1]==='snow'?640:480,canvas.viewHeight);
   assert.strictEqual(JSON.stringify([game.player,game.ship,game.board,game.distance]),before);
-  elements[spec[1]+'HomeBtn'].events.click();
+  pressHome(spec[1]+'HomeBtn');
 });
 context.window.devicePixelRatio=1;
 assert(html.includes('user-scalable=no'),'Page zoom stays disabled by product decision (agent.md)');
@@ -1664,7 +1679,7 @@ assert.strictEqual(context.document.documentElement.style['--app-height'],'100dv
 fittingModal.getBoundingClientRect=savedPanelRect;editingField.getBoundingClientRect=savedFieldRect;
 delete fittingModal.scrollTop;fittingModal.scrollTop=0;
 context.requestAnimationFrame=savedRaf;context.cancelAnimationFrame=savedCancel;context.document.documentElement.style.setProperty=savedSetStyle;
-elements.brickHomeBtn.click();
+pressHome('brickHomeBtn');
 console.log('Viewport: no typing/subpixel CSS or scroll writes, coalesced resize, covered input reveal and no canvas reset on scroll OK');
 
 // Shared local-date seasons: annual inclusive starts, exclusive ends, midnight.
@@ -1728,7 +1743,7 @@ function seasonalWorld(game){
     if(spec[2]==='gravity')api.gravityContext(originalCtx);else if(originalCtx)game.ctx=originalCtx;
     assert.strictEqual(JSON.stringify(seasonProfile.config.avatar),identity,'Season does not overwrite chosen avatar outfit');
   });
-  elements[spec[1]+'HomeBtn'].click();
+  pressHome(spec[1]+'HomeBtn');
 });
 seasonalPaint=[];seasonDate(11,1);api.streetDraw({ctx:seasonalCtx,elapsed:30,distance:0,viewHeight:360},300,1,0);
 assert(!seasonalPaint.some(function(op){return op[0]==='fillText';}));
@@ -2223,7 +2238,7 @@ var caughtChase=startSnowChase();caughtChase.chaser.gap=1;caughtChase.chaser.spe
 api.updateSnowChaser(caughtChase,.1);assert.strictEqual(caughtChase.attempts,1,'Physical contact still loses an attempt, including at the deadline');
 assert.strictEqual(caughtChase.chaserFall,null);assert.strictEqual(caughtChase.chaser,null);assert.strictEqual(caughtChase.score,0);
 assert.strictEqual(caughtChase.nextChaseAt,caughtChase.elapsed+30,'Recovery schedules a new pursuit');
-elements.snowHomeBtn.click();
+pressHome('snowHomeBtn');
 console.log('Snow finite chase: minimum 20 active seconds then next existing ravine, +250 once, draw motion, pause freeze, cooldown and caught/recovery rules OK');
 
 // 2048: a tap starts exactly one paid attempt without moving the board. An
@@ -2259,7 +2274,7 @@ elements.tilesWrap.events.pointerdown(tilesTap);elements.tilesWrap.events.pointe
 api.extras.update('tiles',1);assert.strictEqual(api.beginArcadeAttempt('tiles'),false);
 assert.strictEqual(JSON.stringify([singleTiles.board,singleTiles.score,singleTiles.moves,singleTiles.playTimeMs]),endedTiles);
 assert.strictEqual(tilesProfile.reward.availablePlays,1);
-assert(tilesProfile.reward.bestTilesScore>=999);elements.tilesHomeBtn.click();
+assert(tilesProfile.reward.bestTilesScore>=999);pressHome('tilesHomeBtn');
 console.log('2048 lifecycle: tap starts one paid attempt, free cells/full merge stay playable, blocked full board ends intact and rejects later input/ticks/restart OK');
 
 
@@ -2298,7 +2313,7 @@ waitingRavine.player.grounded=false;waitingRavine.player.y=130;waitingRavine.pla
 waitingRavine.gaps=[{x:780,w:80}];api.stepGame('snow',.1);
 assert.strictEqual(waitingRavine.attempts,0);assert.strictEqual(waitingRavine.chaser,null);
 assert(waitingRavine.chaserFall);assert.strictEqual(waitingRavine.chaserFall.x,780);
-elements.snowHomeBtn.click();
+pressHome('snowHomeBtn');
 console.log('Snow chaser contact: waits beneath jumps/grinds, clamps horizontal catch-up, descending/ground contact, pause/grace and renewed separation OK');
 
 
@@ -2332,7 +2347,7 @@ boostedRunway.patternBag=['doubleDrop','ravine'];boostedRunway.speedPercent=100;
 var reservedLanding=boostedRunway.safeLandingUntilX;
 boostedRunway.speedPercent=200;boostedRunway.distance+=700;api.spawnSnowTerrain();
 assert(boostedRunway.gaps[0].x>=reservedLanding);
-elements.snowHomeBtn.click();
+pressHome('snowHomeBtn');
 console.log('Snow terrain: ramp/double-ramp/garland/village/ravine landing reserves at 100..200%, pruning, mid-flight boost, visible paired ravine and intervening scenery OK');
 
 // Chicken Shooter follows reward, profile, pause and complete-game ranking contracts.
@@ -2356,7 +2371,7 @@ assert.strictEqual(elements.chickenScore.textContent, 'Punkte: -100');
 assert.strictEqual(elements.chickenReloadBtn.textContent, 'Nachladen · 5/6');
 elements.chickenReloadBtn.click();
 assert.strictEqual(sameFrameChicken.elapsed, 0);
-assert.strictEqual(sameFrameChicken.paintKey, previousPaintKey);
+assert.notStrictEqual(sameFrameChicken.paintKey, previousPaintKey, 'Reload repaints the field at once');
 assert.strictEqual(elements.chickenReloadBtn.textContent, 'Lädt nach …');
 api.stopChickenGame();
 console.log('Chicken Shooter HUD: manual reload updates its label even before the next paint');
@@ -2543,7 +2558,7 @@ function gameKey(target, key, repeat){
   api.resumeGame(screen);
   assert.strictEqual(gameKey(wrap, spec[3], true), true);
   assert.notStrictEqual(actionState(), before, 'Existing arrow action still accepts repeats');
-  elements[prefix + 'HomeBtn'].click();
+  pressHome(prefix + 'HomeBtn');
 });
 console.log('Dino, Flappy and Tower: keyboard start, one Space action, native toolbar controls, pause and arrow mappings OK');
 
@@ -2580,13 +2595,13 @@ console.log('Dino, Flappy and Tower: keyboard start, one Space action, native to
   api.runArcadeGame(kind,1000);
   assert(!game.active);
   assert.strictEqual(reward[record],123);
-  elements[kind+'HomeBtn'].click();
+  pressHome(kind+'HomeBtn');
   api.startArcadeGame(kind,true);
   game=api.games()[kind];
   api.extras.action(kind,action,true);
   assert(game.running);
   game.score=999;
-  elements[kind+'HomeBtn'].click();
+  pressHome(kind+'HomeBtn');
   assert.strictEqual(reward[record],123);
   assert.strictEqual(reward.availablePlays,0);
   var old=api.defaultProfile();
@@ -2609,7 +2624,7 @@ console.log('Dino, Flappy and Tower: keyboard start, one Space action, native to
   assert(!game.keys.right,'Pause releases the flippers');
   elements.pinballPauseBtn.click();
   wrap.events.lostpointercapture({pointerId:3});
-  elements.pinballHomeBtn.click();
+  pressHome('pinballHomeBtn');
 })();
 // Pinball tables: chosen before the first flip, remembered, with separate records.
 (function(){
@@ -2630,7 +2645,7 @@ console.log('Dino, Flappy and Tower: keyboard start, one Space action, native to
   assert.strictEqual(reward.bestPinballFairScore,4321);
   assert.strictEqual(reward.pinballFairLeaderboard[0].score,4321);
   assert.strictEqual(reward.bestPinballScore,orbitBest,'Orbit record is untouched');
-  elements.pinballHomeBtn.click();
+  pressHome('pinballHomeBtn');
   var old=api.defaultProfile();
   delete old.reward.pinballTable;delete old.reward.pinballFairLeaderboard;delete old.reward.bestPinballFairScore;
   api.normalizeProfile(old);
@@ -2640,7 +2655,7 @@ console.log('Dino, Flappy and Tower: keyboard start, one Space action, native to
     api.startArcadeGame('pinball',true);
     elements['pinTable'+t[0]+'Btn'].click();
     assert.strictEqual(api.games().pinball.table.name,t[1]);
-    elements.pinballHomeBtn.click();
+    pressHome('pinballHomeBtn');
     assert.strictEqual(old.reward['bestPinball'+t[2]+'Score'],0);
     assert(Array.isArray(old.reward['pinball'+t[2]+'Leaderboard']));
   });
@@ -2655,11 +2670,11 @@ console.log('Dino, Flappy and Tower: keyboard start, one Space action, native to
   assert.strictEqual(elements.navGamesLabel.textContent,'Spiele (31)');
   api.extras.action('pinball','left',true);
   assert.strictEqual(elements.navGamesLabel.textContent,'Spiele (30)');
-  elements.pinballHomeBtn.click();
+  pressHome('pinballHomeBtn');
   reward.availablePlays=0;
   api.startArcadeGame('pinball',true);
   assert.strictEqual(elements.navGamesLabel.textContent,'Spiele');
-  elements.pinballHomeBtn.click();
+  pressHome('pinballHomeBtn');
   reward.availablePlays=before;
 })();
 // Schatzgreifer keeps its own Top 5 for finished, scored, non-demo games.
@@ -2669,16 +2684,16 @@ console.log('Dino, Flappy and Tower: keyboard start, one Space action, native to
   assert.strictEqual(reward.grabLeaderboard.map(function(e){return e.score;}).join(),'420');
   assert.strictEqual(elements.grabLeaders.children.length,5);
   assert.strictEqual(elements.grabLeaders.children[0].attributes['aria-current'],'true');
-  elements.grabHomeBtn.click();
+  pressHome('grabHomeBtn');
   // A golden fish extends the three minutes.
   api.startArcadeGame('grab',true);var timed=api.games().grab;
   api.extras.action('grab','fire',true);timed.bonusMs=10000;timed.playTimeMs=181000;
   api.extras.update('grab',.05);assert(timed.running,'Bonus time keeps the round going');
   timed.playTimeMs=190000;api.extras.update('grab',.05);assert(!timed.running,'Round ends after the bonus');
-  elements.grabHomeBtn.click();
+  pressHome('grabHomeBtn');
   api.startArcadeGame('grab',true);api.games().grab.score=999;api.finishArcadeGame('grab','Zeit!');
   assert.strictEqual(reward.grabLeaderboard.length,1,'Demo games stay out of the list');
-  elements.grabHomeBtn.click();
+  pressHome('grabHomeBtn');
   assert.strictEqual(api.normalizeProfile(JSON.parse(JSON.stringify(api.getState()))).reward.grabLeaderboard[0].score,420);
 })();
 // Grade 4 Bavaria: preset, upgrade of full plans, written arithmetic and comma answers.

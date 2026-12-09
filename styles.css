@@ -871,7 +871,7 @@ body.focused-view .app-navigation {display:none;}
 }
 .game-immersive .secondary-btn[id$="AgainBtn"] {flex:none;align-self:center;min-height:44px;width:auto;margin:0;padding:8px 14px;font-size:.88rem;}
 .game-immersive.is-paused .game-wrap {pointer-events:none;}
-.game-immersive.is-paused .game-wrap::after {content:'Pausiert';display:grid;place-items:center;position:absolute;inset:0;background:#ffffffdd;color:var(--ink);font-size:1.3rem;font-weight:600;z-index:10;}
+.game-immersive.is-paused .game-wrap::after {content:'Pausiert · Tippe oben auf ▶';display:grid;place-items:center;position:absolute;inset:0;background:#ffffffdd;color:var(--ink);font-size:1.3rem;font-weight:600;z-index:10;}
 .game-immersive.is-paused .snake-controls {pointer-events:none;}
 .game-immersive .snake-controls {width:156px;height:156px;flex:none;margin:0;}
 #screen-snake.game-immersive .game-toolbar {grid-column:1/-1;grid-row:1;}
@@ -1088,7 +1088,7 @@ body.focused-view .app-bar {padding-top:calc(4px + var(--safe-top));padding-bott
 .frog-hint {flex:none;font-size:.72rem;color:#5d765c;text-align:center;margin:0;}
 #screen-frog .confetti-layer {position:absolute;z-index:8;}
 #screen-frog.is-paused .frog-scene {pointer-events:none;}
-#screen-frog.is-paused .frog-scene::after {content:'Pausiert';position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:#f3f6ede8;color:#315546;font-size:1.4rem;font-weight:600;}
+#screen-frog.is-paused .frog-scene::after {content:'Pausiert · Tippe oben auf ▶';position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:#f3f6ede8;color:#315546;font-size:1.4rem;font-weight:600;}
 .frog-leaderboard {flex:none;width:100%;max-width:1100px;}
 .frog-leaderboard h2 {margin:0 0 5px;font-size:.68rem;text-transform:uppercase;letter-spacing:.12em;color:#577251;}
 .frog-leaderboard ol {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:0;padding:0;list-style:none;}
@@ -1260,7 +1260,7 @@ body.learning-input-viewport {position:fixed;top:var(--app-top,0px);left:0;right
 .chicken-scene {position:relative;flex:1 1 0;min-height:180px;width:100%;overflow:hidden;border-radius:22px;background:#bcdde4;}
 #chickenCanvas {display:block;width:100%;height:100%;position:absolute;inset:0;cursor:crosshair;touch-action:manipulation;}
 #chickenCanvas:focus-visible {outline:3px solid #d99c30;outline-offset:-4px;}
-#screen-chicken.is-paused .chicken-scene::after {content:'Pausiert';position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:#f3f6ede8;color:#315546;font-size:1.4rem;}
+#screen-chicken.is-paused .chicken-scene::after {content:'Pausiert · Tippe oben auf ▶';position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:#f3f6ede8;color:#315546;font-size:1.4rem;}
 #chickenReloadBtn {min-height:44px;padding:5px 10px;font-size:.8rem;}
 @media(max-height:500px) and (orientation:landscape){#screen-chicken .frog-hint {display:none;}#screen-chicken .game-hud {gap:5px;}#screen-chicken .frog-leaderboard strong {font-size:.8rem;}#screen-chicken .frog-leaderboard h2 {font-size:.55rem;}#screen-chicken .frog-panel-card {padding:10px 18px;}#screen-chicken .frog-panel h2 {font-size:1.1rem;margin:0 0 4px;}#screen-chicken .frog-panel p {font-size:.75rem;margin-bottom:5px;}#screen-chicken .frog-panel-eyebrow {display:none;} .chicken-scene {min-height:100px;}}
 #screen-chicken .game-hud {align-items:center;flex-wrap:nowrap;}
@@ -1430,3 +1430,47 @@ body.paper-view #app {grid-row:1;}
 .home-topic-group summary h2 { flex:1; min-width:0; }
 .home-topic-group summary::after { flex:none; }
 @media(max-width:360px) { .column-quotient { margin-left:0; } .column-text { padding:0 3px; } }
+
+/* Playtest fixes */
+.keyboard-hint {display:none;}
+@media (hover:hover) and (pointer:fine) {.keyboard-hint {display:inline;}}
+/* The back arrow replaces the label, so its house icon would be a second symbol. */
+.game-immersive .secondary-btn[id$="HomeBtn"] .icon {display:none;}
+/* A pull that starts on the instruction card must aim, not scroll the card. */
+#golfOverlay,#golfOverlay .game-message-card {touch-action:none;}
+/* Landscape. These games draw a 480 unit wide world: keep the field upright, or
+   only a strip of the world is visible (or it is stretched). */
+@media (orientation:landscape) {
+  :is(#screen-runner,#screen-doodle,#screen-pinball).game-immersive .game-wrap {width:auto;max-width:100%;aspect-ratio:2/3;align-self:center;justify-self:center;}
+}
+/* Low landscape (phones): controls move beside the field to give it the full height. */
+@media (orientation:landscape) and (max-height:500px) {
+  :is(#screen-runner,#screen-doodle,#screen-pinball,#screen-golf,#screen-grab,#screen-merge,#screen-harbor).game-immersive.active {display:grid;grid-template-columns:184px minmax(0,1fr);grid-template-rows:44px auto auto minmax(0,1fr);gap:6px 10px;}
+  :is(#screen-runner,#screen-doodle,#screen-pinball,#screen-golf,#screen-grab,#screen-merge,#screen-harbor).game-immersive .game-toolbar {grid-column:1;grid-row:1;}
+  :is(#screen-runner,#screen-doodle,#screen-pinball,#screen-golf,#screen-grab,#screen-merge,#screen-harbor).game-immersive .game-toolbar h1 {visibility:hidden;}
+  :is(#screen-runner,#screen-doodle,#screen-pinball,#screen-golf,#screen-grab,#screen-merge,#screen-harbor).game-immersive .game-hud {grid-column:1;grid-row:2;flex-wrap:wrap;}
+  :is(#screen-runner,#screen-doodle,#screen-pinball,#screen-golf,#screen-grab,#screen-merge,#screen-harbor).game-immersive :is(.classic-controls,.runner-controls) {grid-column:1;grid-row:3;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+  :is(#screen-runner,#screen-doodle,#screen-pinball,#screen-golf,#screen-grab,#screen-merge,#screen-harbor).game-immersive .game-wrap {grid-column:2;grid-row:1/-1;height:100%;min-height:0;}
+  :is(#screen-runner,#screen-doodle,#screen-pinball,#screen-golf,#screen-grab,#screen-merge,#screen-harbor).game-immersive .secondary-btn[id$="AgainBtn"] {grid-column:1;grid-row:4;align-self:end;justify-self:center;}
+  #screen-chicken.game-immersive.active {display:grid;grid-template-columns:150px minmax(0,1fr);grid-template-rows:44px auto minmax(0,1fr);gap:4px 10px;}
+  #screen-chicken .game-toolbar {grid-column:1/-1;grid-row:1;}
+  #screen-chicken .game-hud {grid-column:1;grid-row:2;flex-direction:column;flex-wrap:nowrap;}
+  #screen-chicken .frog-leaderboard {grid-column:1;grid-row:3;align-self:start;width:100%;max-height:100%;margin:0;overflow:auto;}
+  #screen-chicken .chicken-scene {grid-column:2;grid-row:2/-1;justify-self:center;width:100%;max-width:calc((100vh - 70px) * 2);height:100%;min-height:0;}
+}
+@media (orientation:landscape) and (max-height:500px) {
+  /* The upright pinball field is narrow here: keep the table names on one line. */
+  #screen-pinball .pin-tables button {font-size:.72rem;padding:4px 2px;}
+  #screen-pinball .game-overlay {padding:4px;}
+  #screen-pinball .game-overlay .game-message-card {padding:8px;}
+}
+@media (orientation:landscape) and (max-height:500px) {
+  #screen-pinball .game-overlay .game-message-card span {font-size:.76rem;line-height:1.25;}
+}
+
+/* Exit confirmation while a paid run is active (built by arcade/runtime.js). */
+.game-leave-overlay{position:absolute;inset:0;z-index:2000;display:flex;align-items:flex-start;justify-content:center;padding:16px;background:#18223899;}
+.game-leave-overlay .game-time-dialog{max-width:520px;width:100%;max-height:100%;overflow:auto;text-align:center;}
+.game-leave-overlay .game-time-dialog button{display:block;width:100%;margin-top:12px;white-space:normal;}
+.game-leave-overlay .game-time-dialog p{line-height:1.5;}
+@media(max-height:450px){.game-leave-overlay .game-time-dialog{padding:16px;}.game-leave-overlay .game-time-dialog h2{font-size:1.1rem;}.game-leave-overlay .game-time-dialog p{margin:8px 0;}.game-leave-overlay .game-time-dialog button{margin-top:8px;padding:10px;}}

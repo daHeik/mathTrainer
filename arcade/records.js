@@ -1,0 +1,33 @@
+/* Arcade records and Top-5 lists: the stored names and formats. Edit in arcade-core.
+   These names are in users' browser storage. Never rename one. */
+(function(global){
+  'use strict';
+  var RECORDS={dino:'bestDinoScore',flappy:'bestFlappyScore',tower:'bestTowerScore',gravity:'bestGravityScore',brick:'bestBrickScore',snake:'bestSnakeScore',snow:'bestSnowScore',runner:'bestRunnerScore',doodle:'bestDoodleScore',tiles:'bestTilesScore',maze:'bestMazeScore',asteroid:'bestAsteroidScore',golf:'bestGolfScore',grab:'bestGrabScore',pinball:'bestPinballScore',merge:'bestMergeScore',harbor:'bestHarborScore',frog:'bestFrogScore',chicken:'bestChickenScore'};
+  // Each pinball table keeps its own record and Top 5; Orbit-Express uses the original fields.
+  var PIN_SUFFIX={fair:'Fair',clock:'Clock',deep:'Deep'};
+  var BOARDS={brickLeaderboard:'brick',grabLeaderboard:'grab',pinballLeaderboard:'pinball',pinballFairLeaderboard:'pinball',pinballClockLeaderboard:'pinball',pinballDeepLeaderboard:'pinball'};
+  var LEADER_KINDS=['brick','pinball','grab'];
+  function pinSuffix(kind,tableId){return kind==='pinball'&&PIN_SUFFIX[tableId]||'';}
+  function recordKey(kind,tableId){var s=pinSuffix(kind,tableId);return s?'bestPinball'+s+'Score':RECORDS[kind];}
+  function leaderKey(kind,tableId){return kind+pinSuffix(kind,tableId)+'Leaderboard';}
+  function pinTable(id){return PIN_SUFFIX[id]?id:'orbit';}
+  // Valid entries only, best five first. maxScore is optional.
+  function topFive(input,kind,maxScore){
+    var seen={},pattern=new RegExp('^'+kind+'-[a-z0-9-]{1,64}$'),max=maxScore===undefined?Infinity:maxScore;
+    return (Array.isArray(input)?input:[]).filter(function(e){
+      if(!e||!Number.isSafeInteger(e.score)||e.score<0||e.score>max||!Number.isFinite(e.at)||e.at<0||e.at>8640000000000000||typeof e.id!=='string'||!pattern.test(e.id)||seen[e.id])return false;
+      seen[e.id]=true;return true;
+    }).map(function(e,i){return {id:e.id,at:e.at,score:e.score,order:i};}).sort(function(a,b){return b.score-a.score||b.at-a.at||a.order-b.order;}).slice(0,5).map(function(e){return {id:e.id,at:e.at,score:e.score};});
+  }
+  // The game fields of a new profile's reward object. Credits stay with the app.
+  function rewardDefaults(){
+    var reward={};
+    ['dino','flappy','tower','gravity','brick','snake','snow','runner','doodle','tiles','maze','asteroid','golf','grab','pinball','merge','harbor'].forEach(function(kind){reward[RECORDS[kind]]=0;});
+    reward.brickLeaderboard=[];reward.grabLeaderboard=[];reward.pinballLeaderboard=[];reward.pinballTable='orbit';
+    ['fair','clock','deep'].forEach(function(table){reward[recordKey('pinball',table)]=0;reward[leaderKey('pinball',table)]=[];});
+    reward.bestFrogScore=0;reward.frogLeaderboard=[];reward.bestChickenScore=0;reward.chickenLeaderboard=[];
+    return reward;
+  }
+  var api={RECORDS:RECORDS,BOARDS:BOARDS,LEADER_KINDS:LEADER_KINDS,pinSuffix:pinSuffix,recordKey:recordKey,leaderKey:leaderKey,pinTable:pinTable,topFive:topFive,rewardDefaults:rewardDefaults};
+  if(typeof module!=='undefined'&&module.exports)module.exports=api;else global.ArcadeRecords=api;
+})(typeof window!=='undefined'?window:this);

@@ -173,7 +173,7 @@
       else if(type==='sequence'){var jump=pick([500,2000,2500,5000,10000,25000])*(Math.random()<.5?-1:1);a=number(2,6)*100000+number(0,9)*1000;
         prompt='Zahlenfolge: '+[a,a+jump,a+2*jump].map(show).join(', ')+', …';numeric('Nächste Zahl',a+3*jump);}
       else if(type==='word'){prompt='Schreibe als Zahl: '+word(n);numeric('Zahl',n);}
-      else{prompt='Welches Zahlwort gehört zu '+show(n)+'?';choice('Zahlwort',word(n),[word(n),word(n+1000),word(n-100),word(n+10)]);}
+      else{prompt='Welches Zahlwort gehört zu '+show(n)+'?';choice('Zahlwort',word(n),[word(n),word(n+1000>999999?n-1000:n+1000),word(n-100),word(n+10>999999?n-10:n+10)]);}
     }else{
       var to=function(value,place){return Math.round(value/place)*place;};
       var placeName={10:'Zehner',100:'Hunderter',1000:'Tausender'};

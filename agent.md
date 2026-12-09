@@ -16,7 +16,7 @@ static web server.
 - `styles.css` contains the shared application styling.
 - `icons.svg` provides the local SVG symbol set (no external icon library).
 - `app.js` contains the trainer and reward-game logic.
-- `arcade-extra.js` contains the four additional Canvas games, loaded before app.js.
+- `arcade/` contains all 19 games (generated copies of the sibling `arcade-core`; see AGENTS.md). Games are not edited in this repository.
 - `flappy.html`, `tower.html`, `gravity.html`, `brick.html`, `snake.html` and
   `snow.html`, `runner.html`, `doodle.html`, `tiles.html`, `maze.html` and
   `asteroid.html` are lightweight direct-play launchers that
