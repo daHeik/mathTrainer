@@ -972,6 +972,8 @@ api.placeTowerBlock(); // Continue the same tower, rather than restoring the gro
 retryWait = 0;
 assert(tower.running);
 assert.strictEqual(tower.cameraY, highCamera);
+// The meadow ground is the normal look; pin the clock outside Halloween and Christmas.
+vm.runInContext('var savedTowerSeasonNow=Date.now;Date.now=function(){return new Date(2026,5,15,12).getTime();};',context);
 var towerCtx = api.towerContext(), originalFillRect = towerCtx.fillRect, fills = [];
 towerCtx.fillRect = function(x,y,w,h){ fills.push({color:this.fillStyle,y:y}); };
 api.drawTowerGame();
@@ -982,6 +984,7 @@ fills = []; api.drawTowerGame();
 assert.strictEqual(api.games().tower.cameraY, 0);
 assert(fills.some(function(fill){ return fill.color === '#b8dc87' && fill.y === 465; }));
 towerCtx.fillRect = originalFillRect;
+vm.runInContext('Date.now=savedTowerSeasonNow;',context);
 pressHome('towerHomeBtn');
 console.log('Tower: stable world coordinates, moving scenery, grass removal and altitude events through floor 65 OK');
 // Snow: every landed flip adds 20 percentage points; active whole seconds lose 1.

@@ -5,8 +5,10 @@
   var RECORDS={dino:'bestDinoScore',flappy:'bestFlappyScore',tower:'bestTowerScore',gravity:'bestGravityScore',brick:'bestBrickScore',snake:'bestSnakeScore',snow:'bestSnowScore',runner:'bestRunnerScore',doodle:'bestDoodleScore',tiles:'bestTilesScore',maze:'bestMazeScore',asteroid:'bestAsteroidScore',golf:'bestGolfScore',grab:'bestGrabScore',pinball:'bestPinballScore',merge:'bestMergeScore',harbor:'bestHarborScore',frog:'bestFrogScore',chicken:'bestChickenScore'};
   // Each pinball table keeps its own record and Top 5; Orbit-Express uses the original fields.
   var PIN_SUFFIX={fair:'Fair',clock:'Clock',deep:'Deep'};
-  var BOARDS={brickLeaderboard:'brick',grabLeaderboard:'grab',pinballLeaderboard:'pinball',pinballFairLeaderboard:'pinball',pinballClockLeaderboard:'pinball',pinballDeepLeaderboard:'pinball'};
-  var LEADER_KINDS=['brick','pinball','grab'];
+  // Top 5 for every game. Frog Punch and Chicken Shooter keep their own lists and sync events.
+  var LEADER_KINDS=['dino','flappy','tower','gravity','brick','snake','snow','runner','doodle','tiles','maze','asteroid','golf','grab','pinball','merge','harbor'];
+  var BOARDS={pinballFairLeaderboard:'pinball',pinballClockLeaderboard:'pinball',pinballDeepLeaderboard:'pinball'};
+  LEADER_KINDS.forEach(function(kind){BOARDS[kind+'Leaderboard']=kind;});
   function pinSuffix(kind,tableId){return kind==='pinball'&&PIN_SUFFIX[tableId]||'';}
   function recordKey(kind,tableId){var s=pinSuffix(kind,tableId);return s?'bestPinball'+s+'Score':RECORDS[kind];}
   function leaderKey(kind,tableId){return kind+pinSuffix(kind,tableId)+'Leaderboard';}
@@ -23,8 +25,8 @@
   function rewardDefaults(){
     var reward={};
     ['dino','flappy','tower','gravity','brick','snake','snow','runner','doodle','tiles','maze','asteroid','golf','grab','pinball','merge','harbor'].forEach(function(kind){reward[RECORDS[kind]]=0;});
-    reward.brickLeaderboard=[];reward.grabLeaderboard=[];reward.pinballLeaderboard=[];reward.pinballTable='orbit';
-    ['fair','clock','deep'].forEach(function(table){reward[recordKey('pinball',table)]=0;reward[leaderKey('pinball',table)]=[];});
+    Object.keys(BOARDS).forEach(function(key){reward[key]=[];});reward.pinballTable='orbit';
+    ['fair','clock','deep'].forEach(function(table){reward[recordKey('pinball',table)]=0;});
     reward.bestFrogScore=0;reward.frogLeaderboard=[];reward.bestChickenScore=0;reward.chickenLeaderboard=[];
     return reward;
   }
