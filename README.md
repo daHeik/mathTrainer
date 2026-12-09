@@ -420,7 +420,7 @@ Das bisherige Formular „Schriftlich dividieren“ bleibt als **Division in Tei
 
 - **Größen umwandeln:** km/m, m/cm, cm/mm, kg/g, l/ml, €/ct; Kommaschreibweise nur für m und €; ½, ¼, ¾; vergleichen; Preise hochrechnen. Kommaantworten gelten mit Komma oder Punkt. Eine Frage nach der passenden Einheit gibt es bewusst nicht.
 - **Zeit und Zeitspannen:** Einheiten, Ankunft, Beginn, Dauer, Viertel- und halbe Stunden.
-- **Zahlen bis 1 Million:** Stellenwerte, Ergänzen, Nachbarzahlen, Vergleichen, Zahlenstrahl, Folgen, Zahlwörter. Ab fünf Stellen trennt ein schmales Leerzeichen die Dreiergruppen; eingegeben wird ohne Trennung.
+- **Zahlen bis 1 Million:** Stellenwerte in einer waagerechten Stellenwerttafel (HT ZT T | H Z E, auch für Zahlen bis 10.000 mit T H Z E), Ergänzen, Nachbarzahlen, Vergleichen, Zahlenstrahl, Folgen, Zahlwörter. Ab fünf Stellen trennt ein schmales Leerzeichen die Dreiergruppen; eingegeben wird ohne Trennung. Die Stellenwerttafel hat je Spalte ein Kästchen mit Ziffer; der Cursor springt nach rechts, ein dicker Strich trennt die Tausender von den Einern, darunter erklärt eine Zeile die Kürzel. Die Aufgabe liefert dafür `placeTable:true`; `renderCurriculumQuestion()` zeichnet daraus die Tabelle.
 - **Überschlag und Kontrolle:** Runden (ab 5 aufwärts), Überschlag mit vorgegebener Stelle, Plausibilität, Fehler finden, Probe.
 
 ### Technik
