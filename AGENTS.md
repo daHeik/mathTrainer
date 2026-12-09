@@ -2,6 +2,14 @@
 
 Die ergänzenden Implementierungsregeln in `agent.md` lesen. Dort ist der Satz, es gebe keine automatisierten Tests, überholt; vorhandene Tests stehen in README.md.
 
+## Spielekern
+
+**Spiele gelten für beide Apps.** mathTrainer und der Vokabeltrainer (`../vocuabulator`) teilen sich alle Spiele über `../arcade-core`.
+Jede Spieländerung und jedes neue Spiel gehört in `../arcade-core/src` und muss in **beiden** Apps eingespielt, getestet und
+versioniert werden. Vor dem Arbeiten `../arcade-core/AGENTS.md` lesen (Checkliste); Aufgabe erst abschließen, wenn beide Apps grün sind.
+
+Alle 19 Spiele liegen in `arcade/` (`runtime.js`, `records.js`, `arcade-extra.js`, `frog-punch.js`, `chicken-shooter.js`). Diese Dateien sind erzeugte Kopien von `Agentic/arcade-core/src` (gemeinsam mit Vocabulator): nur dort bearbeiten, dann `python3 ../arcade-core/sync.py .` ausführen (`--check` prüft nur), alle `tests/*.test.js` laufen lassen und die Version in `index.html` und `sw.js` erhöhen (je uncommittetem Release nur einmal gegenüber HEAD; keine `?v=`-Adressen für Spieldateien). `tests/arcade-sync.test.js` schlägt bei handbearbeiteten Kopien fehl. Eigene Regeln (fünf Minuten für Bricks/2048/Merge/Hafen, ein Versuch dort, keine Zeitverlängerung) stehen im Host-Objekt `arcadeHost` in `app.js`; `tests/arcade-rules.test.js` sichert sie. Der Kern liegt in einem öffentlichen Repository: keine privaten Daten, Namen, Adressen oder lokalen Pfade. Schneefahrt-Verfolger: nur Berührung kostet einen Versuch, Tempo höchstens 140 % des Grundtempos (`tests/arcade-snow.test.js`). Die Angaben zu `arcade-extra.js`, `app.js` und Spielen in `agent.md` gelten sinngemäß für `arcade/`.
+
 <!-- project-documentation -->
 ## Dokumentation bei Änderungen
 

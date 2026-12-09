@@ -1,5 +1,5 @@
-var CACHE_NAME = "1x1-trainer-v86";
-var ASSETS = ["./", "./index.html", "./styles.css", "./app.js", "./blank-paper.js", "./curriculum.js", "./arcade-extra.js", "./frog-punch.js", "./frog.html", "./chicken-shooter.js", "./chicken.html", "./doodle.html", "./tiles.html", "./maze.html", "./asteroid.html", "./golf.html", "./grab.html", "./pinball.html", "./merge.html", "./harbor.html", "./icons.svg", "./flappy.html", "./tower.html", "./gravity.html", "./brick.html", "./snake.html", "./snow.html", "./runner.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
+var CACHE_NAME = "1x1-trainer-v87";
+var ASSETS = ["./", "./index.html", "./styles.css?v=87", "./arcade/runtime.js?v=87", "./app.js?v=87", "./blank-paper.js?v=87", "./curriculum.js?v=87", "./arcade/records.js?v=87", "./arcade/arcade-extra.js?v=87", "./arcade/frog-punch.js?v=87", "./frog.html", "./arcade/chicken-shooter.js?v=87", "./chicken.html", "./doodle.html", "./tiles.html", "./maze.html", "./asteroid.html", "./golf.html", "./grab.html", "./pinball.html", "./merge.html", "./harbor.html", "./icons.svg", "./flappy.html", "./tower.html", "./gravity.html", "./brick.html", "./snake.html", "./snow.html", "./runner.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", function(e){
   e.waitUntil(
@@ -29,9 +29,14 @@ self.addEventListener("fetch", function(event){
   var request = event.request;
   if (request.method !== "GET" || request.headers.has("range")) return;
   var url = new URL(request.url);
-  url.search = "";
   url.hash = "";
-  if (!assetUrls.has(url.href)) return;
+  if (!assetUrls.has(url.href)){
+    // A version this worker does not know must come from the network: serving
+    // an older script next to newer ones breaks the app.
+    if (url.searchParams.has("v")) return;
+    url.search = "";
+    if (!assetUrls.has(url.href)) return;
+  }
 
   function fallback(response){
     return caches.open(CACHE_NAME).then(function(cache){

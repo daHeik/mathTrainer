@@ -1,6 +1,6 @@
 'use strict';
 var assert=require('assert'),vm=require('vm'),fs=require('fs'),ctx={window:{}};
-vm.runInNewContext(fs.readFileSync(require('path').join(__dirname,'..','chicken-shooter.js'),'utf8'),ctx);
+vm.runInNewContext(fs.readFileSync(require('path').join(__dirname,'..','arcade','chicken-shooter.js'),'utf8'),ctx);
 var api=ctx.window.ChickenShooter;
 [[1,1,'winter'],[3,31,'winter'],[4,1,'spring'],[6,30,'spring'],[7,1,'summer'],[9,14,'summer'],[9,15,'autumn'],[11,30,'autumn'],[12,1,'winter']].forEach(function(t){assert.strictEqual(api.theme(new Date(2026,t[0]-1,t[1])).season,t[2]);});
 [[10,19,null],[10,20,'halloween'],[10,31,'halloween'],[11,1,null],[12,1,'christmas'],[12,27,'christmas'],[12,28,null]].forEach(function(t){assert.strictEqual(api.theme(new Date(2026,t[0]-1,t[1])).holiday,t[2]);});

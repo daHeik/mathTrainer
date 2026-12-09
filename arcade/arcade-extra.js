@@ -103,6 +103,10 @@
       s.board=result.board;s.motions=result.motions;s.score+=result.score;s.moves++;s.anim=.13;addTile(s);
       if(!s.won&&s.board.some(function(n){return n>=2048;})){s.won=true;notice(s,'2048! Du kannst weiterspielen.');}
     }
+    function recoverTiles(s){
+      var sorted=s.board.map(function(v,i){return {v:v,i:i};}).filter(function(a){return a.v>0;}).sort(function(a,b){return a.v-b.v;});
+      sorted.slice(0,2).forEach(function(a){s.board[a.i]=0;});s.anim=0;s.pending=null;notice(s,'Zwei kleine Steine freigeräumt');
+    }
     function updateTiles(s,dt){
       dt=tick(s,dt);if(!dt)return;s.anim=Math.max(0,s.anim-dt);
       if(!s.anim){if(!canMove(s.board)){host.lose('tiles','Kein Zug mehr möglich');return;}if(s.pending){var a=s.pending;s.pending=null;tilesAction(s,a);}}
@@ -242,18 +246,58 @@
 
     // The same outlines and obstacles drive ball collisions and course artwork.
     var courses=[
-      {name:'Mühlenhof',tee:[205,520],cup:[345,150],outline:[[80,560],[52,480],[62,330],[122,275],[95,180],[160,102],[369,102],[427,164],[420,262],[323,306],[356,492],[310,560]],rails:[[126,314,192,317],[278,306,324,301]],mill:[236,307],sand:[296,405]},
+      {name:'Mühlenhof',tee:[205,520],cup:[345,150],outline:[[80,560],[52,480],[62,330],[122,275],[95,180],[160,102],[369,102],[427,164],[420,262],[323,306],[356,492],[310,560]],rails:[[126,314,192,317],[278,306,324,301]],mill:[236,307],sand:[296,405],route:[[75,355,1]]},
       {name:'Die Sprungschanze',tee:[236,518],cup:[242,146],outline:[[135,567],[92,484],[132,338],[86,265],[124,119],[231,94],[371,130],[391,242],[340,347],[384,483],[324,567]],rails:[],jump:[236,363],bar:[119,307,356,307],sand:[329,475]},
       {name:'Burg Falkenstein',tee:[114,507],cup:[336,152],outline:[[52,558],[48,295],[165,263],[165,126],[402,101],[431,310],[298,336],[308,537],[203,574]],rails:[[173,272,246,273],[297,299,415,277]],tunnel:[[110,335],[327,229]],sand:[204,474]},
-      {name:'Die Steilkurve',tee:[110,521],cup:[359,503],outline:[[50,566],[43,237],[73,149],[148,99],[333,98],[406,152],[438,233],[429,563],[303,565],[306,265],[270,216],[202,214],[160,260],[172,565]],rails:[],sand:[350,322]},
+      {name:'Die Steilkurve',tee:[110,521],cup:[359,503],outline:[[50,566],[43,237],[73,149],[148,99],[333,98],[406,152],[438,233],[429,563],[303,565],[306,265],[270,216],[202,214],[160,260],[172,565]],rails:[],sand:[350,322],route:[[85,160],[395,185]]},
       {name:'Glockenspiel',tee:[240,522],cup:[234,143],outline:[[151,564],[60,449],[95,334],[56,231],[135,114],[337,110],[426,223],[380,345],[419,449],[320,564]],rails:[],pins:[[170,264],[305,264],[240,341],[156,418],[322,418]],sand:[104,337]},
       {name:'Der Brückensteg',tee:[130,524],cup:[330,159],outline:[[52,562],[50,390],[168,355],[170,284],[61,258],[73,142],[166,98],[370,104],[423,174],[401,253],[276,286],[275,355],[417,399],[421,535],[331,570]],rails:[[86,437,167,419],[282,208,360,227]],bridge:true,sand:[315,467]}
     ];
+    // A forgiving cup: it catches a ball within 20 units when it is not faster than 400.
+    var CUP_CAPTURE=20;
     function golfCourse(s){
       var course=courses[(s.hole-1)%courses.length];
       s.ball={x:course.tee[0],y:course.tee[1],vx:0,vy:0};
+      // A course with a route starts aimed along it.
       s.strokes=0;s.power=360;s.aim=Math.atan2(course.cup[1]-s.ball.y,course.cup[0]-s.ball.x);
+      if(course.route)aimAlongRoute(s,course);
       s.drag=null;s.rolling=false;s.air=0;s.portalLock=false;
+    }
+    function legDistance(p,a,b){
+      var dx=b[0]-a[0],dy=b[1]-a[1],t=clamp(((p.x-a[0])*dx+(p.y-a[1])*dy)/(dx*dx+dy*dy||1),0,1);
+      return Math.hypot(p.x-a[0]-t*dx,p.y-a[1]-t*dy);
+    }
+    // The route guide: the points still ahead of the ball on its way tee, route, cup.
+    // It ends (one point left, the cup) once the ball is past the last route point.
+    function routeAhead(course,b){
+      var pts=[course.tee].concat(course.route,[course.cup]),leg=0,best=1e9;
+      for(var i=0;i<pts.length-1;i++){var d=legDistance(b,pts[i],pts[i+1]);if(d<best-1e-6){best=d;leg=i;}}
+      return pts.slice(leg+1);
+    }
+    // At rest on a course with a route, aim and power are offered for the next leg (the cup after the last point) (the player may change them).
+    // A route point flagged 1 is a bank: the ball has to go on past it, so the power covers the way beyond.
+    function aimAlongRoute(s,course){
+      var ahead=routeAhead(course,s.ball);
+      var to=ahead[0],dx=to[0]-s.ball.x,dy=to[1]-s.ball.y,reach=Math.hypot(dx,dy);
+      if(ahead.length<2){s.aim=Math.atan2(dy,dx);s.power=clamp(Math.sqrt(380*reach+40000),80,720);return;}
+      if(to[2])reach+=.6*Math.hypot(ahead[1][0]-to[0],ahead[1][1]-to[1]);
+      s.aim=Math.atan2(dy,dx);s.power=clamp(Math.sqrt(380*reach*1.1),80,720);
+    }
+    function drawRoute(c,course,b){
+      var ahead=routeAhead(course,b);
+      if(ahead.length<2)return;
+      var from=[b.x,b.y];
+      ahead.forEach(function(to,leg){
+        var dx=to[0]-from[0],dy=to[1]-from[1],len=Math.hypot(dx,dy),ux=dx/(len||1),uy=dy/(len||1);
+        var fill=leg?'rgba(255,255,255,.55)':'#fff',edge=leg?'rgba(31,90,61,.4)':'#1f5a3d';
+        for(var d=24;d<len-14;d+=15){dot(c,from[0]+ux*d,from[1]+uy*d,3.8,edge);dot(c,from[0]+ux*d,from[1]+uy*d,2.5,fill);}
+        if(leg<ahead.length-1&&len>20){
+          var tx=to[0],ty=to[1],nx=-uy,ny=ux;
+          path(c,[[tx+ux*13,ty+uy*13],[tx-ux*8+nx*10,ty-uy*8+ny*10],[tx-ux*8-nx*10,ty-uy*8-ny*10]],edge);
+          path(c,[[tx+ux*9,ty+uy*9],[tx-ux*6+nx*7,ty-uy*6+ny*7],[tx-ux*6-nx*7,ty-uy*6-ny*7]],fill);
+        }
+        from=to;
+      });
     }
     function millBar(s,m){
       var dx=46*Math.cos(s.elapsed*1.8),dy=46*Math.sin(s.elapsed*1.8);
@@ -305,11 +349,12 @@
       var sand=Math.hypot((b.x-course.sand[0])/57,(b.y-course.sand[1])/37)<1;
       var speed=Math.hypot(b.vx,b.vy),factor=Math.max(0,1-(sand?550:190)*dt/(speed||1));
       b.vx*=factor;b.vy*=factor;
-      if(Math.hypot(b.x-course.cup[0],b.y-course.cup[1])<15&&speed<310){
+      if(Math.hypot(b.x-course.cup[0],b.y-course.cup[1])<CUP_CAPTURE&&speed<400){
         s.score+=Math.max(25,175-25*s.strokes);s.hole++;golfCourse(s);notice(s,'Eingelocht!');return;
       }
       if(speed*factor<6){
         b.vx=b.vy=0;s.rolling=false;
+        if(course.route)aimAlongRoute(s,course);
         if(s.strokes>=6)host.lose('golf','Sechs Schläge gespielt');
       }
     }
@@ -351,7 +396,8 @@
       });
       if(course.bridge)for(var plank=0;plank<9;plank++)line(c,173,279+plank*10,272,279+plank*10,9,plank%2?'#ba895f':'#ce9e6e');
       if(course.pins)course.pins.forEach(function(p){dot(c,p[0]+2,p[1]+3,16,'#587957');dot(c,p[0],p[1],14,'#a77238');dot(c,p[0]-2,p[1]-3,10,'#f1c962');dot(c,p[0]-4,p[1]-6,4,'#fff1ad');});
-      var x=course.cup[0],y=course.cup[1];dot(c,x,y,14,'#284b3b');
+      if(course.route&&!s.rolling)drawRoute(c,course,b);
+      var x=course.cup[0],y=course.cup[1];dot(c,x,y,CUP_CAPTURE-2,'#284b3b');
       line(c,x,y,x,y-47,3,'#fff8db');path(c,[[x,y-47],[x+27,y-39],[x,y-32]],'#df574e');
       if(!s.rolling){
         var reach=s.power/6;
@@ -402,7 +448,7 @@
       // At the start the fish are already spread across the water.
       s.treasures.forEach(function(t){if(t.type==='fish')t.x=240+(236-30*t.size)*Math.sin(t.seed);});
       s.crab={x:240,y:550,readyAt:0};s.delivered=0;
-      s.streak=0;s.swarm=false;s.bonusMs=0;
+      s.streak=0;s.swarm=false;s.bonusMs=0;s.timeEnd=180;
       s.shark=null;s.sharkAt=30;s.sharks=0;s.gold=null;s.goldAt=18;s.golds=0;
     }
     // Catches in a row without a miss, rubbish or shark: 3rd and 4th count double, then triple.
@@ -411,11 +457,11 @@
     // Shark, golden fish and final swarm follow a fixed schedule in active seconds.
     function grabEvents(s,dt){
       var now=s.elapsed;
-      if(!s.swarm&&180+s.bonusMs/1000-now<=30){
+      if(!s.swarm&&s.timeEnd+s.bonusMs/1000-now<=30){
         s.swarm=true;sound('jackpot');notice(s,'Fischschwarm! Alles zählt doppelt');
         [170,228,278,322,368,412,462,508].forEach(function(depth,i){
           var fish={type:'fish',x:240,y:depth,depth:depth,seed:i*2.3+.8,turn:0,readyAt:0,facing:1,
-            points:15+i*5,glide:190-i*18,sizes:i%3===2?['M','S']:['S'],body:fishLanes[i].body,fin:fishLanes[i].fin};
+            swarmFish:true,points:15+i*5,glide:190-i*18,sizes:i%3===2?['M','S']:['S'],body:fishLanes[i].body,fin:fishLanes[i].fin};
           grow(fish);enterFrom(fish,i%2?-1:1,i*12);s.treasures.push(fish);
         });
       }
@@ -461,6 +507,11 @@
     function hooked(t,p){
       if(t.type!=='fish')return Math.hypot(t.x-p.x,t.y-p.y)<t.r+8;
       return Math.pow((t.x-p.x)/(22*t.size+5),2)+Math.pow((t.y-p.y)/(11*t.size+6),2)<1;
+    }
+    // A bought time extension ends the swarm; it returns for the new last 30 seconds.
+    function extendGrab(s,seconds){
+      s.timeEnd=s.elapsed+seconds-s.bonusMs/1000;s.swarm=false;
+      s.treasures=s.treasures.filter(function(t){return !t.swarmFish||t===s.cargo;});
     }
     function resetHook(s){s.phase='swing';s.length=52;s.cargo=null;}
     function hookTip(s){return {x:240+Math.sin(s.angle)*s.length,y:89+(s.cargo?6:0)+Math.cos(s.angle)*s.length};}
@@ -740,6 +791,8 @@
         {name:'Wasserbahn',color:'#8fc8ff',water:true,points:[[145,900],[14,780],[14,520],[62,535]],time:1.15,exit:[20,60],pointsWon:120}
       ],
       booth:[84,330],spinner:[410,330],post:[240,1183],saveLamp:[240,1212],unstick:true,
+      // Without this the two coasters feed each other and the ball never drains.
+      playedRides:true,
       skin:{
         sky:['#8fd0f0','#cdeccf'],frame:['#b87333','#7d4a22'],banner:'#8c2f39',ballRim:'#33405c',
         rail:function(c,r){
@@ -1164,7 +1217,8 @@
         b.vy+=700*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;sideRails(b,28,64);
         for(var i=0;i<table.routes.length;i++){
           var entry=table.routes[i].points[0];
-          if(b.vy<-45&&Math.hypot(b.x-entry[0],b.y-entry[1])<table.funnel&&routeOpen(s,table.routes[i])){
+          if(b.vy<-45&&Math.hypot(b.x-entry[0],b.y-entry[1])<table.funnel&&routeOpen(s,table.routes[i])&&(!table.playedRides||s.played)){
+            s.played=false; // The next ride needs a new flipper press.
             startRide(s,i,false);break;
           }
         }
@@ -1248,7 +1302,10 @@
     // ball can still save a full jar by starting a chain near the rim.
     var ink='#18344a', cream='#fff7df';
     var ballColors=['#98dfcf','#ffc36b','#ff998d','#adc5ff','#d1a4e9','#8bd3ea','#f6d771'];
-    function radius(value){return 14+Math.log2(value)*5;}
+    // The host may tune the jar: host.mergeJar={radiusBase,radiusGrowth,lineY}.
+    // radiusGrowth is added per doubling; settled balls above lineY fill the jar.
+    function jar(){var j=host.mergeJar||{};return {base:j.radiusBase||14,growth:j.radiusGrowth||5,lineY:j.lineY||174};}
+    function radius(value){var j=jar();return j.base+Math.log2(value)*j.growth;}
     function aim(s,x){
       var r=radius(s.current);
       s.aimX=clamp(x,56+r,424-r);
@@ -1310,9 +1367,14 @@
           contain(a);contain(b);
         }
       }
-      var high=s.balls.some(function(b){return s.elapsed-b.born>.85&&b.y-b.r<174&&Math.abs(b.vy)<65;});
+      var high=s.balls.some(function(b){return s.elapsed-b.born>.85&&b.y-b.r<jar().lineY&&Math.abs(b.vy)<65;});
       s.overflow=high?s.overflow+dt:0;
-      if(s.overflow>=1.5)host.finish('merge','Das Glas ist voll!');
+      if(s.overflow>=1.5)host.lose('merge','Das Glas ist voll!');
+    }
+    // Retry: remove the highest balls until the stack is well below the rim.
+    function recoverMerge(s){
+      s.balls=s.balls.filter(function(b){return b.y-b.r>=jar().lineY+126;});s.overflow=0;s.readyAt=s.elapsed;
+      notice(s,'Oberen Rand freigeräumt');
     }
     function paintBall(c,x,y,r,value){
       dot(c,x,y+2,r,ink);
@@ -1322,12 +1384,12 @@
     }
     function drawMerge(s){
       var c=s.ctx;
-      round(c,0,0,480,640,0,'#20394f');
+      round(c,0,0,480,640,0,'#20394f');if(host.boardDecor)host.boardDecor(c,480,640,s.elapsed,false);
       round(c,46,143,388,462,24,'#78b9b4');
       round(c,56,146,368,447,16,'#29495d');
       text(c,'Danach',374,39,17,cream);paintBall(c,374,78,23,s.next);
       text(c,'Ziel: '+(s.largest<16?16:s.largest*2),42,45,19,cream,'left');
-      for(var x=58;x<423;x+=20)line(c,x,174,x+10,174,3,s.overflow?'#ff927c':'#e6c691');
+      for(var x=58;x<423;x+=20)line(c,x,jar().lineY,x+10,jar().lineY,3,s.overflow?'#ff927c':'#e6c691');
       for(var y=144;y<575;y+=18)dot(c,s.aimX,y,1.8,'#83b1b9');
       s.balls.forEach(function(b){paintBall(c,b.x,b.y,b.r,b.value);});
       if(s.elapsed>=s.readyAt)paintBall(c,s.aimX,116,radius(s.current),s.current);
@@ -1377,6 +1439,11 @@
       s.load=0;s.lines=0;s.col=5;s.row=7;
       loadCargo(s);
     }
+    // Retry: clear the upper half of the quay and keep the remaining cargo.
+    function recoverHarbor(s){
+      for(var i=0;i<32;i++)s.board[i]=0;
+      notice(s,'Halber Kai freigeräumt');
+    }
     function berth(s){
       var piece=s.tray[s.selected];
       if(!fits(s,piece.cells,s.col,s.row)){notice(s,'Hier fehlt Platz');return;}
@@ -1398,7 +1465,7 @@
       s.tray[s.selected]=null;
       s.selected=s.tray.findIndex(function(p){return !!p;});
       if(s.selected<0)loadCargo(s);
-      if(!hasBerth(s)){drawHarbor(s);host.finish('harbor','Der Hafen ist voll!');}
+      if(!hasBerth(s)){drawHarbor(s);host.lose('harbor','Der Hafen ist voll!');}
     }
     function harborAction(s,a){
       if(!begin('harbor'))return;
@@ -1425,7 +1492,7 @@
     }
     function drawHarbor(s){
       var c=s.ctx,piece=s.tray[s.selected];
-      round(c,0,0,480,640,0,'#184956');
+      round(c,0,0,480,640,0,'#184956');if(host.boardDecor)host.boardDecor(c,480,640,s.elapsed,false);
       text(c,'Ladung '+s.load,32,39,23,cream,'left');
       text(c,s.notice&&s.notice.until>s.elapsed?s.notice.text:'8 × 8',448,39,18,cream,'right');
       round(c,25,56,430,430,8,'#bf976c');
@@ -1452,25 +1519,26 @@
 
     var definitions={
       merge:{title:'Kugel-Merge',fixedHeight:640,
-        help:'Ziehe zum Zielen und lass los. Zwei gleiche Kugeln ergeben die doppelte Zahl. Die nächste Kugel siehst du oben rechts. Mit der Tastatur: Pfeile und Leertaste.',
+        help:'Ziehe zum Zielen und lass los. Zwei gleiche Kugeln ergeben die doppelte Zahl. Die nächste Kugel siehst du oben rechts.',keys:'Mit der Tastatur: Pfeile und Leertaste.',
         init:function(s){s.balls=[];s.current=2;s.next=2;s.largest=2;s.aimX=240;s.readyAt=0;s.overflow=0;},
-        update:ballStep,draw:drawMerge,action:mergeAction,pointer:mergePointer},
+        update:ballStep,draw:drawMerge,recover:recoverMerge,action:mergeAction,pointer:mergePointer},
       harbor:{title:'Blockhafen',fixedHeight:640,
-        help:'Wähle unten eine Fracht und tippe auf ihr linkes oberes Zielfeld. Volle Reihen und Spalten werden verschifft. Fülle zuerst die Lücke unten rechts! Pfeile bewegen, N wechselt, R dreht, Leertaste setzt.',
-        init:initHarbor,update:tick,draw:drawHarbor,action:harborAction,pointer:harborPointer},
-      golf:{title:'Mini-Golf',fixedHeight:640,help:'Ziehe auf der Bahn zurück und lasse los. Die Linie zeigt das Ziel. Am Rechner: ← → zielen, ↑ ↓ für die Kraft, Leertaste schlägt.',init:function(s){s.hole=1;golfCourse(s);},update:updateGolf,draw:drawGolf,recover:function(s){s.strokes=0;},action:golfAction,pointer:golfPointer},
-      grab:{title:'Schatzgreifer',fixedHeight:640,help:'Tippe zum Start und wieder zum Werfen (oder Leertaste). Tiefe Fische bringen mehr. Fänge in Serie zählen ×2 und ×3. Rette die Beute vor dem Hai, Müll kostet Punkte. Goldfisch: +10 Sekunden. Zum Schluss kommt der Schwarm.',init:function(s){s.reef=1;s.angle=0;resetHook(s);fillSeabed(s);},update:updateGrab,draw:drawGrab,recover:resetHook,
+        help:'Wähle unten eine Fracht und tippe auf ihr linkes oberes Zielfeld. Volle Reihen und Spalten werden verschifft. Fülle zuerst die Lücke unten rechts!',keys:'Mit der Tastatur: Pfeile bewegen, N wechselt, R dreht, Leertaste setzt.',
+        init:initHarbor,update:tick,draw:drawHarbor,recover:recoverHarbor,action:harborAction,pointer:harborPointer},
+      golf:{title:'Mini-Golf',fixedHeight:640,help:'Ziehe auf der Bahn zurück und lasse los. Die Linie zeigt das Ziel. Weiße Punkte zeigen den Weg, wenn er nicht gerade verläuft.',keys:'Am Rechner: ← → zielen, ↑ ↓ für die Kraft, Leertaste schlägt.',init:function(s){s.hole=1;golfCourse(s);},update:updateGolf,draw:drawGolf,recover:function(s){s.strokes=0;},action:golfAction,pointer:golfPointer},
+      grab:{title:'Schatzgreifer',fixedHeight:640,help:'Tippe zum Start und wieder zum Werfen. Tiefe Fische bringen mehr. Fänge in Serie zählen ×2 und ×3. Rette die Beute vor dem Hai, Müll kostet Punkte. Goldfisch: +10 Sekunden. Zum Schluss kommt der Schwarm.',keys:'Am Rechner: Leertaste wirft.',init:function(s){s.reef=1;s.angle=0;resetHook(s);fillSeabed(s);},update:updateGrab,draw:drawGrab,recover:resetHook,extend:extendGrab,
         action:function(s,a){if(a!=='fire'||s.phase!=='swing')return;if(s.awaitingStart){begin('grab');return;}s.phase='out';}},
-      pinball:{title:'Taschen-Flipper',help:'Tippe links oder rechts oder drücke die jeweilige Pfeiltaste. Halte gedrückt, um die Kugel zu fangen; loslassen und erneut drücken schießt.',tables:pinTables,init:function(s){s.table=pinTables[s.tableId]||pinTables.orbit;s.lamps=[false,false,false];s.flash=[];s.coinTier=0;s.coinFlash=[];s.notice=null;s.boost=1;fillCoins(s);if(s.table.reset)s.table.reset(s);servePin(s);},update:updatePin,draw:drawPin,recover:servePin,
+      pinball:{title:'Taschen-Flipper',help:'Tippe links oder rechts. Halte gedrückt, um die Kugel zu fangen; loslassen und erneut drücken schießt.',keys:'Am Rechner: Pfeiltasten.',tables:pinTables,init:function(s){s.table=pinTables[s.tableId]||pinTables.orbit;s.lamps=[false,false,false];s.flash=[];s.coinTier=0;s.coinFlash=[];s.notice=null;s.boost=1;fillCoins(s);if(s.table.reset)s.table.reset(s);servePin(s);},update:updatePin,draw:drawPin,recover:servePin,
         action:function(s,a,pressed){
           if(a!=='left'&&a!=='right')return;
           if(!pressed){s.keys[a]=false;return;}
           if(!begin('pinball')||s.keys[a])return;
+          s.played=true;
           s.keys[a]=true;s.flips[a]=.12;sound('flip');
         }},
       doodle:{title:'Doodle Jump',help:'Du springst automatisch. Halte links/rechts oder ziehe die Figur. Federn tragen dich höher.',init:initDoodle,update:updateDoodle,draw:drawDoodle,recover:recoverDoodle},
-      tiles:{title:'2048',help:'Tippe zum Starten. Wische in eine Richtung. Gleiche Zahlen verschmelzen. Ein Versuch pro Spiel!',init:initTiles,update:updateTiles,draw:drawTiles},
-      maze:{title:'Pac-Man',help:'Sammle alle Punkte. Wische oder nutze die Pfeile. Große Punkte lassen dich Geister fangen.',init:initMaze,update:updateMaze,draw:drawMaze,recover:recoverMaze},
+      tiles:{title:'2048',help:'Wische in eine Richtung. Gleiche Zahlen verschmelzen. Erreiche 2048!',init:initTiles,update:updateTiles,draw:drawTiles,recover:recoverTiles},
+      maze:{title:'Pac-Man',help:'Tippe zum Starten. Sammle alle Punkte. Wische oder nutze die Pfeile. Große Punkte lassen dich Geister fangen.',init:initMaze,update:updateMaze,draw:drawMaze,recover:recoverMaze},
       asteroid:{title:'Asteroids',help:'Halte und bewege deinen Finger im Spielfeld: Das Schiff dreht sich zum Finger und gibt Schub. Beim Loslassen gleitet es weiter. Es feuert automatisch.',init:initAsteroid,update:updateAsteroid,draw:drawAsteroid,recover:recoverAsteroid}
     };
     function action(kind,a,pressed){

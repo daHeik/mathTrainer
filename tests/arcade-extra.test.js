@@ -1,5 +1,5 @@
 'use strict';
-var assert=require('node:assert/strict'),A=require('../arcade-extra.js');
+var assert=require('node:assert/strict'),A=require('../arcade/arcade-extra.js');
 function gradient(){return {addColorStop:function(){}};}
 function ctx(){return new Proxy({createLinearGradient:gradient,createRadialGradient:gradient},{get:function(o,k){return k in o?o[k]:function(){};}});}
 var games={},losses=[],api=A.create({
@@ -7,7 +7,7 @@ var games={},losses=[],api=A.create({
  begin:function(kind){games[kind].awaitingStart=false;games[kind].running=true;return true;},
  advance:function(g,dt){if(!g.active||!g.running||g.pausedAt!=null)return 0;g.playTimeMs=(g.playTimeMs||0)+dt*1000;return dt;},
  finish:function(kind){games[kind].active=false;games[kind].running=false;},
- lose:function(kind,reason){var g=games[kind];losses.push({kind:kind,reason:reason});g.attempts++;g.running=false;if(kind==='tiles'||g.attempts>=3)g.active=false;else{api.definitions[kind].recover(g);g.awaitingStart=true;}}
+ lose:function(kind,reason){var g=games[kind];losses.push({kind:kind,reason:reason});g.attempts++;g.running=false;if(kind==='tiles'||kind==='merge'||kind==='harbor'||g.attempts>=3)g.active=false;else{api.definitions[kind].recover(g);g.awaitingStart=true;}}
 });
 function start(kind){
  var g=games[kind]={kind:kind,active:true,running:true,awaitingStart:false,attempts:0,score:0,elapsed:0,canvas:{width:480,height:640},ctx:ctx()};api.definitions[kind].init(g);return g;
@@ -263,7 +263,8 @@ var ride=startTable('fair');
 [170,240,310].forEach(function(x){place(ride,x,130,0,0);});
 assert(ride.postUntil>ride.elapsed&&ride.boost===2);
 place(ride,240,1165,0,300);assert(ride.ball.vy<0,'Raised post saves a centre drain');
-place(ride,335,901,0,-150);assert(ride.ride&&ride.wheel===2,'Coaster fills two wheel lamps');
+place(ride,335,901,0,-150);assert(!ride.ride,'Without a flipper press the fair coaster stays closed');
+ride.played=true;place(ride,335,901,0,-150);assert(ride.ride&&ride.wheel===2,'Coaster fills two wheel lamps');
 api.draw('pinball');
 // Ramps give the player a chance: without any input the ball arrives at a flipper.
 [['fair',0,650,'right'],['fair',1,650,'left'],['clock',0,402,'left'],['clock',1,402,'right']].forEach(function(spec){
@@ -338,3 +339,22 @@ assert.equal(harbor.score-prior,41);
 assert.equal(harbor.board.filter(Boolean).length,0,'Crossing lines clear together');
 api.draw('harbor');
 console.log('Kugel-Merge: opening pair, gravity, drop cooldown and doubling. Blockhafen: rotation, opening line, invalid placement, refill and crossing lines OK.');
+// Mini-Golf: the cup catches a ball within 20 units up to speed 400, and the two hard courses
+// start aimed along a route whose white dots disappear once the ball is past the last route point.
+(function(){
+ var g=start('golf'),def=api.definitions.golf,arcs=0;
+ g.ctx=new Proxy({},{get:function(o,k){return k==='createLinearGradient'||k==='createRadialGradient'?function(){return {addColorStop:function(){}};}:k==='arc'?function(){arcs++;}:o[k]||function(){};},set:function(){return true;}});
+ assert(g.power>380&&g.power<720,'Muehlenhof starts with a bank-shot power');
+ assert(Math.abs(g.aim-Math.atan2(355-520,75-205))<1e-9,'and aims at the bank point, not the cup');
+ api.draw('golf');var withGuide=arcs;arcs=0;
+ g.ball={x:200,y:230,vx:0,vy:0};api.draw('golf');
+ assert(withGuide>arcs+8,'route dots are drawn from the tee and gone beyond the last route point');
+ g.ball={x:345+17,y:150,vx:-380,vy:0};g.rolling=true;g.strokes=1;api.update('golf',1/600);
+ assert.equal(g.hole,2,'forgiving cup: 17 units away at speed 380 drops in');
+ g.ball={x:345+22,y:150,vx:0,vy:0};g.rolling=true;g.strokes=1;api.update('golf',1/600);
+ assert.equal(g.hole,2,'22 units away does not');
+ [[242,146],[336,152]].forEach(function(cup){g.ball={x:cup[0],y:cup[1],vx:0,vy:0};g.rolling=true;g.strokes=1;api.update('golf',1/600);});
+ assert.equal(g.hole,4);assert(g.power>300&&g.power<500,'Steilkurve start power');
+ assert(Math.abs(g.aim-Math.atan2(160-521,85-110))<1e-9);
+})();
+console.log('OK: Mini-Golf cup capture and route guide on Muehlenhof and Steilkurve.');

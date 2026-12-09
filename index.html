@@ -11,7 +11,7 @@
 <title>1×1 Trainer</title>
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=87">
 </head>
 <body>
 
@@ -112,7 +112,7 @@
         </details>
       </div>
       <button class="secondary-btn paper-entry" id="openPaper" type="button">Leeres Blatt</button>
-      <p class="app-version" id="appVersion">Version 86</p>
+      <p class="app-version" id="appVersion">Version 87</p>
     </div>
 
     <div class="screen" id="screen-paper">
@@ -298,7 +298,7 @@
         <div class="frog-panel" id="chickenOverlay"><div class="frog-panel-card"><span class="frog-panel-eyebrow">KONFETTI AUF DEM HÜHNERHOF</span><h2 id="chickenTitle">Bereit für Chicken Shooter?</h2><p id="chickenIntro">Tippe die Hühner an: Sie fliegen mit einem fröhlichen Gack in einer Konfettiwolke davon! Kleine und schnelle Hühner geben mehr Punkte. Jeder Fehlschuss kostet 100 Punkte. Sechs Konfettischüsse, eine Sekunde nachladen. Ein Spiel dauert 90 Sekunden.</p><button class="primary-btn" id="chickenStartBtn">Spiel starten</button><button class="secondary-btn" id="chickenAgainBtn" hidden>Zur Spielübersicht</button></div></div>
       </div>
       <section class="frog-leaderboard" aria-labelledby="chickenLeaderboardTitle"><h2 id="chickenLeaderboardTitle">Bestenliste · Top 5 · Punkte pro Spiel</h2><ol id="chickenLeaders"></ol></section>
-      <p class="frog-hint">Antippen oder klicken · R / Taste zum Nachladen · Pfeile + Leertaste mit Fadenkreuz · Fehlschuss: −100 Punkte · Hinter Bäumen und Scheunen sind Hühner geschützt.</p>
+      <p class="frog-hint">Antippen oder klicken · Taste zum Nachladen<span class="keyboard-hint"> (R) · Pfeile + Leertaste mit Fadenkreuz</span> · Fehlschuss: −100 Punkte · Hinter Bäumen und Scheunen sind Hühner geschützt.</p>
     </div>
     <div class="screen" id="screen-frog">
       <div class="game-toolbar"><button class="secondary-btn" id="frogHomeBtn">Spiel beenden</button><h1>Frog Punch</h1><button class="game-pause-btn" id="frogPauseBtn" aria-label="Spiel pausieren">Ⅱ</button><button class="secondary-btn fullscreen-btn" id="frogFullscreenBtn">Vollbild</button></div>
@@ -365,7 +365,7 @@
           </div>
         </div>
       </div>
-      <p class="game-help">Tippe, klicke oder drücke die Leertaste, damit der Vogel flattert.</p>
+      <p class="game-help">Tippe<span class="keyboard-hint">, klicke oder drücke die Leertaste</span>, damit der Vogel flattert.</p>
       <button class="secondary-btn" id="flappyAgainBtn" style="display:none;">Nochmal spielen (0 übrig)</button>
 
     </div>
@@ -457,7 +457,7 @@
         </div>
       </div>
       <div class="snake-controls" aria-label="Cleo-Steuerung"><button id="snakeUpBtn" aria-label="Nach oben"><span>↑</span></button><button id="snakeLeftBtn" aria-label="Nach links"><span>←</span></button><button id="snakeDownBtn" aria-label="Nach unten"><span>↓</span></button><button id="snakeRightBtn" aria-label="Nach rechts"><span>→</span></button></div>
-      <p class="game-help">Wische in die gewünschte Richtung oder nutze die vier Richtungstasten. Am Rechner funktionieren die Pfeiltasten.</p>
+      <p class="game-help">Wische in die gewünschte Richtung oder nutze die vier Richtungstasten.<span class="keyboard-hint"> Am Rechner funktionieren die Pfeiltasten.</span></p>
       <button class="secondary-btn" id="snakeAgainBtn" style="display:none">Nochmal spielen</button>
 
     </div>
@@ -849,11 +849,15 @@
   </div>
 </div>
 
-<script src="arcade-extra.js"></script>
-<script src="frog-punch.js"></script>
-<script src="chicken-shooter.js"></script>
-<script src="curriculum.js"></script>
-<script src="blank-paper.js"></script>
-<script src="app.js"></script>
+<div class="storage-notice" id="storageNotice" role="alert" hidden></div>
+
+<script src="arcade/records.js?v=87"></script>
+<script src="arcade/arcade-extra.js?v=87"></script>
+<script src="arcade/frog-punch.js?v=87"></script>
+<script src="arcade/chicken-shooter.js?v=87"></script>
+<script src="curriculum.js?v=87"></script>
+<script src="blank-paper.js?v=87"></script>
+<script src="arcade/runtime.js?v=87"></script>
+<script src="app.js?v=87"></script>
 </body>
 </html>

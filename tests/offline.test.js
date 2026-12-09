@@ -9,12 +9,12 @@ var handlers = {};
 var context = { URL:URL, Response:Response, self:{ registration:{scope:"https://example.org/trainer/"}, addEventListener:function(name, fn){ handlers[name] = fn; } } };
 vm.runInNewContext(fs.readFileSync(path.join(root, 'sw.js'), 'utf8'), context);
 var assets = Array.from(context.ASSETS);
-assets.forEach(function(asset){ assert(fs.existsSync(path.join(root, asset)), 'Missing cached asset: ' + asset); });
+assets.forEach(function(asset){ assert(fs.existsSync(path.join(root, asset.split('?')[0])), 'Missing cached asset: ' + asset); });
 ['gravity','brick','snake','snow','flappy','tower','runner','doodle','tiles','maze','asteroid','golf','grab','pinball','merge','harbor','frog','chicken'].forEach(function(game){
   assert(assets.indexOf('./' + game + '.html') !== -1);
   assert(fs.readFileSync(path.join(root, game + '.html'), 'utf8').indexOf('?demo=' + game) !== -1);
 });
-['index.html','app.js','blank-paper.js','curriculum.js','arcade-extra.js','frog-punch.js','chicken-shooter.js','styles.css','icons.svg','manifest.json'].forEach(function(file){ assert(assets.indexOf('./' + file) !== -1); });
+['index.html','app.js','blank-paper.js','curriculum.js','arcade/arcade-extra.js','arcade/frog-punch.js','arcade/chicken-shooter.js','styles.css','icons.svg','manifest.json'].forEach(function(file){ assert(assets.some(function(a){ return a.split('?')[0] === './' + file; })); });
 var html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 var home = html.slice(html.indexOf('id="screen-home"'), html.indexOf('id="screen-semi-intro"'));
 var homeGroups = [
@@ -63,10 +63,10 @@ assert(icons.lastIndexOf('</symbol>')<icons.indexOf('</svg>'),'All icons belong 
   assert(symbol&&/fill="#[\da-f]{6}"/i.test(symbol[0]),'Colored game icon: '+name);
 });
 assert(html.includes('id="openPaper"') && html.includes('id="paperCanvas"'));
-assert(html.indexOf('<script src="blank-paper.js">') >= 0 && html.indexOf('<script src="blank-paper.js">') < html.indexOf('<script src="app.js">'));
-assert(html.indexOf('<script src="chicken-shooter.js">')<html.indexOf('<script src="app.js">'),'Chicken Shooter loads before normalization');
-assert(html.indexOf('<script src="frog-punch.js">')<html.indexOf('<script src="app.js">'),'Frog Punch loads before app/profile normalization');
-assert(html.indexOf('<script src="arcade-extra.js">')<html.indexOf('<script src="app.js">'),'Arcade module loads before app');
+assert(html.indexOf('<script src="blank-paper.js?') >= 0 && html.indexOf('<script src="blank-paper.js?') < html.indexOf('<script src="app.js?'));
+assert(html.indexOf('<script src="arcade/chicken-shooter.js?')<html.indexOf('<script src="app.js?'),'Chicken Shooter loads before normalization');
+assert(html.indexOf('<script src="arcade/frog-punch.js?')<html.indexOf('<script src="app.js?'),'Frog Punch loads before app/profile normalization');
+assert(html.indexOf('<script src="arcade/arcade-extra.js?')<html.indexOf('<script src="app.js?'),'Arcade module loads before app');
 var divs=[],screenCount=0;
 Array.from(html.matchAll(/<(\/?)div\b([^>]*)>/g)).forEach(function(tag){
   if(tag[1]){assert(divs.length,'Balanced div closing tags');divs.pop();return;}
@@ -85,11 +85,12 @@ assert(!/vocabulator|Vokabel|trainer\.js|data\/manifest/.test(html));
 assert(handlers.install && handlers.activate && handlers.fetch);
 console.log('Offline: all nineteen games, launchers, colored SVG icons, module load order and screen structure OK');
 
-assert(html.indexOf('src="curriculum.js"')<html.indexOf('src="app.js"'),'Curriculum loads before the app');
+assert(html.indexOf('src="curriculum.js?')<html.indexOf('src="app.js?'),'Curriculum loads before the app');
 
 async function verifyFetch(){
   var base=context.self.registration.scope, stored=new Map(), cached=new Response('working');
-  stored.set(base+'app.js', cached);
+  var script='app.js?v='+context.CACHE_NAME.split('-v')[1];
+  stored.set(base+script, cached);
   stored.set(base+'index.html', new Response('home'));
   context.caches={open:async function(name){
     assert.strictEqual(name,context.CACHE_NAME);
@@ -103,15 +104,16 @@ async function verifyFetch(){
     return response;
   }
   context.fetch=async function(){return new Response('unavailable',{status:503});};
-  assert.strictEqual(await visit('app.js'),cached);
-  assert.strictEqual(stored.get(base+'app.js'),cached);
+  assert.strictEqual(await visit(script),cached);
+  assert.strictEqual(stored.get(base+script),cached);
+  assert.strictEqual(await visit('app.js?v=999'),undefined,'An unknown version is never answered with another one');
   context.fetch=async function(){throw Error('offline');};
   assert.strictEqual(await (await visit('index.html?demo=golf')).text(),'home');
-  assert.strictEqual((await visit('styles.css')).type,'error');
+  assert.strictEqual((await visit('styles.css?v='+script.split('=')[1])).type,'error');
   assert.strictEqual(await visit('unknown.js'),undefined);
   context.fetch=async function(){return new Response('updated');};
-  assert.strictEqual(await (await visit('app.js')).text(),'updated');
-  assert.strictEqual(await stored.get(base+'app.js').text(),'updated');
+  assert.strictEqual(await (await visit(script)).text(),'updated');
+  assert.strictEqual(await stored.get(base+script).text(),'updated');
   console.log('Offline fetch: updates, server errors, missing assets and demo navigation OK');
 }
 verifyFetch().catch(function(error){console.error(error);process.exitCode=1;});
