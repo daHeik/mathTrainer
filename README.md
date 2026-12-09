@@ -2,8 +2,8 @@
 
 | Projektinformationen | Stand |
 | --- | --- |
-| Projektablage | `/Users/heik/Documents/Agentic/mathServer` |
-| Version | Basis `ee6ec78` (2026-12-08), lokale, noch nicht committete Fehlerbehebungen und gemeinsamer Spielekern, PWA-Cache `1x1-trainer-v87`; keine separate semantische App-Version |
+| Projektablage | Ordner `mathServer` neben `arcade-core` und den übrigen Projekten |
+| Version | Stand `66492d7` (2026-12-09): fehlerbereinigte Spiele aus dem gemeinsamen Kern, PWA-Cache `1x1-trainer-v87`; keine separate semantische App-Version |
 | Letzte Quellcodeänderung | 2026-12-09 |
 | Letzte Projekt-/README-Änderung | 2026-12-09 |
 | HTML-Anleitung | [mathTrainer-Dokumentation.html](../manuals/mathTrainer-Dokumentation.html) |
@@ -1054,7 +1054,7 @@ willkommen.
 
 ## Dokumentation pflegen
 
-`README.md` ist die zentrale Inhaltsquelle; [mathTrainer-Dokumentation.html](../manuals/mathTrainer-Dokumentation.html) ist die daraus erzeugte, lokal im Browser lesbare Ausgabe mit Inhaltsverzeichnis, Kapitelsuche und Druckansicht. Die HTML-Datei nicht von Hand bearbeiten. Alle HTML-Dokumentationen werden zentral unter `/Users/heik/Dev/repos/manuals/` abgelegt, je Projekt als `<Projektname>-Dokumentation.html`. Der Produktname steht in `scripts/documentation.json`. Referenzierte lokale Medien werden in den eigenen Ordner `<Projektname>-assets/` kopiert; Dateinamen enthalten einen Inhalts-Hash. Damit überschneiden sich die Medienbestände der Dokumentationen nicht. Fehlende oder veränderte Medien lassen den Check fehlschlagen. Externe Bilder müssen vorab lokal bereitgestellt werden. Links zu README und Detaildateien werden beim Erzeugen auf den neuen Ablageort umgerechnet.
+`README.md` ist die zentrale Inhaltsquelle; [mathTrainer-Dokumentation.html](../manuals/mathTrainer-Dokumentation.html) ist die daraus erzeugte, lokal im Browser lesbare Ausgabe mit Inhaltsverzeichnis, Kapitelsuche und Druckansicht. Die HTML-Datei nicht von Hand bearbeiten. Alle HTML-Dokumentationen werden zentral im Ordner `manuals/` neben den Projekten abgelegt, je Projekt als `<Projektname>-Dokumentation.html`. Der Produktname steht in `scripts/documentation.json`. Referenzierte lokale Medien werden in den eigenen Ordner `<Projektname>-assets/` kopiert; Dateinamen enthalten einen Inhalts-Hash. Damit überschneiden sich die Medienbestände der Dokumentationen nicht. Fehlende oder veränderte Medien lassen den Check fehlschlagen. Externe Bilder müssen vorab lokal bereitgestellt werden. Links zu README und Detaildateien werden beim Erzeugen auf den neuen Ablageort umgerechnet.
 
 Bei jeder Projektänderung betroffene Bedienungs-, Architektur-, Schnittstellen- und Betriebsabschnitte anhand des Codes prüfen und im selben Arbeitsschritt aktualisieren. Im Header Projektstand und Änderungsdatum nachführen; keine Anwendungsrelease-Version erfinden. Unveränderte Kapitel müssen nicht neu geschrieben werden.
 

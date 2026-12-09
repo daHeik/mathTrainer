@@ -13,13 +13,12 @@ Alle 19 Spiele liegen in `arcade/` (`runtime.js`, `records.js`, `arcade-extra.js
 <!-- project-documentation -->
 ## Dokumentation bei Änderungen
 
-Bei jeder Projektanpassung den Skill `project-documentation` verwenden. Hauptquelle:
-`/Users/heik/Library/Mobile Documents/com~apple~CloudDocs/Skill-Marketplace/plugins/project-documentation/skills/project-documentation/SKILL.md`.
+Bei jeder Projektanpassung den Skill `project-documentation` verwenden. Hauptquelle: die `SKILL.md` des Skills im lokal eingerichteten Skill-Marketplace (Pfad steht in der lokalen Umgebung, nicht hier).
 README.md anhand der geänderten Implementierung inhaltlich pflegen, belegte Version und
-letztes Projekt-/README-Änderungsdatum im Header nachführen und `/Users/heik/Dev/repos/manuals/mathTrainer-Dokumentation.html`
+letztes Projekt-/README-Änderungsdatum im Header nachführen und `../manuals/mathTrainer-Dokumentation.html`
 im selben Arbeitsschritt neu erzeugen. Technische Einheiten mit Ablauf, Datenmodell,
 Schnittstellen und Fehlerverhalten erklären; vorhandene private Daten nicht veröffentlichen.
-Zugehörige Medien ausschließlich unter `/Users/heik/Dev/repos/manuals/mathTrainer-assets/` ablegen; andere Dokumentationen nicht überschreiben. HTML nicht von Hand bearbeiten. Doku-Abhängigkeit: `scripts/requirements-docs.txt`.
+Zugehörige Medien ausschließlich unter `../manuals/mathTrainer-assets/` ablegen; andere Dokumentationen nicht überschreiben. HTML nicht von Hand bearbeiten. Doku-Abhängigkeit: `scripts/requirements-docs.txt`.
 Aus dem Projektordner mit einer Umgebung, in der diese Abhängigkeit installiert ist:
 `python3 scripts/build_docs.py` und `python3 scripts/build_docs.py --check` ausführen.
 Der Check erkennt veraltete HTML-/Quellstände, ersetzt keinen Inhaltsreview.
