@@ -2267,9 +2267,11 @@
     }
     parent.appendChild(svg);
   }
-  function solutionText(fields){
+  var PLACE_ABBR={Hunderttausender:'HT',Zehntausender:'ZT',Tausender:'T',Hunderter:'H',Zehner:'Z',Einer:'E'};
+  function solutionText(fields,placeTable){
     function value(f){return /^[0-9]{5,}$/.test(f.value)?curriculum.format(Number(f.value)):f.value;}
     if(fields.length===1)return value(fields[0]);
+    if(placeTable)return fields.map(function(f){return (PLACE_ABBR[f.label]||f.label)+' '+f.value;}).join(', ');
     if(fields.length===2&&fields[0].label==='Stunde'&&fields[1].label==='Minute')return fields[0].value+':'+('0'+fields[1].value).slice(-2)+' Uhr';
     return fields.map(function(f){return f.label+': '+value(f);}).join(', ');
   }
@@ -2280,18 +2282,36 @@
     // Some generators only repeat the answer as explanation; show it once.
     if(exercise.explanation===exercise.fields.map(function(f){return f.label+': '+f.value;}).join('; ')+'.')questionExplanation='';
     renderCurriculumVisual(form,exercise.visual);
-    exercise.fields.forEach(function(field){
-      var label=appendText(form,'label','curriculum-field',field.label),input;
-      if(field.options){
+    // Horizontal place-value table: one digit box per column, read from left to right.
+    var holder=null;
+    if(exercise.placeTable){
+      var table=appendText(form,'table','place-table',''),head=appendText(table,'tr','',''),row=appendText(table,'tr','','');
+      table.setAttribute('role','group');table.setAttribute('aria-label','Stellenwerttafel');
+      holder={head:head,row:row};
+    }
+    exercise.fields.forEach(function(field,index){
+      var label=holder?null:appendText(form,'label','curriculum-field',field.label),input;
+      if(holder){
+        var abbr=appendText(holder.head,'th','place-head',PLACE_ABBR[field.label]||field.label);abbr.setAttribute('title',field.label);
+        var split=exercise.fields.length>4&&index===exercise.fields.length-3;
+        if(split)abbr.classList.add('place-split');
+        var cell=appendText(holder.row,'td','place-cell'+(split?' place-split':''),'');
+        input=document.createElement('input');input.type='text';input.setAttribute('inputmode','numeric');input.setAttribute('maxlength','1');
+        input.autocomplete='off';input.setAttribute('enterkeyhint','done');cell.appendChild(input);
+        input.addEventListener('focus',function(){if(input.select)input.select();});
+        input.addEventListener('input',function(){input.value=input.value.replace(/[^0-9]/g,'').slice(-1);if(input.value&&inputs[index+1])inputs[index+1].focus();});
+        input.addEventListener('keydown',function(event){if(event.key==='Backspace'&&!input.value&&inputs[index-1]){event.preventDefault();inputs[index-1].value='';inputs[index-1].focus();}});
+      }else if(field.options){
         input=document.createElement('select');appendText(input,'option','','Bitte auswählen').value='';
         shuffle(field.options.filter(function(v,i,a){return a.indexOf(v)===i;}).slice()).forEach(function(v){appendText(input,'option','',v).value=v;});
       }else{
         input=document.createElement('input');input.autocomplete='off';input.setAttribute('enterkeyhint','done');
         input.type='text';input.setAttribute('inputmode',field.format==='decimal'?'decimal':'numeric');
       }
-      input.value='';input.setAttribute('aria-label',field.label);label.appendChild(input);inputs.push(input);controls.push(input);
+      input.value='';input.setAttribute('aria-label',field.label);if(label)label.appendChild(input);inputs.push(input);controls.push(input);
       input.addEventListener('keydown',function(event){if(event.key==='Enter'&&!event.isComposing){event.preventDefault();if(!event.repeat)form.onsubmit(event);}});
     });
+    if(holder)appendText(form,'p','hint place-legend',exercise.fields.map(function(f){return (PLACE_ABBR[f.label]||f.label)+' = '+f.label;}).join(' · '));
     var check=appendText(form,'button','primary-btn','Antwort prüfen');check.type='submit';controls.push(check);
     form.onsubmit=function(event){
       event.preventDefault();if(!answering||revision!==sessionRevision)return;
@@ -2301,7 +2321,7 @@
         var whole=input.value.replace(/\s/g,'');if(/^[0-9]{1,3}(\.[0-9]{3})+$/.test(whole))whole=whole.replace(/\./g,'');
         return /^[0-9]+$/.test(whole)&&Number(whole)===Number(field.value);});
       controls.forEach(function(c){c.disabled=true;});
-      var solution=solutionText(exercise.fields);
+      var solution=solutionText(exercise.fields,exercise.placeTable);
       onAnswer(key,good?solution:'Deine Antwort',solution,null,true,solution);
     };
     if(inputs.length)inputs[0].focus();

@@ -103,7 +103,7 @@
   }
   function gradeFour(chapter,type){
     if(chapter.indexOf('col')===0)return writtenTask(chapter,type);
-    var prompt='',fields=[],explanation='',visual=null,a,b,c,n;
+    var prompt='',fields=[],explanation='',visual=null,placeTable=false,a,b,c,n;
     function numeric(label,value){fields.push({label:label,value:String(value)});}
     function choice(label,value,options){fields.push({label:label,value:String(value),options:options.map(String)});}
     function decimal(label,value){fields.push({label:label,value:value,format:'decimal'});}
@@ -162,7 +162,7 @@
     }else if(chapter==='million'){
       n=number(10000,999999);var digits=digitsOf(number(100000,999999)),names=['Hunderttausender','Zehntausender','Tausender','Hunderter','Zehner','Einer'];
       if(type==='place'){n=Number(digits.join(''));prompt=['HT','ZT','T','H','Z','E'].map(function(s,i){return digits[i]+' '+s;}).join(' + ');numeric('Zahl',n);}
-      else if(type==='decompose'){n=Number(digits.join(''));prompt='Zerlege '+show(n)+' in die Stellenwerttafel.';names.forEach(function(s,i){numeric(s,digits[i]);});}
+      else if(type==='decompose'){n=Number(digits.join(''));prompt='Trage '+show(n)+' in die Stellenwerttafel ein.';placeTable=true;names.forEach(function(s,i){numeric(s,digits[i]);});}
       else if(type==='complete'){var goal=pick([1000,10000,100000,1000000]);a=number(1,99)*goal/100;prompt=show(a)+' + ? = '+show(goal);numeric('Ergänzung',goal-a);}
       else if(type==='neighbor'){var p=pick([[1000,'Tausender'],[10000,'Zehntausender'],[100000,'Hunderttausender']]);if(n%p[0]===0)n++;if(n<p[0])n+=p[0];
         prompt='Nenne die benachbarten '+p[1]+' von '+show(n)+'.';numeric('Kleinerer Nachbar',Math.floor(n/p[0])*p[0]);numeric('Größerer Nachbar',(Math.floor(n/p[0])+1)*p[0]);}
@@ -195,7 +195,7 @@
           choice('Probe',c+' · '+b,[c+' · '+b,c+' + '+b,c+' : '+b,show(b*c)+' · '+b]);}}
     }
     if(!explanation)explanation=fields.map(function(f){return f.label+': '+f.value;}).join('; ')+'.';
-    return {prompt:prompt,fields:fields,explanation:explanation,visual:visual};
+    return {prompt:prompt,fields:fields,explanation:explanation,visual:visual,placeTable:placeTable};
   }
   function keys(chapter){return chapters[chapter].types.map(function(type){return 'k:'+chapter+':'+type;});}
   // Keep retired records for earned rewards and existing backups, never schedule them.
@@ -205,7 +205,7 @@
     if(!chapters[chapter] || chapters[chapter].types.indexOf(type) === -1)return null;
     if(baseChapters.indexOf(chapter)===-1)return gradeFour(chapter,type);
     var a=number(2,9),b=number(12,99),n=number(1000,9999),d=number(2,10),q=number(12,99),r=number(0,d-1);
-    var prompt='',fields=[],explanation='',visual=null;
+    var prompt='',fields=[],explanation='',visual=null,placeTable=false;
     function field(label,value,options){fields.push({label:label,value:String(value),options:options});}
     function numeric(label,value){field(label,value);}
     if(chapter==='terms'){
@@ -247,7 +247,7 @@
     }else if(chapter==='numbers'){
       var digits=String(n).split('').map(Number),p=pick([1,10,100,1000]),labels={1:'Einer',10:'Zehner',100:'Hunderter',1000:'Tausender'};
       if(type==='place'){prompt=digits[0]+' T + '+digits[1]+' H + '+digits[2]+' Z + '+digits[3]+' E';numeric('Zahl',n);}
-      else if(type==='decompose'){prompt='Zerlege '+n+' in die Stellenwerttafel.';['Tausender','Hunderter','Zehner','Einer'].forEach(function(s,i){numeric(s,digits[i]);});}
+      else if(type==='decompose'){prompt='Trage '+n+' in die Stellenwerttafel ein.';placeTable=true;['Tausender','Hunderter','Zehner','Einer'].forEach(function(s,i){numeric(s,digits[i]);});}
       else if(type==='bundle'){a=number(1,8);b=number(10,19);prompt=a+' T + '+b+' H – Bündle und gib die Zahl an.';numeric('Zahl',a*1000+b*100);explanation='10 Hunderter sind 1 Tausender.';}
       else if(type==='digits'){digits=digits.map(function(v){return v||1;});prompt='Bilde mit allen Ziffern '+digits.join(', ')+' die kleinste und die größte Zahl.';digits.sort();numeric('Kleinste Zahl',Number(digits.join('')));numeric('Größte Zahl',Number(digits.reverse().join('')));}
       else if(type==='counters'||type==='blocks'){visual={kind:type,digits:digits};prompt=type==='counters'?'Lies die Plättchen in der Stellenwerttafel.':'Lies die Stellenwerte: Blöcke = 1000, Platten = 100, Stangen = 10, Würfel = 1.';numeric('Zahl',n);}
@@ -269,7 +269,7 @@
       else if(type==='money'){b=number(11,99);prompt=b+' Münzen zu je 10 Cent. Wie viele Cent sind das? Wie viele ganze Euro und übrige Cent?';numeric('Insgesamt Cent',b*10);numeric('Ganze Euro',Math.floor(b/10));numeric('Übrige Cent',b%10*10);}
     }
     if(!explanation)explanation=fields.map(function(f){return f.label+': '+f.value;}).join('; ')+'.';
-    return {prompt:prompt,fields:fields,explanation:explanation,visual:visual};
+    return {prompt:prompt,fields:fields,explanation:explanation,visual:visual,placeTable:placeTable};
   }
   root.TestCurriculum={chapters:chapters,baseChapters:baseChapters,divisionSteps:divisionSteps,format:show,retiredKeys:retiredKeys,keys:keys,allKeys:allKeys,question:question,word:word};
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1483,3 +1483,12 @@ body.paper-view #app {grid-row:1;}
 .game-leave-overlay .game-time-dialog button{display:block;width:100%;margin-top:12px;white-space:normal;}
 .game-leave-overlay .game-time-dialog p{line-height:1.5;}
 @media(max-height:450px){.game-leave-overlay .game-time-dialog{padding:16px;}.game-leave-overlay .game-time-dialog h2{font-size:1.1rem;}.game-leave-overlay .game-time-dialog p{margin:8px 0;}.game-leave-overlay .game-time-dialog button{margin-top:8px;padding:10px;}}
+
+/* Horizontal place-value table: HT ZT T | H Z E */
+.place-table { width:100%; table-layout:fixed; border-collapse:collapse; margin:10px 0 4px; background:var(--card); }
+.place-table th, .place-table td { border:2px solid #718096; padding:0; text-align:center; }
+.place-head { padding:8px 0; font-size:1.05rem; background:var(--theme-soft); }
+.place-table .place-split { border-left-width:5px; }
+.place-cell input { width:100%; min-width:0; height:56px; padding:0; border:0; border-radius:0; background:transparent; font:inherit; font-size:1.6rem; font-weight:700; text-align:center; color:inherit; }
+.place-cell input:focus { outline:3px solid var(--bg-1); outline-offset:-3px; background:var(--theme-soft); }
+.place-legend { margin:0 0 12px; font-size:.82rem; line-height:1.5; }
