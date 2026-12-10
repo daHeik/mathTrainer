@@ -1,5 +1,5 @@
-var CACHE_NAME = "1x1-trainer-v90";
-var ASSETS = ["./", "./index.html", "./styles.css?v=90", "./arcade/runtime.js?v=90", "./app.js?v=90", "./blank-paper.js?v=90", "./curriculum.js?v=90", "./arcade/records.js?v=90", "./arcade/arcade-extra.js?v=90", "./arcade/frog-punch.js?v=90", "./frog.html", "./arcade/chicken-shooter.js?v=90", "./chicken.html", "./doodle.html", "./tiles.html", "./maze.html", "./asteroid.html", "./golf.html", "./grab.html", "./pinball.html", "./merge.html", "./harbor.html", "./icons.svg", "./flappy.html", "./tower.html", "./gravity.html", "./brick.html", "./snake.html", "./snow.html", "./runner.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
+var CACHE_NAME = "1x1-trainer-v91";
+var ASSETS = ["./", "./index.html", "./styles.css?v=91", "./arcade/runtime.js?v=91", "./app.js?v=91", "./blank-paper.js?v=91", "./curriculum.js?v=91", "./arcade/records.js?v=91", "./arcade/arcade-extra.js?v=91", "./arcade/frog-punch.js?v=91", "./frog.html", "./arcade/chicken-shooter.js?v=91", "./chicken.html", "./doodle.html", "./tiles.html", "./maze.html", "./asteroid.html", "./golf.html", "./grab.html", "./pinball.html", "./merge.html", "./harbor.html", "./icons.svg", "./flappy.html", "./tower.html", "./gravity.html", "./brick.html", "./snake.html", "./snow.html", "./runner.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", function(e){
   e.waitUntil(
