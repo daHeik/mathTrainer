@@ -683,7 +683,32 @@
       s.crab={x:240,y:550,readyAt:0};s.delivered=0;
       s.streak=0;s.swarm=false;s.bonusMs=0;s.timeEnd=180;
       s.shark=null;s.sharkAt=30;s.sharks=0;s.gold=null;s.goldAt=18;s.golds=0;
+      s.wish=null;s.wishAt=wishPause();
     }
+    // Wish fish: the card top right shows a lane fish (colour and its points). 1 to 5 seconds later
+    // that fish crosses the water once, glowing; caught it brings 1000 points. The crossing takes
+    // 3 s in the top lane and 6 s in the bottom lane, linearly in between.
+    // When it has left the picture or was hooked the card goes, and a new one comes 10 to 20 seconds later.
+    var WISH_VALUE=1000,WISH_SIZE=1.2,WISH_FROM=-40,WISH_TO=530,WISH_PATH=WISH_TO-WISH_FROM;
+    function wishSeconds(depth){var top=fishLanes[0].depth,bottom=fishLanes[fishLanes.length-1].depth;return 3+3*(depth-top)/(bottom-top);}
+    function wishPause(){return 10+Math.random()*10;}
+    function wishEvents(s,now,dt){
+      if(!s.wish){
+        if(now<s.wishAt)return;
+        s.wish={lane:fishLanes[Math.floor(Math.random()*fishLanes.length)],swimAt:now+1+Math.random()*4,fish:null};
+        sound('coin');notice(s,'Wunschfisch oben rechts: +'+WISH_VALUE);return;
+      }
+      var wish=s.wish,lane=wish.lane;
+      if(!wish.fish){
+        if(now<wish.swimAt)return;
+        var dir=Math.random()<.5?1:-1;
+        wish.fish={type:'fish',wish:true,value:WISH_VALUE,label:String(lane.points),size:WISH_SIZE,weight:230,readyAt:0,
+          facing:dir,x:dir>0?WISH_FROM:WISH_TO-10,depth:lane.depth,y:lane.depth,glide:WISH_PATH/wishSeconds(lane.depth),body:lane.body,fin:lane.fin};
+      }
+      var fish=wish.fish;fish.x+=fish.facing*fish.glide*dt;fish.y=fish.depth+8*Math.sin(now*2.2);
+      if(fish.x<WISH_FROM-10||fish.x>WISH_TO)endWish(s,now);
+    }
+    function endWish(s,now){s.wish=null;s.wishAt=now+wishPause();}
     // Catches in a row without a miss, rubbish or shark: 3rd and 4th count double, then triple.
     function streakFactor(streak){return streak>=4?3:streak>=2?2:1;}
     function cargoDrop(cargo){return cargo.size?11*cargo.size:12;}
@@ -698,6 +723,7 @@
           grow(fish);enterFrom(fish,i%2?-1:1,i*12);s.treasures.push(fish);
         });
       }
+      wishEvents(s,now,dt);
       if(now>=s.goldAt&&!s.gold){
         var dir=s.golds%2?-1:1;
         s.gold={type:'fish',gold:true,label:'+10s',value:50,size:1.2,weight:230,readyAt:0,facing:dir,
@@ -757,8 +783,8 @@
       if(s.phase==='swing'){s.angle=Math.sin(now*1.46)*1.07;return;}
       if(s.phase==='out'){
         s.length+=365*dt;var p=hookTip(s);
-        var target=s.gold&&hooked(s.gold,p)?s.gold:s.treasures.find(function(t){return t.readyAt<=now&&hooked(t,p);});
-        if(target){s.cargo=target;target.readyAt=Infinity;if(target===s.gold)s.gold=null;}
+        var wished=s.wish&&s.wish.fish,target=wished&&hooked(wished,p)?wished:s.gold&&hooked(s.gold,p)?s.gold:s.treasures.find(function(t){return t.readyAt<=now&&hooked(t,p);});
+        if(target){s.cargo=target;target.readyAt=Infinity;if(target===s.gold)s.gold=null;if(target===wished)endWish(s,now);}
         else if(now>=s.crab.readyAt&&Math.hypot(p.x-s.crab.x,p.y-(s.crab.y-26))<26){
           s.cargo={type:'crown'};s.crab.readyAt=now+13;
         }
@@ -769,7 +795,7 @@
         if(s.length<=52){
           var cargo=s.cargo;resetHook(s);if(!cargo){s.streak=0;return;}
           var base=cargo.type==='fish'?cargo.value:catchTypes[cargo.type].value;
-          var factor=base>0?streakFactor(s.streak)*(s.swarm?2:1):1,value=base*factor;
+          var factor=base>0&&!cargo.wish?streakFactor(s.streak)*(s.swarm?2:1):1,value=base*factor;
           s.score+=value;s.streak=base>0?s.streak+1:0;
           // Big fish take longer to come back.
           cargo.readyAt=now+Math.max(3.5,cargo.type==='fish'?base/20:0);
@@ -777,7 +803,8 @@
           else if(cargo.type!=='crown')cargo.x=clamp(cargo.home+Math.sin(now)*33,32,448);
           if(value>0)s.delivered++;
           notice(s,(value>0?'+':'')+value+' Punkte'+(factor>1?' (×'+factor+')':''));
-          if(cargo.gold&&s.bonusMs<30000){s.bonusMs+=10000;sound('jackpot');notice(s,'Goldfisch! +'+value+' Punkte · +10 Sekunden');}
+          if(cargo.wish){sound('jackpot');notice(s,'Wunschfisch gefangen! +'+value+' Punkte');}
+          else if(cargo.gold&&s.bonusMs<30000){s.bonusMs+=10000;sound('jackpot');notice(s,'Goldfisch! +'+value+' Punkte · +10 Sekunden');}
           else if(value>0)sound('coin');
         }
       }
@@ -828,6 +855,25 @@
       path(c,[[24,7],[52,3],[40,14]],'#7d2630');
       for(var i=0;i<4;i++)path(c,[[28+i*6,7-i*.6],[31+i*6,12-i*.6],[34+i*6,6-i*.6]],'#fff');
       c.restore();
+    }
+    // A pulsing halo in white and the fish's own colour, so the wish fish stands out in every lane.
+    function wishGlow(c,x,y,rx,ry,color,time){
+      var pulse=.5+.5*Math.sin(time*6);
+      c.save();c.shadowColor=color;c.shadowBlur=14+10*pulse;
+      c.globalAlpha=.35+.25*pulse;oval(c,x,y,rx+6*pulse,ry+4*pulse,color);
+      c.globalAlpha=.5;oval(c,x,y,rx*.8,ry*.8,'#fffbe6');c.restore();
+      c.strokeStyle='rgba(255,255,255,'+(.55+.4*pulse)+')';c.lineWidth=2;c.beginPath();c.ellipse(x,y,rx+3+5*pulse,ry+3+4*pulse,0,0,Math.PI*2);c.stroke();
+    }
+    function paintWish(c,wish,time){
+      var lane=wish.lane,card={label:String(lane.points),size:.85,body:lane.body,fin:lane.fin};
+      // The card sits below the message pill; its rim pulses in the fish's colour.
+      c.save();c.shadowColor=lane.body;c.shadowBlur=8+6*Math.sin(time*4);round(c,401,43,76,47,14,lane.body);c.restore();
+      round(c,404,46,70,41,12,'rgba(16,57,86,.92)');
+      text(c,'+'+WISH_VALUE,439,57,10,'#ffe27a');
+      reefCatch(c,'fish',441,73,1,time,card);
+      var fish=wish.fish;if(!fish)return;
+      wishGlow(c,fish.x,fish.y,30*fish.size,16*fish.size,lane.body,time);
+      reefCatch(c,'fish',fish.x,fish.y,fish.facing,time,fish);
     }
     function drawGrab(s){
       var c=s.ctx,p=hookTip(s),time=s.elapsed,xmas=xmasOn();if(xmas){var sea=c.createLinearGradient(0,0,0,640);sea.addColorStop(0,'#3d7fa0');sea.addColorStop(1,'#0b2440');c.fillStyle=sea;c.fillRect(0,0,480,640);}else sky(s,'#67cbbf','#103956');
@@ -892,6 +938,7 @@
         c.save();c.shadowColor='#fff3a0';c.shadowBlur=18;oval(c,s.gold.x,s.gold.y,27,15,'rgba(255,230,120,.5)');c.restore();
         reefCatch(c,'fish',s.gold.x,s.gold.y,s.gold.facing,time,s.gold);
       }
+      if(s.wish)paintWish(c,s.wish,time);
       var cx=s.crab.x,cy=s.crab.y;
       for(var i=0;i<3;i++)[-1,1].forEach(function(dir){
         var foot=cy+8+Math.sin(time*7+i)*4;
@@ -1810,7 +1857,7 @@
         help:'Wähle unten eine Fracht und tippe auf ihr linkes oberes Zielfeld. Volle Reihen und Spalten werden verschifft. Fülle zuerst die Lücke unten rechts!',keys:'Mit der Tastatur: Pfeile bewegen, N wechselt, R dreht, Leertaste setzt.',
         init:initHarbor,update:tick,draw:drawHarbor,recover:recoverHarbor,action:harborAction,pointer:harborPointer},
       golf:{title:'Mini-Golf',fixedHeight:640,help:'Ziehe auf der Bahn zurück und lasse los. Die Linie zeigt das Ziel. Weiße Punkte zeigen den Weg, wenn er nicht gerade verläuft.',keys:'Am Rechner: ← → zielen, ↑ ↓ für die Kraft, Leertaste schlägt.',init:function(s){s.hole=1;golfCourse(s);},update:updateGolf,draw:drawGolf,recover:function(s){s.strokes=0;},action:golfAction,pointer:golfPointer},
-      grab:{title:'Schatzgreifer',fixedHeight:640,help:'Tippe zum Start und wieder zum Werfen. Tiefe Fische bringen mehr. Fänge in Serie zählen ×2 und ×3. Rette die Beute vor dem Hai, Müll kostet Punkte. Goldfisch: +10 Sekunden. Zum Schluss kommt der Schwarm.',keys:'Am Rechner: Leertaste wirft.',init:function(s){s.reef=1;s.angle=0;resetHook(s);fillSeabed(s);},update:updateGrab,draw:drawGrab,recover:resetHook,extend:extendGrab,
+      grab:{title:'Schatzgreifer',fixedHeight:640,help:'Tippe zum Start und wieder zum Werfen. Tiefe Fische bringen mehr. Fänge in Serie zählen ×2 und ×3. Rette die Beute vor dem Hai, Müll kostet Punkte. Goldfisch: +10 Sekunden. Oben rechts erscheint ein Wunschfisch: Er schwimmt gleich einmal schnell und leuchtend vorbei und bringt 1000 Punkte. Zum Schluss kommt der Schwarm.',keys:'Am Rechner: Leertaste wirft.',init:function(s){s.reef=1;s.angle=0;resetHook(s);fillSeabed(s);},update:updateGrab,draw:drawGrab,recover:resetHook,extend:extendGrab,
         action:function(s,a){if(a!=='fire'||s.phase!=='swing')return;if(s.awaitingStart){begin('grab');return;}s.phase='out';}},
       pinball:{title:'Taschen-Flipper',help:'Tippe links oder rechts. Halte gedrückt, um die Kugel zu fangen; loslassen und erneut drücken schießt.',keys:'Am Rechner: Pfeiltasten.',tables:pinTables,init:function(s){s.table=pinTables[s.tableId]||pinTables.orbit;s.lamps=[false,false,false];s.flash=[];s.coinTier=0;s.coinFlash=[];s.notice=null;s.boost=1;fillCoins(s);if(s.table.reset)s.table.reset(s);servePin(s);},update:updatePin,draw:drawPin,recover:servePin,
         action:function(s,a,pressed){
