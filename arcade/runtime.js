@@ -1852,7 +1852,7 @@
     if(demo!==true&&state.reward.availablePlays<1)return;
     stopArcadeGame(kind);
     var g=arcadeGames[kind]={kind:kind,active:true,running:false,awaitingStart:true,isDemo:demo===true,rewardConsumed:false,startedAt:null,attempts:0,score:0,lastFrame:performance.now(),hudIn:0,elapsed:0,canvas:el(kind+'Canvas'),ctx:el(kind+'Canvas').getContext('2d')};
-    if(extraArcade.definitions[kind]&&extraArcade.definitions[kind].fixedHeight)g.canvas.viewHeight=g.viewHeight=extraArcade.definitions[kind].fixedHeight;
+    if(extraArcade.definitions[kind]&&(extraArcade.definitions[kind].fixedHeight||extraArcade.definitions[kind].minHeight))g.canvas.viewHeight=g.viewHeight=extraArcade.definitions[kind].fixedHeight||extraArcade.definitions[kind].minHeight;
     if(kind==='pinball'){var wanted=g.isDemo&&location.search.match(/[?&]table=(orbit|fair|clock|deep)(?:&|$)/);g.tableId=wanted?wanted[1]:state.reward.pinballTable;}
     if(kind==='brick'){g.level=1;g.paddle={x:194,y:438,w:92,h:12};g.bricks=[];makeBrickLevel();resetBrickBall();}
     else if(extraArcade.definitions[kind])extraArcade.definitions[kind].init(g);else if(kind==='snow')initSnow();else if(kind==='runner')initRunner();else resetSnakeAttempt();
@@ -2560,7 +2560,10 @@
   function resizeExtraCanvases(){
     extraArcade.kinds.forEach(function(kind){
       var g=arcadeGames[kind];if(!g)return;var bounds=el(kind+'Wrap').getBoundingClientRect();if(!bounds.width||!bounds.height)return;
-      var h=extraArcade.definitions[kind].fixedHeight||Math.max(300,Math.min(960,Math.round(480*bounds.height/bounds.width))),old=g.viewHeight||logicalCanvasHeight(g.canvas);
+      // minHeight/maxHeight: a fixed world that grows a scenic margin; only in the game view, whose frame does not follow the canvas.
+      var def=extraArcade.definitions[kind],fit=Math.round(480*bounds.height/bounds.width);
+      if(def.minHeight&&!el('screen-'+kind).classList.contains('game-immersive'))fit=def.minHeight;
+      var h=def.fixedHeight||Math.max(def.minHeight||300,Math.min(def.maxHeight||960,fit)),old=g.viewHeight||logicalCanvasHeight(g.canvas);
       g.viewHeight=h;g.canvas.viewHeight=h;g.canvas.renderBounds=null;
       if(old!==h)extraArcade.resize(kind,old);
       extraArcade.draw(kind);

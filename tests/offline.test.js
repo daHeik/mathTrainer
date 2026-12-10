@@ -50,8 +50,8 @@ assert(/\.app-navigation\s*\{[^}]*grid-row:3;[^}]*var\(--safe-bottom\)/.test(css
 assert(/@media\s*\(min-width:760px\)/.test(css), 'Desktop sidebar layout remains available');
 assert(/@media\s*\(orientation:landscape\)/.test(css), 'Landscape layout remains available');
 assert(/\.modal-overlay\s*\{[^}]*height:var\(--modal-height,/.test(css), 'Modal follows keyboard viewport independently of app shell');
-assert(html.includes('viewport-fit=contain') && !html.includes('black-translucent'),
-  'iOS keeps the app viewport inside the system controls');
+assert(html.includes('viewport-fit=cover') && !html.includes('black-translucent'),
+  'iOS reports the safe areas (viewport-fit=cover) while keeping the regular status bar');
 var appVersion = html.match(/id="appVersion">Version (\d+)<\/p>/);
 assert(appVersion, 'Home screen shows the app version');
 assert.strictEqual('1x1-trainer-v' + appVersion[1], context.CACHE_NAME, 'Visible app version matches the release cache version');

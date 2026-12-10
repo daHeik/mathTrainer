@@ -875,17 +875,22 @@
       wishGlow(c,fish.x,fish.y,30*fish.size,16*fish.size,lane.body,time);
       reefCatch(c,'fish',fish.x,fish.y,fish.facing,time,fish);
     }
+    // On tall screens the 480 × 640 world sits in the middle; the sky grows above it and the sand below.
     function drawGrab(s){
-      var c=s.ctx,p=hookTip(s),time=s.elapsed,xmas=xmasOn();if(xmas){var sea=c.createLinearGradient(0,0,0,640);sea.addColorStop(0,'#3d7fa0');sea.addColorStop(1,'#0b2440');c.fillStyle=sea;c.fillRect(0,0,480,640);}else sky(s,'#67cbbf','#103956');
+      var c=s.ctx,extra=Math.max(0,viewHeight(s)-640),top=Math.round(extra/2),low=extra-top;
+      c.save();c.translate(0,top);paintGrab(s,top,low);c.restore();
+    }
+    function paintGrab(s,top,low){
+      var c=s.ctx,p=hookTip(s),time=s.elapsed,xmas=xmasOn();if(xmas){var sea=c.createLinearGradient(0,0,0,640);sea.addColorStop(0,'#3d7fa0');sea.addColorStop(1,'#0b2440');c.fillStyle=sea;c.fillRect(0,0,480,640);}else sky({ctx:c,viewHeight:640,elapsed:s.elapsed,canvas:s.canvas},'#67cbbf','#103956');
       // Sunlit shallows fade into blue silhouettes and a warmer foreground reef.
       for(var i=0;i<5;i++){
         var rx=i*132-95+Math.sin(time*.22+i)*12;
         path(c,[[rx,82],[rx+37,82],[rx+137,445],[rx+60,445]],'rgba(216,255,210,.08)');
       }
       for(var layer=0;layer<2;layer++){
-        var edge=[[0,640]];
+        var edge=[[0,640+low]];
         for(var x=0;x<=480;x+=12)edge.push([x,523+layer*54+Math.sin(x*.018+layer)*16+Math.sin(x*.052)*5]);
-        edge.push([480,640]);path(c,edge,layer?'#bc9972':'#327476');
+        edge.push([480,640+low]);path(c,edge,layer?'#bc9972':'#327476');
       }
       for(var i=0;i<25;i++){
         var x=(i*77)%482,y=570+Math.sin(x*.018+1)*16;
@@ -908,6 +913,12 @@
         var px=(i*101+11)%480,py=581+Math.sin(px*.018+1)*15+i%3*4;
         oval(c,px,py,5+i%5,2+i%3,'#947d65');
       }
+      // The extra sand below the world: ripples, pebbles and a few shells, all fixed.
+      if(low>0){
+        for(var rip=0;rip*26<low;rip++){c.strokeStyle='rgba(122,92,60,.35)';c.lineWidth=2;c.beginPath();for(var rx2=0;rx2<=480;rx2+=16){var ry2=652+rip*26+Math.sin(rx2*.03+rip*1.7)*4;if(rx2)c.lineTo(rx2,ry2);else c.moveTo(rx2,ry2);}c.stroke();}
+        for(var pb=0;pb<Math.round(low/6);pb++){var bx=(pb*137+29)%480,by=640+(pb*53+17)%Math.max(1,low);oval(c,bx,by,2+pb%4,1+pb%3,pb%3?'#a88a64':'#d8c09a');}
+        for(var sh=0;sh*90<low-20;sh++){var hx=(sh*173+70)%440+20,hy=665+sh*90;c.save();c.translate(hx,hy);c.rotate(sh%2?.4:-.3);path(c,[[-9,4],[0,-8],[9,4]],'#f1d9c4');for(var rib2=-1;rib2<=1;rib2++)line(c,0,-7,rib2*6,3,1,'#c99f86');c.restore();}
+      }
       if(xmas){
         // Sunken presents and a kelp "Christmas tree" hung with glowing pearls.
         xm.gift(c,300,560,26,20,'#a52634','#e7c46e',{bow:false});xm.gift(c,322,566,18,14,'#2a6f68','#e7c46e',{bow:false});xm.gift(c,30,572,20,16,'#7c3a8a','#e7c46e',{bow:false});
@@ -916,12 +927,13 @@
         xm.star(c,420,474,7,'#ffd27a',.45);
       }
       // A wooden fishing skiff, brass reel and bent rod share the line's anchor.
-      var air=c.createLinearGradient(0,0,0,91);air.addColorStop(0,xmas?'#18275a':'#95d8dc');air.addColorStop(1,xmas?'#6d7fb8':'#f8deb0');
-      c.fillStyle=air;c.fillRect(0,0,480,88);
-      if(xmas){for(var st=0;st<24;st++){c.globalAlpha=.4+.4*Math.sin(xm.time(time)*2+st);c.fillStyle='#eef2ff';c.fillRect((st*67+5)%480,(st*23+3)%55,1.4,1.4);}c.globalAlpha=1;dot(c,369,31,15,'#f6efd2');dot(c,364,27,2.5,'#e2d9b8');}
+      var air=c.createLinearGradient(0,-top,0,91);air.addColorStop(0,xmas?'#0f1a44':'#7ccbd6');air.addColorStop(top/(top+91),xmas?'#18275a':'#95d8dc');air.addColorStop(1,xmas?'#6d7fb8':'#f8deb0');
+      c.fillStyle=air;c.fillRect(0,-top,480,88+top);
+      if(xmas){for(var st=0;st<24+Math.round(top/6);st++){c.globalAlpha=.4+.4*Math.sin(xm.time(time)*2+st);c.fillStyle='#eef2ff';c.fillRect((st*67+5)%480,(st*23+3)%(55+top)-top,1.4,1.4);}c.globalAlpha=1;dot(c,369,31,15,'#f6efd2');dot(c,364,27,2.5,'#e2d9b8');}
+      else if(top>0)for(var cl=0;cl*70<top;cl++){var cx2=(cl*157+60)%420+30,cy2=-top+30+cl*70;c.globalAlpha=.7;oval(c,cx2,cy2,34,9,'#ffffff');oval(c,cx2+18,cy2-6,20,9,'#ffffff');c.globalAlpha=1;}
       else dot(c,369,31,18,'#ffe8a7');
       path(c,[[0,84],[40,63],[72,70],[123,44],[192,83],[280,87],[360,66],[415,74],[480,48],[480,91],[0,91]],xmas?'#dfe9f5':'#79a99e');
-      if(xmas){[[230,82,28],[300,84,20],[440,70,24]].forEach(function(f){xm.fir(c,f[0],f[1],f[2],{color:'#1f5a52',snowColor:'#f4f9ff'});});c.save();c.beginPath();c.rect(0,0,480,88);c.clip();xm.snow(c,480,88,time,22,{speed:14,size:.8});c.restore();}
+      if(xmas){[[230,82,28],[300,84,20],[440,70,24]].forEach(function(f){xm.fir(c,f[0],f[1],f[2],{color:'#1f5a52',snowColor:'#f4f9ff'});});c.save();c.beginPath();c.rect(0,-top,480,88+top);c.clip();c.translate(0,-top);xm.snow(c,480,88+top,time,22+Math.round(top/4),{speed:14,size:.8});c.restore();}
       line(c,0,89,480,89,5,xmas?'#eef7ff':'#c0ead5');
       if(xmas)[[210,86,30],[330,87,22],[420,86,36]].forEach(function(f){var bob=Math.sin(xm.time(time)*1.2+f[0])*1.2;path(c,[[f[0]-f[2],f[1]+bob],[f[0]-f[2]+6,f[1]-5+bob],[f[0]+f[2]-4,f[1]-6+bob],[f[0]+f[2],f[1]+bob],[f[0]+f[2]-8,f[1]+4+bob],[f[0]-f[2]+5,f[1]+4+bob]],'#f4fbff');});
       path(c,[[24,64],[191,63],[171,86],[65,89],[40,80]],'#8b5142');line(c,27,64,187,64,6,'#ebc897');
@@ -1857,7 +1869,7 @@
         help:'Wähle unten eine Fracht und tippe auf ihr linkes oberes Zielfeld. Volle Reihen und Spalten werden verschifft. Fülle zuerst die Lücke unten rechts!',keys:'Mit der Tastatur: Pfeile bewegen, N wechselt, R dreht, Leertaste setzt.',
         init:initHarbor,update:tick,draw:drawHarbor,recover:recoverHarbor,action:harborAction,pointer:harborPointer},
       golf:{title:'Mini-Golf',fixedHeight:640,help:'Ziehe auf der Bahn zurück und lasse los. Die Linie zeigt das Ziel. Weiße Punkte zeigen den Weg, wenn er nicht gerade verläuft.',keys:'Am Rechner: ← → zielen, ↑ ↓ für die Kraft, Leertaste schlägt.',init:function(s){s.hole=1;golfCourse(s);},update:updateGolf,draw:drawGolf,recover:function(s){s.strokes=0;},action:golfAction,pointer:golfPointer},
-      grab:{title:'Schatzgreifer',fixedHeight:640,help:'Tippe zum Start und wieder zum Werfen. Tiefe Fische bringen mehr. Fänge in Serie zählen ×2 und ×3. Rette die Beute vor dem Hai, Müll kostet Punkte. Goldfisch: +10 Sekunden. Oben rechts erscheint ein Wunschfisch: Er schwimmt gleich einmal schnell und leuchtend vorbei und bringt 1000 Punkte. Zum Schluss kommt der Schwarm.',keys:'Am Rechner: Leertaste wirft.',init:function(s){s.reef=1;s.angle=0;resetHook(s);fillSeabed(s);},update:updateGrab,draw:drawGrab,recover:resetHook,extend:extendGrab,
+      grab:{title:'Schatzgreifer',minHeight:640,maxHeight:1120,help:'Tippe zum Start und wieder zum Werfen. Tiefe Fische bringen mehr. Fänge in Serie zählen ×2 und ×3. Rette die Beute vor dem Hai, Müll kostet Punkte. Goldfisch: +10 Sekunden. Oben rechts erscheint ein Wunschfisch: Er schwimmt gleich einmal schnell und leuchtend vorbei und bringt 1000 Punkte. Zum Schluss kommt der Schwarm.',keys:'Am Rechner: Leertaste wirft.',init:function(s){s.reef=1;s.angle=0;resetHook(s);fillSeabed(s);},update:updateGrab,draw:drawGrab,recover:resetHook,extend:extendGrab,
         action:function(s,a){if(a!=='fire'||s.phase!=='swing')return;if(s.awaitingStart){begin('grab');return;}s.phase='out';}},
       pinball:{title:'Taschen-Flipper',help:'Tippe links oder rechts. Halte gedrückt, um die Kugel zu fangen; loslassen und erneut drücken schießt.',keys:'Am Rechner: Pfeiltasten.',tables:pinTables,init:function(s){s.table=pinTables[s.tableId]||pinTables.orbit;s.lamps=[false,false,false];s.flash=[];s.coinTier=0;s.coinFlash=[];s.notice=null;s.boost=1;fillCoins(s);if(s.table.reset)s.table.reset(s);servePin(s);},update:updatePin,draw:drawPin,recover:servePin,
         action:function(s,a,pressed){
