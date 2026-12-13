@@ -20,8 +20,8 @@
     top:[['tshirt','T-Shirt'],['longsleeve','Langarmshirt'],['sweater','Pullover'],['hoodie','Hoodie'],['tank','Trägertop'],['polo','Poloshirt'],['cardigan','Strickjacke'],['stripes','Ringelshirt'],['rainbow','Regenbogen-Shirt']],
     bottom:[['jeans','Jeans'],['wide','Weite Hose'],['cargo','Cargohose'],['shorts','Kurze Hose'],['sportshorts','Sportshorts'],['culottes','Hosenrock'],['skirt','Kurzer Rock'],['pleated','Faltenrock'],['longskirt','Langer Rock'],['leggings','Leggings'],['overalls','Latzhose'],['rainbow','Regenbogenhose']],
     shoes:[['white','Weiße Sneaker'],['red','Rote Sneaker'],['yellow','Gummistiefel'],['purple','Lila Schuhe']],
-    outfit:[['everyday','Alltagskleidung'],['dinosaur','Dinosaurier'],['astronaut','Astronaut'],['superhero','Superheld'],['halloween','Halloween-Hexe'],['pumpkin','Halloween-Kürbis'],['christmas','Weihnachtswichtel'],['easter','Osterhase']],
-    accessory:[['star','Stern'],['bow','Schleife'],['crown','Krone'],['headphones','Kopfhörer'],['wand','Zauberstab'],['bag','Umhängetasche']]
+    outfit:[['everyday','Alltagskleidung'],['dirndl','Dirndl'],['tracht','Lederhose'],['dinosaur','Dinosaurier'],['astronaut','Astronaut'],['superhero','Superheld'],['halloween','Halloween-Hexe'],['pumpkin','Halloween-Kürbis'],['christmas','Weihnachtswichtel'],['easter','Osterhase']],
+    accessory:[['star','Stern'],['bow','Schleife'],['crown','Krone'],['headphones','Kopfhörer'],['wand','Zauberstab'],['bag','Umhängetasche'],['herz','Lebkuchenherz „Servus“']]
   };
   function normalizeAvatar(input){
     input=input&&typeof input==='object'?Object.assign({},input):{};var a={};
@@ -3587,7 +3587,8 @@
     function ellipse(cx,cy,rx,ry,fill){return shape('ellipse',{cx:cx,cy:cy,rx:rx,ry:ry,fill:fill});}
     function rect(x,y,w,h,fill,r){return shape('rect',{x:x,y:y,width:w,height:h,rx:r||0,fill:fill});}
     var suit={dinosaur:'#66a96f',astronaut:'#e9edf5',superhero:'#4186d4',halloween:'#70409d',pumpkin:'#ed963c',christmas:'#d64c62',easter:'#eae3f4'}[a.outfit];
-    var top=suit||a.topColor,pants=suit||a.bottomColor;
+    var dirndl=a.outfit==='dirndl',tracht=a.outfit==='tracht';
+    var top=suit||(dirndl?'#ffffff':tracht?'#eef4fb':a.topColor),pants=suit||(dirndl?'#2f6db0':tracht?'#85552f':a.bottomColor);
     function shade(color,factor){return '#'+[1,3,5].map(function(i){return Math.max(0,Math.min(255,Math.round(parseInt(color.slice(i,i+2),16)*factor))).toString(16).padStart(2,'0');}).join('');}
     var topSeam=shade(top,.76),pantSeam=shade(pants,.72);
     ellipse(120,303,66,9,'#d9dce9');
@@ -3604,7 +3605,14 @@
     if(a.outfit==='easter'){ellipse(98,42,15,35,suit);ellipse(142,42,15,35,suit);ellipse(98,42,7,25,'#e9aec8');ellipse(142,42,7,25,'#e9aec8');}
     var everyday=a.outfit==='everyday',short=everyday&&['shorts','sportshorts','culottes'].indexOf(a.bottom)!==-1,skirt=everyday&&['skirt','pleated','longskirt'].indexOf(a.bottom)!==-1;
     rect(88,220,28,68,a.skin,12);rect(124,220,28,68,a.skin,12);
-    if(skirt){
+    if(dirndl){
+      path('M86 205H154L178 264Q120 280 62 264Z',pants);
+      path('M92 214 76 264M106 218 100 270M134 218 140 270M148 214 164 264','none',shade(pants,.78),2);
+    }else if(tracht){
+      rect(86,213,68,30,pants,7);
+      path('M86 234H118L117 262H82ZM122 234H154L158 262H123Z',pants);
+      path('M84 255H116M124 255H156','none','#d9b56b',2);
+    }else if(skirt){
       var hem=a.bottom==='longskirt'?280:258;
       path('M88 207H152L'+(a.bottom==='longskirt'?174:166)+' '+hem+'H'+(a.bottom==='longskirt'?66:74)+'Z',pants);
       if(a.bottom==='pleated')for(var i=0;i<5;i++)path('M'+(94+i*13)+' 222L'+(85+i*18)+' 256','none',pantSeam,2);
@@ -3619,16 +3627,58 @@
       if(everyday&&a.bottom==='jeans')path('M92 228q0 12 14 12M148 228q0 12-14 12M120 225v12','none',pantSeam,2);
     }
     if(a.bottom==='rainbow'&&everyday)for(var i=0;i<5;i++){rect(86,238+i*9,31,5,['#ee9a76','#e9ca6f','#7bbd98','#7caad9','#c889be'][i]);rect(123,238+i*9,31,5,['#ee9a76','#e9ca6f','#7bbd98','#7caad9','#c889be'][i]);}
-    var shoe={white:'#fafafa',red:'#d65864',yellow:'#e9ba46',purple:'#8364b7'}[a.shoes];
-    rect(80,278,38,21,shoe,9);rect(122,278,38,21,shoe,9);path('M84 293H114M126 293H156','none','#b2afc5',3);
-    if(a.shoes==='yellow'){rect(88,267,27,23,shoe,5);rect(125,267,27,23,shoe,5);}
+    if(tracht){
+      // Knee socks and Haferlschuhe: sturdy brown leather, turned-up toe, laced on the outer side.
+      rect(89,265,26,18,'#8c9a80',4);rect(125,265,26,18,'#8c9a80',4);
+      path('M96 266v15M102 266v15M108 266v15M132 266v15M138 266v15M144 266v15M89 267H115M125 267H151','none','#66755b',1.5);
+      path('M86 280Q101 274 114 280Q120 286 119 294L116 298H84Q77 297 78 290Q79 283 86 280ZM154 280Q139 274 126 280Q120 286 121 294L124 298H156Q163 297 162 290Q161 283 154 280Z','#5a3420');
+      path('M79 298H117M123 298H161','none','#2b170d',5);
+      path('M81 293H116M124 293H159','none','#e2c48f',1.2);
+      path('M84 283 97 281 100 290 87 292ZM156 283 143 281 140 290 153 292Z','#76492d');
+      path('M86 283 99 287M85 288 98 283M154 283 141 287M155 288 142 283','none','#f1dcae',1.6);
+    }else if(dirndl){
+      rect(89,263,26,20,'#ffffff',4);rect(125,263,26,20,'#ffffff',4);
+      path('M89 267H115M125 267H151','none','#cfd6e4',2);
+      rect(81,280,37,19,'#2f2b33',9);rect(122,280,37,19,'#2f2b33',9);
+      path('M87 285Q100 279 112 285M128 285Q140 279 153 285','none','#2f2b33',4);
+      ellipse(110,285,2.5,2.5,'#d8dbe2');ellipse(130,285,2.5,2.5,'#d8dbe2');
+    }else{
+      var shoe={white:'#fafafa',red:'#d65864',yellow:'#e9ba46',purple:'#8364b7'}[a.shoes];
+      rect(80,278,38,21,shoe,9);rect(122,278,38,21,shoe,9);path('M84 293H114M126 293H156','none','#b2afc5',3);
+      if(a.shoes==='yellow'){rect(88,267,27,23,shoe,5);rect(125,267,27,23,shoe,5);}
+    }
     // Arms and sleeves share one centreline; garment width covers shoulder skin.
-    var longSleeves=!!suit||['longsleeve','sweater','hoodie','cardigan'].indexOf(a.top)!==-1,tank=everyday&&a.top==='tank';
+    var longSleeves=!!suit||tracht||['longsleeve','sweater','hoodie','cardigan'].indexOf(a.top)!==-1,tank=everyday&&a.top==='tank';
     path('M87 159Q74 163 69 183L64 216 63 230M153 159Q166 163 171 183L176 216 177 230','none',a.skin,17);
     if(!tank){var sleeves=path(longSleeves?'M87 159Q74 163 69 183L64 216M153 159Q166 163 171 183L176 216':'M87 159Q74 163 69 183M153 159Q166 163 171 183','none',top,25);sleeves.setAttribute('data-avatar-part',longSleeves?'long-sleeves':'short-sleeves');}
     if(everyday&&a.top==='hoodie')path('M94 153Q120 170 146 153L140 140Q120 128 100 140Z',topSeam);
     path(tank?'M98 147H108Q120 160 132 147H142L151 216Q120 229 89 216Z':'M85 153Q120 133 155 153L163 211Q120 235 77 211Z',top);
     if(longSleeves)path('M56 214l16 3M168 217l16-3','none',topSeam,5);
+    if(tracht){
+      // Checked shirt, neckerchief, braces with breast band and edelweiss, flap of the leather trousers.
+      path('M92 155V214M104 147V222M116 164V224M128 160V223M140 149V218M152 156V213M85 162H155M83 176H157M81 190H159M79 204H161','none','#5b93d1',1.6);
+      path('M104 143 120 168 136 143Q120 152 104 143Z','#c6323c');
+      path('M96 147 100 216M144 147 140 216','none','#6d4324',9);
+      rect(95,175,50,17,'#6d4324',5);path('M99 179H141M99 188H141','none','#9dbb7c',1.5);
+      for(var i=0;i<6;i++){var turn=i*Math.PI/3;ellipse(120+5*Math.cos(turn),183.5+5*Math.sin(turn),3,3,'#fbfbf4');}ellipse(120,183.5,2.6,2.6,'#e8b93c');
+      path('M79 213Q120 225 161 213','none','#6d4324',7);
+      path('M100 220Q120 225 140 220L137 240Q120 247 103 240Z','#754a29');
+      path('M105 225Q120 229 135 225M106 236Q120 241 134 236','none','#9dbb7c',1.8);
+      ellipse(104,222,2.6,2.6,'#e9dcc0');ellipse(136,222,2.6,2.6,'#e9dcc0');
+    }
+    if(dirndl){
+      // Blouse with puffed sleeves, laced bodice and apron with the bow at the side.
+      ellipse(79,166,17,15,'#ffffff');ellipse(161,166,17,15,'#ffffff');
+      path('M68 177Q79 183 89 176M151 176Q161 183 172 177','none','#cfd6e4',3);
+      path('M104 143Q108 166 120 166Q132 166 136 143Z',a.skin);
+      path('M89 150 101 147Q104 180 120 180Q136 180 139 147L151 150 162 210Q120 229 78 210Z',pants);
+      path('M101 147Q104 180 120 180Q136 180 139 147','none','#e9c778',2);
+      path('M112 186 128 196M128 186 112 196M112 198 128 208M128 198 112 208','none','#e8ebf2',2);
+      path('M97 213Q120 221 143 213L157 262Q120 272 83 262Z','#f3a6bd');
+      path('M108 222 100 264M132 222 140 264','none','#d9789a',1.5);
+      path('M78 209Q120 229 162 209','none','#c9557b',8);
+      path('M147 217Q165 206 163 222Q160 228 147 219Q158 232 162 244M147 219Q146 233 150 246','none','#c9557b',4);
+    }
     if(everyday&&a.top==='sweater'){path('M81 214Q120 229 159 214','none',topSeam,6);for(var i=0;i<9;i++)path('M'+(88+i*8)+' 215v6','none',top,1.5);}
     if(everyday&&a.top==='hoodie'){path('M106 153v23M134 153v23','none','#fff4df',2);path('M99 197 94 211Q120 220 146 211L141 197Z','none',topSeam,2);}
     if(everyday&&a.top==='polo'){path('M98 146 120 155 110 169ZM142 146 120 155 130 169Z',topSeam);path('M120 156v22','none',topSeam,2);ellipse(120,163,1.6,1.6,'#fff4df');ellipse(120,173,1.6,1.6,'#fff4df');}
@@ -3675,6 +3725,15 @@
       if(v==='crown')path('M87 61 81 35 105 47 120 27 135 47 159 35 153 61Z','#edc260');
       if(v==='headphones'){path('M67 105V88a53 53 0 0 1 106 0v17','none','#585c83',7);rect(62,96,13,28,'#8b91c8',5);rect(165,96,13,28,'#8b91c8',5);}
       if(v==='wand'){path('M180 225l20-64','none','#825e9e',5);path('M203 144l4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1Z','#f4cf76');}
+      if(v==='herz'){
+        // Gingerbread heart from the fair, hung around the neck on a ribbon.
+        path('M101 141Q103 165 110 184M139 141Q137 165 130 184','none','#2f6db0',4);
+        path('M120 229C101 217 86 204 86 192C86 176 109 172 120 186C131 172 154 176 154 192C154 204 139 217 120 229Z','#9a5a2a','#6b3a16',2);
+        path('M120 223C104 212 91 202 91 192C91 181 109 178 120 192C131 178 149 181 149 192C149 202 136 212 120 223Z','none','#ffffff',2.6).setAttribute('stroke-dasharray','0.1 5');
+        var lettering=shape('text',{x:120,y:204,'text-anchor':'middle','font-size':17,'font-weight':800,'font-family':'Snell Roundhand, Marker Felt, cursive',fill:'#fff',stroke:'#d9426a','stroke-width':3,'paint-order':'stroke'});
+        lettering.textContent='Servus';
+        ellipse(101,190,2.4,2.4,'#f7a8c0');ellipse(139,190,2.4,2.4,'#f7a8c0');ellipse(120,214,2.4,2.4,'#8fd0f7');
+      }
       if(v==='bag'){path('M89 151 159 225','none','#cf9d64',6);rect(131,208,39,36,'#dca573',9);path('M138 220H161','none','#946744',3);}
     });return svg;
   }

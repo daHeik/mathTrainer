@@ -647,6 +647,7 @@ Bilder oder Videos werden eingebunden.
   Es gibt neun Oberteil-Schnitte und zwölf Unterteile, jeweils mit eigener frei
   wählbarer Farbe, außerdem weich nach innen fallende schulterlange Wellen
   und glatte Haare bis zum Bauch.
+  Zu den Kostümen gehören Volksfest-Trachten (Dirndl mit Schürze und Schnürleibchen, Lederhose mit Hosenträgern, Kniestrümpfen und Haferlschuhen); als Accessoire gibt es ein Lebkuchenherz „Servus“ am Band.
   Bisherige Kleidungsfarben und Kostüme bleiben bei der Umstellung erhalten.
   Beim Bearbeiten bleibt die Avatar-Vorschau sichtbar; nur die Auswahl scrollt.
   Ein Hinweis erklärt, wenn ein Kostüm die Alltagskleidung überdeckt.
