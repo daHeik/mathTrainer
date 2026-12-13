@@ -120,16 +120,16 @@ assert.equal(golf.hole,7);
 var school=start('grab').treasures.filter(function(t){return t.type==='fish';});
 var rank=['S','M','L','XL'];
 function largest(f){return Math.max.apply(null,f.sizes.map(function(k){return rank.indexOf(k);}));}
-assert.equal(school.length,8);
+assert.equal(school.length,6);
 school.slice(1).forEach(function(f,i){
  var above=school[i];
  assert(f.depth>above.depth&&f.points>above.points&&f.glide<above.glide&&largest(f)>=largest(above));
 });
 assert.equal(largest(school[0]),0,'Only small fish at the top');
-assert.equal(largest(school[7]),3,'Giants live at the bottom');
-assert(school[7].sizes.indexOf('S')>=0&&school[7].kind==='XL'&&school[7].value===300);
+assert.equal(largest(school[5]),3,'Giants live at the bottom');
+assert(school[5].sizes.indexOf('S')>=0&&school[5].kind==='XL'&&school[5].value===300);
 // A caught fish waits outside the picture and swims in from the side.
-var pond=start('grab'),back=pond.treasures[7];
+var pond=start('grab'),back=pond.treasures[5];
 pond.cargo=back;back.readyAt=Infinity;pond.phase='in';pond.length=52;api.update('grab',.001);
 assert(back.x+22*back.size<0||back.x-22*back.size>480,'Respawns outside the picture');
 var outside=back.x,heading=back.facing;pond.elapsed=back.readyAt-.5;api.update('grab',.1);
@@ -145,12 +145,12 @@ function deliver(type,score){
  api.update('grab',.02);assert.equal(grab.score,score);
 }
 deliver('boot',-35);deliver('can',-55);
-var big=grab.treasures[7];
+var big=grab.treasures[5];
 grab.cargo=grab.treasures[0];grab.phase='in';grab.length=52;api.update('grab',.02);assert.equal(grab.score,-45);
 grab.cargo=big;grab.phase='in';grab.length=52;api.update('grab',.02);assert.equal(grab.score,255);
 assert(big.kind==='M'&&big.value===120&&big.size<2,'A caught fish returns in its next size');
 grab.score=-20;grab.streak=0;
-grab.treasures=[];grab.crab.x=240+174*Math.sin((grab.elapsed+.001)*.36);
+grab.treasures=[];grab.crab.x=240+174*Math.sin((grab.elapsed+.001)*.468);
 var dx=grab.crab.x-240,dy=grab.crab.y-26-89;grab.angle=Math.atan2(dx,dy);
 grab.length=Math.hypot(dx,dy);grab.phase='out';api.update('grab',.001);
 assert.equal(grab.cargo.type,'crown');assert(grab.crab.readyAt>grab.elapsed);
@@ -172,13 +172,13 @@ reel(run,run.gold);assert(run.bonusMs===10000&&run.score===50,'Golden fish adds 
 run.bonusMs=30000;reel(run,{type:'fish',gold:true,value:50,weight:230,size:1.2});assert.equal(run.bonusMs,30000,'Extra time is capped');
 run=start('grab');run.elapsed=149;api.update('grab',.001);assert(!run.swarm);
 var before=run.treasures.length;run.elapsed=150;api.update('grab',.001);
-assert(run.swarm&&run.treasures.length===before+8);
+assert(run.swarm&&run.treasures.length===before+7);
 reel(run,{type:'chest',home:200});assert.equal(run.score,200,'Swarm doubles points');
 api.draw('grab');run.shark={x:100,y:300,dir:1,warn:0};api.draw('grab');
 
 var pin=start('pinball');assert(pin.ball.y<1350);var initialCamera=pin.camera;
 api.update('pinball',1);assert(pin.ball.y<710&&pin.camera<initialCamera-250&&!pin.ride);
-[[106,1350],[79,824],[92,402]].forEach(function(deck){
+[[106,1350],[96,824],[104,402]].forEach(function(deck){
  ['left','right'].forEach(function(side){
   var g=start('pinball');g.ride=null;
   g.ball={x:side==='left'?deck[0]+60:480-deck[0]-60,y:deck[1],vx:0,vy:240};
@@ -186,7 +186,7 @@ api.update('pinball',1);assert(pin.ball.y<710&&pin.camera<initialCamera-250&&!pi
   assert(g.ball.vy<-700,side+' shoots from deck '+deck[1]);
  });
 });
-pin=start('pinball');pin.ride=null;pin.ball={x:140,y:1012,vx:0,vy:400};api.update('pinball',.02);
+pin=start('pinball');pin.ride=null;pin.ball={x:105,y:1016,vx:0,vy:400};api.update('pinball',.02);
 assert(pin.lamps[0]);assert.equal(pin.score,20);
 [[371,924,140],[104,487,160],[232,170,250]].forEach(function(route){
  pin.ride=null;pin.lamps.fill(true);pin.ball={x:route[0],y:route[1]+1,vx:0,vy:-150};

@@ -1495,3 +1495,24 @@ body.paper-view #app {grid-row:1;}
 .place-cell input { width:100%; min-width:0; height:56px; padding:0; border:0; border-radius:0; background:transparent; font:inherit; font-size:1.6rem; font-weight:700; text-align:center; color:inherit; }
 .place-cell input:focus { outline:3px solid var(--bg-1); outline-offset:-3px; background:var(--theme-soft); }
 .place-legend { margin:0 0 12px; font-size:.82rem; line-height:1.5; }
+
+/* Pinball uses the whole screen: one slim bar on top, the table reaches every edge. */
+#screen-pinball.game-immersive.active {display:block;padding:0;background:#15122b;color:#fff;}
+#screen-pinball.game-immersive .game-toolbar {position:absolute;z-index:12;top:var(--game-toolbar-top);left:calc(4px + var(--safe-left));right:calc(4px + var(--safe-right));width:auto;pointer-events:none;}
+#screen-pinball.game-immersive .game-toolbar button {color:#fff;pointer-events:auto;}
+#screen-pinball.game-immersive .game-toolbar h1 {visibility:hidden;}
+#screen-pinball.game-immersive.active .game-hud {position:absolute;z-index:11;top:var(--game-toolbar-top);left:calc(52px + var(--safe-left));right:calc(100px + var(--safe-right));width:auto;height:44px;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;overflow:hidden;pointer-events:none;color:#cfcbe8;}
+#screen-pinball.game-immersive.active .game-hud span {color:inherit;}
+#screen-pinball.game-immersive .game-wrap {position:absolute;top:calc(var(--game-toolbar-top) + 46px);bottom:0;left:0;right:0;width:auto;height:auto;max-width:none;aspect-ratio:auto;place-self:stretch;border-radius:0;background:#15122b;}
+/* The whole field reacts to touch; the two buttons float in the lower corners. */
+#screen-pinball.game-immersive .classic-controls {position:absolute;z-index:11;left:calc(8px + var(--safe-left));right:calc(8px + var(--safe-right));bottom:calc(8px + var(--safe-bottom));width:auto;display:flex;justify-content:space-between;pointer-events:none;}
+#screen-pinball.game-immersive .classic-controls button {flex:0 0 88px;height:56px;pointer-events:auto;background:#ffffff2e;color:#fff;}
+#screen-pinball.game-immersive .classic-controls button:active {background:#ffffff66;}
+#screen-pinball.game-immersive #pinballAgainBtn {position:absolute;z-index:12;left:50%;bottom:calc(10px + var(--safe-bottom));transform:translateX(-50%);}
+/* Landscape: the table takes the full height, the flipper buttons fill both sides. */
+@media (orientation:landscape) {
+  #screen-pinball.game-immersive {--pin-field:min(calc(var(--app-height) * .75),calc(100vw - 210px));--pin-side:calc((100vw - var(--pin-field)) / 2);}
+  #screen-pinball.game-immersive .game-wrap {top:0;left:var(--pin-side);right:var(--pin-side);}
+  #screen-pinball.game-immersive.active .game-hud {top:calc(var(--game-toolbar-top) + 48px);left:var(--safe-left);right:auto;width:calc(var(--pin-side) - var(--safe-left));height:auto;flex-direction:column;align-items:center;}
+  #screen-pinball.game-immersive .classic-controls button {flex:0 0 calc(var(--pin-side) - 16px - var(--safe-left));height:calc(var(--app-height) * .5);}
+}
