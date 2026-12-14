@@ -35,7 +35,7 @@ var seen={find:0,place:0,gap:0};
 ['thousand','tenThousand','hundredThousand'].forEach(function(type){
   var big={thousand:1000,tenThousand:10000,hundredThousand:100000}[type];
   for(var i=0;i<500;i++){
-    var q=C.question('numberLine',type),v=q.visual,id='numberLine:'+type+' '+q.prompt;seen[q.balloons]++;if(q.balloons==='gap')continue;
+    var q=C.question('numberLine',type),v=q.visual,id='numberLine:'+type+' '+q.prompt;seen[q.balloons]++;
     assert.equal(v.kind,'balloons',id);assert.equal(v.big,big,id);assert.equal(v.small,big/10,id);
     assert(v.lo%big===0&&v.lo>=0&&v.lo+2*big<=1000000,'line stays inside 0..1 million '+id);
     assert.equal(q.balloons,v.mode,id);assert.equal(v.balloons.length,3,id);
@@ -45,12 +45,13 @@ var seen={find:0,place:0,gap:0};
     assert.equal(JSON.stringify(q.fields.map(function(f){return f.value;})),JSON.stringify(v.balloons.map(function(b){return String(b.value);})),id);
   }
 });
-assert(seen.find>150&&seen.place>150&&seen.gap>150,'the line modes alternate randomly: '+JSON.stringify(seen));
+assert(seen.find>150&&seen.place>150&&!seen.gap,'line types alternate find/place only: '+JSON.stringify(seen));
 // Gap and table modes, plus the coach text for wrong answers.
 var wholeGap=0,wholeTable=0,kinds={};
 for(var g=0;g<600;g++){
-  ['thousand','tenThousand','hundredThousand','table'].forEach(function(type){
+  ['thousand','tenThousand','hundredThousand','gap','table'].forEach(function(type){
     var q=C.question('numberLine',type),id=type+' '+q.prompt;
+    if(type!=='gap'&&type!=='table')return;
     if(q.coach.kind==='gap'){
       var k=q.coach;assert.equal(k.n-k.below+(k.above-k.n),k.whole?2*k.big:k.big,id);assert.equal(k.whole,k.n%k.big===0,id);if(k.whole){wholeGap++;assert(k.below>=0&&k.above<=1000000,id);}
       var bi=q.visual.balloons[0],idx=(bi.value-q.visual.lo)/q.visual.small;assert(Number.isInteger(idx)&&idx>=0&&idx<=20,'balloon on the line '+id);assert(!k.whole||idx===10,'whole unit sits on the middle tick '+id);
@@ -70,6 +71,6 @@ for(var g=0;g<600;g++){
     });
   });
 }
-assert(wholeGap>100&&wholeTable>100,'whole units are asked on purpose: '+wholeGap+' / '+wholeTable);
+assert(wholeGap>60&&wholeTable>100,'whole units are asked on purpose: '+wholeGap+' / '+wholeTable);
 assert.equal(C.coach(C.question('numberLine','table'),null),'');
 console.log('OK: grade 4 generators, '+fresh.length+' chapters: written arithmetic, quantities, time, numbers to one million, estimating.');

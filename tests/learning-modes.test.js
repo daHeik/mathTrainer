@@ -115,7 +115,7 @@ context.ArcadeRuntime=context.window.ArcadeRuntime;
 source = source.replace(/\}\)\(\);\s*$/, [
   'globalThis.testApi = {',
   'defaultProfile:defaultProfile, normalizeProfile:normalizeProfile, ensureFactPool:ensureFactPool,',
-  'practiceSkill:practiceSkill, practiceSkillsInRange:practiceSkillsInRange, buildQueue:buildQueue,',
+  'practiceSkill:practiceSkill, practiceSkillsInRange:practiceSkillsInRange, buildQueue:buildQueue, numberLineUnlocked:numberLineUnlocked,',
   'specialQuestion:specialQuestion, applyAnswerResult:applyAnswerResult,',
   'toRoman:toRoman, romanQuestion:romanQuestion, renderRomanQuestion:renderRomanQuestion, modeAllowed:modeAllowed, openAdmin:openAdmin,',
   'precedenceQuestion:precedenceQuestion, precedenceTypes:PRECEDENCE_PRACTICE_TYPES,',
@@ -2443,6 +2443,24 @@ assert.strictEqual(legacyFull.config.allowedModes.length,28,'A formerly complete
 var lineMigration=api.defaultProfile();lineMigration.config.curriculumVersion=2;lineMigration.config.allowedModes=['numbersMillion','roman'];
 api.normalizeProfile(lineMigration);assert.strictEqual(JSON.stringify(lineMigration.config.allowedModes.slice().sort()),JSON.stringify(['numberLine','numbersMillion','roman']),'Plans with numbers to one million gain the number-line block once');
 api.normalizeProfile(lineMigration);assert.strictEqual(lineMigration.config.allowedModes.length,3,'The number-line block is not duplicated');
+// Number line in three stages: find/place first, distances after ten correct, the table after eight correct distances.
+(function(){
+  var p=api.defaultProfile();api.normalizeProfile(p);api.setState(p);api.ensureFactPool();
+  function types(){return api.practiceSkillsInRange(null,'numberLine').map(function(s){return s.key.split(':')[2];}).sort().join(',');}
+  assert.strictEqual(types(),'hundredThousand,tenThousand,thousand','Stage 1: only reading and setting balloons');
+  assert.strictEqual(api.buildQueue(10,null,'numberLine').every(function(key){return /thousand$/i.test(key);}),true,'No distance or table task at the start');
+  function record(type,right,wrong){var r=p.curriculumSkills['k:numberLine:'+type];r.correctCount=right;r.wrongCount=wrong;}
+  record('thousand',4,0);record('tenThousand',4,0);record('hundredThousand',1,0);
+  assert.strictEqual(api.numberLineUnlocked('gap'),false,'Nine correct are not enough');
+  record('hundredThousand',2,5);assert.strictEqual(api.numberLineUnlocked('gap'),false,'Too many mistakes keep distances locked');
+  record('hundredThousand',2,0);assert.strictEqual(api.numberLineUnlocked('gap'),true,'Ten correct unlock distances');
+  assert(types().indexOf('gap')>=0&&types().indexOf('table')<0,'Stage 2 shows distances, not the table');
+  record('gap',7,0);assert.strictEqual(api.numberLineUnlocked('table'),false,'Seven correct distances are not enough');
+  record('gap',8,2);assert.strictEqual(api.numberLineUnlocked('table'),true,'Eight correct distances unlock the table');
+  assert(types().indexOf('table')>=0,'Stage 3 shows the table');
+  record('thousand',0,0);record('tenThousand',0,0);record('hundredThousand',0,0);record('gap',9,0);
+  assert.strictEqual(api.numberLineUnlocked('table'),false,'The table needs the distances, which need the line tasks');
+})();
 var lineOptOut=api.defaultProfile();lineOptOut.config.curriculumVersion=3;lineOptOut.config.allowedModes=['numbersMillion'];
 api.normalizeProfile(lineOptOut);assert.strictEqual(JSON.stringify(lineOptOut.config.allowedModes),JSON.stringify(['numbersMillion']),'A plan of version 3 without the block stays as chosen');
 // The removed Test 11/26: saved round and plan entry disappear, old reports stay in the data.

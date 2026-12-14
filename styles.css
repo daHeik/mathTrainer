@@ -1520,7 +1520,6 @@ body.paper-view #app {grid-row:1;}
 /* Number line with balloons */
 .balloon-line { width:100%; height:auto; max-height:230px; touch-action:none; user-select:none; -webkit-user-select:none; margin:4px 0 0; }
 .balloon-line:focus-visible { outline:3px solid var(--bg-1); outline-offset:2px; border-radius:8px; }
-.balloon-legend { margin:0 0 10px; text-align:center; font-size:.9rem; }
 .balloon-chips { display:flex; flex-wrap:wrap; gap:8px; margin:6px 0; }
 .balloon-chip { flex:1 1 28%; min-height:56px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:6px 4px; border:2px solid var(--balloon); border-radius:12px; background:var(--card); color:inherit; font:inherit; font-size:1.05rem; font-weight:700; cursor:pointer; }
 .balloon-chip[aria-pressed="true"] { background:var(--balloon); color:#fff; }

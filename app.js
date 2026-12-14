@@ -922,9 +922,24 @@
       .filter(function(skill){ return !!skill; });
   }
 
+  // Number-line block in three stages. Distances unlock after enough correct line tasks, the table after enough correct distances.
+  var NUMBERLINE_GAP_AFTER = 10, NUMBERLINE_TABLE_AFTER = 8, NUMBERLINE_MIN_RATE = 0.75;
+  function numberLineUnlocked(type){
+    if (type !== 'gap' && type !== 'table') return true;
+    function sure(types, minimum){
+      var right = 0, wrong = 0;
+      types.forEach(function(t){
+        var record = state.curriculumSkills && state.curriculumSkills['k:numberLine:' + t];
+        if (record){ right += Number(record.correctCount) || 0; wrong += Number(record.wrongCount) || 0; }
+      });
+      return right >= minimum && right / (right + wrong) >= NUMBERLINE_MIN_RATE;
+    }
+    if (type === 'gap') return sure(['thousand','tenThousand','hundredThousand'], NUMBERLINE_GAP_AFTER);
+    return numberLineUnlocked('gap') && sure(['gap'], NUMBERLINE_TABLE_AFTER);
+  }
   function practiceSkillsInRange(focusTable, mode){
     if (!modeAllowed(mode || (focusTable ? 'table' : 'mixed'))) return [];
-    if (Object.prototype.hasOwnProperty.call(curriculumModes,mode)) return curriculum.keys(curriculumModes[mode]).concat(mode==='numberTheory'?curriculum.keys('divide'):[]).map(practiceSkill);
+    if (Object.prototype.hasOwnProperty.call(curriculumModes,mode)) return curriculum.keys(curriculumModes[mode]).concat(mode==='numberTheory'?curriculum.keys('divide'):[]).filter(function(key){return mode!=='numberLine'||numberLineUnlocked(key.split(':')[2]);}).map(practiceSkill);
     if (mode === 'squares'){
       var squarePool = [];
       configuredTables().forEach(function(n){
@@ -2246,7 +2261,7 @@
   function balloonLine(parent,visual){
     var ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
     svg.setAttribute('viewBox','0 0 600 218');svg.setAttribute('class','curriculum-visual balloon-line');svg.setAttribute('role','img');
-    svg.setAttribute('aria-label','Zahlenstrahl von '+curriculum.format(visual.lo)+' bis '+curriculum.format(visual.lo+2*visual.big)+'. Kleiner Strich: '+curriculum.format(visual.small)+', großer Strich: '+curriculum.format(visual.big)+'.');
+    svg.setAttribute('aria-label','Zahlenstrahl von '+curriculum.format(visual.lo)+' bis '+curriculum.format(visual.lo+2*visual.big)+'.');
     function node(tag,attrs,text,into){var n=document.createElementNS(ns,tag);Object.keys(attrs).forEach(function(k){n.setAttribute(k,attrs[k]);});if(text!==undefined&&text!==null)n.textContent=text;(into||svg).appendChild(n);return n;}
     function x(i){return 60+i*24;}
     node('line',{x1:x(0),y1:150,x2:x(20),y2:150,stroke:'currentColor','stroke-width':3,'stroke-linecap':'round'});
@@ -2257,7 +2272,6 @@
     }
     var layer=node('g',{});
     parent.appendChild(svg);
-    appendText(parent,'p','hint balloon-legend','Kleiner Strich = '+curriculum.format(visual.small)+' · großer Strich = '+curriculum.format(visual.big));
     return {svg:svg,layer:layer,x:x,node:node};
   }
   // state: undefined, 'ok', 'wrong' (after checking), 'ghost' = where it belongs

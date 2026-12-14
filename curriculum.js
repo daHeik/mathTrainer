@@ -16,7 +16,7 @@
     quantities:{label:'Größen umwandeln',types:['length','weight','volume','money','commaLength','commaMoney','fraction','compare','price']},
     time:{label:'Zeit und Zeitspannen',types:['units','end','duration','start','fraction']},
     million:{label:'Zahlen bis 1 Million',types:['place','decompose','complete','neighbor','compare','line','sequence','word','writeWord']},
-    numberLine:{label:'Nachbarzahlen am Zahlenstrahl',types:['thousand','tenThousand','hundredThousand','table']},
+    numberLine:{label:'Nachbarzahlen am Zahlenstrahl',types:['thousand','tenThousand','hundredThousand','gap','table']},
     estimate:{label:'Überschlag und Kontrolle',types:['round','sum','difference','product','plausible','findError','inverse']}
   };
   // The six older chapters use their own generator below.
@@ -142,10 +142,11 @@
       explanation:explanation,visual:{kind:'balloons',mode:'find',lo:lo,big:big,small:small,balloons:[{label:'A',value:n}]},placeTable:false,balloons:'gap',
       coach:{kind:'gap',n:n,big:big,names:names,below:below,above:above,whole:whole}};
   }
+  // Stage 1: find / place ('thousand' ... 'hundredThousand'); stage 2: 'gap'; stage 3: 'table'. app.js unlocks them in this order.
   function balloonTask(type){
     if(type==='table')return neighborTable();
-    var mode=pick(['find','place','gap']);
-    if(mode==='gap')return gapTask(type);
+    if(type==='gap')return gapTask(pick(['thousand','tenThousand','hundredThousand']));
+    var mode=pick(['find','place']);
     var big=LINE_UNITS[type],small=big/10,lo=number(type==='thousand'?1:0,1000000/big-2)*big,count=3,at=[];
     // Three different small ticks inside the line, never on a big tick and never closer than three ticks.
     while(at.length<count){
