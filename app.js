@@ -937,9 +937,18 @@
     if (type === 'gap') return sure(['thousand','tenThousand','hundredThousand'], NUMBERLINE_GAP_AFTER);
     return numberLineUnlocked('gap') && sure(['gap'], NUMBERLINE_TABLE_AFTER);
   }
+  // A round chosen by hand at the end of the previous one practises exactly this locked stage.
+  var numberLineForce = null;
+  // After a number-line round: the next stage that is neither unlocked nor part of the round just finished.
+  function numberLineNextStage(queue){
+    var types = (queue || []).map(function(key){ return String(key).split(':')[2]; });
+    if (types.indexOf('gap') === -1 && !numberLineUnlocked('gap')) return 'gap';
+    if (types.indexOf('table') === -1 && !numberLineUnlocked('table')) return 'table';
+    return null;
+  }
   function practiceSkillsInRange(focusTable, mode){
     if (!modeAllowed(mode || (focusTable ? 'table' : 'mixed'))) return [];
-    if (Object.prototype.hasOwnProperty.call(curriculumModes,mode)) return curriculum.keys(curriculumModes[mode]).concat(mode==='numberTheory'?curriculum.keys('divide'):[]).filter(function(key){return mode!=='numberLine'||numberLineUnlocked(key.split(':')[2]);}).map(practiceSkill);
+    if (Object.prototype.hasOwnProperty.call(curriculumModes,mode)) return curriculum.keys(curriculumModes[mode]).concat(mode==='numberTheory'?curriculum.keys('divide'):[]).filter(function(key){return mode!=='numberLine'||(numberLineForce?key.split(':')[2]===numberLineForce:numberLineUnlocked(key.split(':')[2]));}).map(practiceSkill);
     if (mode === 'squares'){
       var squarePool = [];
       configuredTables().forEach(function(n){
@@ -2045,6 +2054,7 @@
   var doneStreakVal = document.getElementById('doneStreakVal');
   var doneCorrectVal = document.getElementById('doneCorrectVal');
   var doneBonusBtn = document.getElementById('doneBonusBtn');
+  var doneNextStageBtn = document.getElementById('doneNextStageBtn');
   var doneHomeBtn = document.getElementById('doneHomeBtn');
   var doneReward = document.getElementById('doneReward');
   var doneRewardGameBtn = document.getElementById('doneRewardGameBtn');
@@ -2266,8 +2276,8 @@
     function x(i){return 60+i*24;}
     node('line',{x1:x(0),y1:150,x2:x(20),y2:150,stroke:'currentColor','stroke-width':3,'stroke-linecap':'round'});
     for(var i=0;i<=20;i++){
-      var large=i%10===0;
-      node('line',{x1:x(i),y1:150-(large?19:9),x2:x(i),y2:150+(large?19:9),stroke:'currentColor','stroke-width':large?3.5:1.8});
+      var large=i%10===0,half=!large&&i%5===0,reach=large?19:half?14:9;
+      node('line',{x1:x(i),y1:150-reach,x2:x(i),y2:150+reach,stroke:'currentColor','stroke-width':large?3.5:half?2.4:1.8});
       if(large)node('text',{x:x(i),y:205,'text-anchor':'middle','font-size':28,'font-weight':700,fill:'currentColor'},curriculum.format(visual.lo+i*visual.small));
     }
     var layer=node('g',{});
@@ -2297,16 +2307,16 @@
   }
   // Task 2: the numbers are given, the balloons are set on the line (tap, drag or arrow buttons).
   function renderBalloonPlace(key,exercise){
-    var form=el('curriculumForm'),revision=sessionRevision,visual=exercise.visual,controls=[],placed={},selected=visual.balloons[0].label,dragLabel=null,dragStart=null,locked=false,results=null;
+    var form=el('curriculumForm'),revision=sessionRevision,visual=exercise.visual,controls=[],placed={},selected=visual.balloons[0].label,dragLabel=null,dragStart=null,locked=false,results=null,fine=null;
     form.textContent='';form.noValidate=true;setQuestionText(exercise.prompt);questionExplanation=exercise.explanation;
     var api=balloonLine(form,visual),svg=api.svg;
     svg.setAttribute('tabindex','0');svg.setAttribute('role','group');
     svg.setAttribute('aria-label',svg.getAttribute('aria-label')+' Wähle einen Ballon und setze ihn mit Tippen, Ziehen oder den Pfeiltasten.');
-    var chips=appendText(form,'div','balloon-chips',''),nudge=appendText(form,'div','balloon-nudge','');
+    var nudge=appendText(form,'div','balloon-nudge',''),chips=appendText(form,'div','balloon-chips','');
     var chipOf={};
     visual.balloons.forEach(function(b,i){
       var chip=appendText(chips,'button','balloon-chip','');appendText(chip,'span','balloon-chip-letter','Ballon '+b.label);appendText(chip,'span','balloon-chip-number',curriculum.format(b.value));chip.type='button';chip.setAttribute('aria-label','Ballon '+b.label+', Zahl '+curriculum.format(b.value));chip.style.setProperty('--balloon',BALLOON_COLORS[i%BALLOON_COLORS.length]);
-      chip.addEventListener('click',function(){if(locked)return;selected=b.label;redraw();});
+      chip.addEventListener('click',function(){if(locked)return;selected=b.label;fine=placed[b.label]!==undefined?b.label:null;redraw();});
       chipOf[b.label]=chip;controls.push(chip);
     });
     var left=appendText(nudge,'button','secondary-btn balloon-step','◀ ein Strich'),right=appendText(nudge,'button','secondary-btn balloon-step','ein Strich ▶');
@@ -2324,7 +2334,8 @@
         chipOf[b.label].setAttribute('aria-pressed',selected===b.label?'true':'false');
         chipOf[b.label].classList.toggle('placed',placed[b.label]!==undefined);
       });
-      var can=!locked&&placed[selected]!==undefined;left.disabled=!can;right.disabled=!can;
+      // The fine-tuning buttons only appear for a balloon that was tapped on purpose; the space stays reserved.
+      var can=!locked&&fine===selected&&placed[selected]!==undefined;left.disabled=!can;right.disabled=!can;nudge.style.visibility=can?'visible':'hidden';nudge.setAttribute('aria-hidden',can?'false':'true');
     }
     function step(direction){
       if(locked||placed[selected]===undefined)return;
@@ -2338,7 +2349,7 @@
       if(locked||!answering||revision!==sessionRevision)return;
       var hit=event.target.closest?event.target.closest('[data-label]'):null;
       dragStart=placed[hit?hit.getAttribute('data-label'):selected];
-      if(hit)selected=hit.getAttribute('data-label');else moveTo(selected,indexAt(event));
+      if(hit){selected=hit.getAttribute('data-label');fine=selected;}else moveTo(selected,indexAt(event));
       dragLabel=selected;redraw();
       try{svg.setPointerCapture(event.pointerId);}catch(e){}
       event.preventDefault();
@@ -2347,7 +2358,7 @@
     function release(){
       if(!dragLabel)return;
       var fresh=dragStart===undefined&&placed[dragLabel]!==undefined;dragLabel=null;dragStart=null;
-      if(fresh&&nextFree())selected=nextFree();
+      if(fresh){fine=null;if(nextFree())selected=nextFree();}
       redraw();
     }
     svg.addEventListener('pointerup',release);svg.addEventListener('pointercancel',release);
@@ -3606,6 +3617,11 @@
     doneBonusBtn.style.display = 'block';
     doneBonusBtn.textContent = repeatRoundLabel(recoveryPending);
     iconLabel(doneBonusBtn, doneBonusBtn.textContent.replace(/ (🔁|🔥)/g, ''), 'retry');
+    // Number line: the next stage can be started by hand before it unlocks by itself.
+    var nextStage = state.today.mode === 'numberLine' ? numberLineNextStage(state.today.queue) : null;
+    doneNextStageBtn.style.display = nextStage ? 'block' : 'none';
+    doneNextStageBtn.dataset.stage = nextStage || '';
+    if (nextStage) doneNextStageBtn.textContent = nextStage === 'gap' ? 'Weiter mit dem Abstand zu den Nachbarn' : 'Weiter mit der Nachbar-Tabelle';
     showScreen(screenDone);
     playFanfareSound();
     launchConfetti();
@@ -3661,6 +3677,12 @@
   bonusBtn.addEventListener('click', function(){ startSession(true, null); });
   ['semiMultiply','numbers10000','wordProblems','numberTheory','columnAdd','columnSub','columnMul','columnDiv','quantities','time','numbersMillion','numberLine','estimate'].forEach(function(mode){el(mode+'Btn').addEventListener('click',function(){startSession(state.today.completed,null,mode);});});
   doneBonusBtn.addEventListener('click', function(){ startSession(true, state.today.focusTable, state.today.mode); });
+  doneNextStageBtn.addEventListener('click', function(){
+    var stage = doneNextStageBtn.dataset.stage;
+    if (stage !== 'gap' && stage !== 'table') return;
+    numberLineForce = stage;
+    try { startSession(true, null, 'numberLine'); } finally { numberLineForce = null; }
+  });
   hundredsBtn.addEventListener('click', function(){ startSession(state.today.completed, null, 'hundreds'); });
   termsBtn.addEventListener('click', function(){ startSession(state.today.completed, null, 'terms'); });
   riddlesBtn.addEventListener('click', function(){ startSession(state.today.completed, null, 'riddles'); });

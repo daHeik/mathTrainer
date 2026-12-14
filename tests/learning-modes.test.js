@@ -115,7 +115,7 @@ context.ArcadeRuntime=context.window.ArcadeRuntime;
 source = source.replace(/\}\)\(\);\s*$/, [
   'globalThis.testApi = {',
   'defaultProfile:defaultProfile, normalizeProfile:normalizeProfile, ensureFactPool:ensureFactPool,',
-  'practiceSkill:practiceSkill, practiceSkillsInRange:practiceSkillsInRange, buildQueue:buildQueue, numberLineUnlocked:numberLineUnlocked,',
+  'practiceSkill:practiceSkill, practiceSkillsInRange:practiceSkillsInRange, buildQueue:buildQueue, numberLineUnlocked:numberLineUnlocked, numberLineNextStage:numberLineNextStage, forceNumberLine:function(v){numberLineForce=v;},',
   'specialQuestion:specialQuestion, applyAnswerResult:applyAnswerResult,',
   'toRoman:toRoman, romanQuestion:romanQuestion, renderRomanQuestion:renderRomanQuestion, modeAllowed:modeAllowed, openAdmin:openAdmin,',
   'precedenceQuestion:precedenceQuestion, precedenceTypes:PRECEDENCE_PRACTICE_TYPES,',
@@ -2458,6 +2458,17 @@ api.normalizeProfile(lineMigration);assert.strictEqual(lineMigration.config.allo
   record('gap',7,0);assert.strictEqual(api.numberLineUnlocked('table'),false,'Seven correct distances are not enough');
   record('gap',8,2);assert.strictEqual(api.numberLineUnlocked('table'),true,'Eight correct distances unlock the table');
   assert(types().indexOf('table')>=0,'Stage 3 shows the table');
+  // Manual next stage at the end of a round: offered while locked, never when already part of the round.
+  record('thousand',0,0);record('tenThousand',0,0);record('hundredThousand',0,0);record('gap',0,0);
+  assert.strictEqual(api.numberLineNextStage(['k:numberLine:thousand','k:numberLine:tenThousand']),'gap','After a line round: distances by hand');
+  assert.strictEqual(api.numberLineNextStage(['k:numberLine:gap','k:numberLine:gap']),'table','After a distance round: the table by hand');
+  assert.strictEqual(api.numberLineNextStage(['k:numberLine:gap','k:numberLine:table']),null,'Nothing left after the table');
+  api.forceNumberLine('gap');
+  var forced=api.practiceSkillsInRange(null,'numberLine').map(function(sk){return sk.key;});
+  assert.strictEqual(JSON.stringify(forced),JSON.stringify(['k:numberLine:gap']),'A manual round practises only the chosen stage');
+  var forcedQueue=api.buildQueue(5,null,'numberLine');assert.strictEqual(forcedQueue.length,5,'The manual round has full length');assert(forcedQueue.every(function(k){return k==='k:numberLine:gap';}),'Only distances in the manual round');
+  api.forceNumberLine('table');assert.strictEqual(api.practiceSkillsInRange(null,'numberLine').length,1);
+  api.forceNumberLine(null);assert.strictEqual(types(),'hundredThousand,tenThousand,thousand','Without the manual choice the stage stays locked');
   record('thousand',0,0);record('tenThousand',0,0);record('hundredThousand',0,0);record('gap',9,0);
   assert.strictEqual(api.numberLineUnlocked('table'),false,'The table needs the distances, which need the line tasks');
 })();

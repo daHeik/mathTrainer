@@ -1526,7 +1526,7 @@ body.paper-view #app {grid-row:1;}
 .balloon-chip-letter { font-size:.78rem; font-weight:600; opacity:.85; }
 .balloon-chip-number { white-space:nowrap; }
 .balloon-chip.placed .balloon-chip-letter::after { content:' ✓'; }
-.balloon-nudge { display:flex; gap:8px; margin:0 0 12px; }
+.balloon-nudge { display:flex; gap:8px; margin:6px 0 2px; }
 .balloon-step { flex:1; min-height:48px; }
 
 /* Neighbour table: five columns, two smaller neighbours | number | two larger neighbours */
