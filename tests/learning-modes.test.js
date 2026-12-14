@@ -115,7 +115,7 @@ context.ArcadeRuntime=context.window.ArcadeRuntime;
 source = source.replace(/\}\)\(\);\s*$/, [
   'globalThis.testApi = {',
   'defaultProfile:defaultProfile, normalizeProfile:normalizeProfile, ensureFactPool:ensureFactPool,',
-  'practiceSkill:practiceSkill, practiceSkillsInRange:practiceSkillsInRange, buildQueue:buildQueue, numberLineUnlocked:numberLineUnlocked, numberLineNextStage:numberLineNextStage, forceNumberLine:function(v){numberLineForce=v;},',
+  'practiceSkill:practiceSkill, practiceSkillsInRange:practiceSkillsInRange, buildQueue:buildQueue, numberLineUnlocked:numberLineUnlocked, numberLineNextStage:numberLineNextStage, taskWeight:taskWeight, forceNumberLine:function(v){numberLineForce=v;},',
   'specialQuestion:specialQuestion, applyAnswerResult:applyAnswerResult,',
   'toRoman:toRoman, romanQuestion:romanQuestion, renderRomanQuestion:renderRomanQuestion, modeAllowed:modeAllowed, openAdmin:openAdmin,',
   'precedenceQuestion:precedenceQuestion, precedenceTypes:PRECEDENCE_PRACTICE_TYPES,',
@@ -2463,6 +2463,14 @@ api.normalizeProfile(lineMigration);assert.strictEqual(lineMigration.config.allo
   assert.strictEqual(api.numberLineNextStage(['k:numberLine:thousand','k:numberLine:tenThousand']),'gap','After a line round: distances by hand');
   assert.strictEqual(api.numberLineNextStage(['k:numberLine:gap','k:numberLine:gap']),'table','After a distance round: the table by hand');
   assert.strictEqual(api.numberLineNextStage(['k:numberLine:gap','k:numberLine:table']),null,'Nothing left after the table');
+  // Each balloon is one task of the round: three balloons use three dots, the last task only what is left.
+  p.today.queue=['k:numberLine:thousand','k:numberLine:tenThousand','k:numberLine:hundredThousand','k:numberLine:thousand','k:numberLine:gap'];
+  var lineSkill=api.practiceSkill('k:numberLine:tenThousand'),gapSkill=api.practiceSkill('k:numberLine:gap');
+  p.today.index=0;assert.strictEqual(api.taskWeight(lineSkill),3,'Three balloons use three tasks');
+  p.today.index=3;assert.strictEqual(api.taskWeight(lineSkill),2,'Only two tasks are left: two balloons');
+  p.today.index=4;assert.strictEqual(api.taskWeight(lineSkill),1,'One task left: one balloon');
+  p.today.index=0;assert.strictEqual(api.taskWeight(gapSkill),1,'A distance task is one task');
+  p.today.queue=[];p.today.index=0;
   api.forceNumberLine('gap');
   var forced=api.practiceSkillsInRange(null,'numberLine').map(function(sk){return sk.key;});
   assert.strictEqual(JSON.stringify(forced),JSON.stringify(['k:numberLine:gap']),'A manual round practises only the chosen stage');

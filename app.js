@@ -939,6 +939,12 @@
   }
   // A round chosen by hand at the end of the previous one practises exactly this locked stage.
   var numberLineForce = null;
+  // A number-line task with balloons counts as one task per balloon (one progress dot each).
+  var currentWeight = 1, currentPartial = 0;
+  function taskWeight(skill){
+    if (!skill || skill.kind !== 'curriculum' || skill.chapter !== 'numberLine' || ['thousand','tenThousand','hundredThousand'].indexOf(skill.type) === -1) return 1;
+    return Math.max(1, Math.min(3, state.today.queue.length - state.today.index));
+  }
   // After a number-line round: the next stage that is neither unlocked nor part of the round just finished.
   function numberLineNextStage(queue){
     var types = (queue || []).map(function(key){ return String(key).split(':')[2]; });
@@ -2369,6 +2375,7 @@
       results={};var good=true;
       visual.balloons.forEach(function(b){results[b.label]=placed[b.label]===balloonIndex(visual,b.value);if(!results[b.label])good=false;});
       locked=true;controls.forEach(function(c){c.disabled=true;});redraw();
+      currentPartial=visual.balloons.filter(function(b){return results[b.label];}).length;
       if(!good){var tip=curriculum.coach(exercise,visual.balloons.map(function(b){return visual.lo+placed[b.label]*visual.small;}));if(tip)questionExplanation=tip;}
       var solution=visual.balloons.map(function(b){return b.label+' = '+curriculum.format(b.value);}).join(', ');
       onAnswer(key,good?solution:'Deine Antwort',solution,null,true,solution);
@@ -2471,10 +2478,11 @@
     form.onsubmit=function(event){
       event.preventDefault();if(!answering||revision!==sessionRevision)return;
       for(var i=0;i<inputs.length;i++)if(inputs[i].value===''){feedbackText.textContent='Fülle bitte noch „'+exercise.fields[i].label+'“ aus.';inputs[i].focus();return;}
-      var good=inputs.every(function(input,i){var field=exercise.fields[i];if(field.options)return input.value===field.value;
+      var checked=inputs.map(function(input,i){var field=exercise.fields[i];if(field.options)return input.value===field.value;
         if(field.format==='decimal'){var typed=input.value.trim().replace(',','.');return /^[0-9]+(\.[0-9]{1,2})?$/.test(typed)&&Number(typed)===Number(field.value.replace(',','.'));}
         var whole=input.value.replace(/\s/g,'');if(/^[0-9]{1,3}(\.[0-9]{3})+$/.test(whole))whole=whole.replace(/\./g,'');
-        return /^[0-9]+$/.test(whole)&&Number(whole)===Number(field.value);});
+        return /^[0-9]+$/.test(whole)&&Number(whole)===Number(field.value);}),good=checked.every(Boolean);
+      if(exercise.balloons==='find')currentPartial=checked.filter(Boolean).length;
       controls.forEach(function(c){c.disabled=true;});
       var solution=solutionText(exercise.fields,exercise.placeTable);
       if(!good&&exercise.coach){
@@ -2854,7 +2862,7 @@
     var total = state.today.queue.length;
     for (var i = 0; i < total; i++){
       var d = document.createElement('div');
-      d.className = 'dot' + (i < state.today.index ? ' done' : (i === state.today.index ? ' current' : ''));
+      d.className = 'dot' + (i < state.today.index ? ' done' : (i >= state.today.index && i < state.today.index + currentWeight ? ' current' : ''));
       progressDots.appendChild(d);
     }
   }
@@ -2898,9 +2906,10 @@
       return;
     }
     answering = true;
-    renderProgressDots();
     var key = state.today.queue[state.today.index];
     var skill = practiceSkill(key);
+    currentWeight = taskWeight(skill);currentPartial = 0;
+    renderProgressDots();
     if (!skill){
       state.today.index++;
       saveState();
@@ -2924,7 +2933,7 @@
     if (skill.kind === 'curriculum'){
       choicesWrap.hidden=true;questionText.hidden=false;questionText.classList.add('word-question');
       feedbackText.textContent='';feedbackText.className='feedback';choicesWrap.innerHTML='';
-      questionStartTime=Date.now();renderCurriculumQuestion(key,curriculum.question(skill.chapter,skill.type));return;
+      questionStartTime=Date.now();renderCurriculumQuestion(key,curriculum.question(skill.chapter,skill.type,{balloons:currentWeight}));return;
     }
     if (skill.kind === 'roman'){renderRomanQuestion(key, romanQuestion(skill.direction));return;}
     if (skill.kind === 'remainder'){
@@ -3450,7 +3459,7 @@
     var newlyMastered = answerResult.mastered;
 
     if (isCorrect){
-      state.today.correct++;
+      state.today.correct += currentWeight;
       var newGameRewards = syncRewardMilestones();
       sessionRewardUnlocks += newGameRewards;
       if (newlyMastered){
@@ -3484,7 +3493,9 @@
 
     if (questionExplanation) feedbackText.textContent += ' ' + questionExplanation;
     renderMathText(feedbackText, feedbackText.textContent);
-    state.today.index++;
+    // Balloons that were right count even when the task as a whole was not.
+    if (!isCorrect && currentPartial > 0) state.today.correct += Math.min(currentPartial, currentWeight - 1);
+    state.today.index += currentWeight;currentWeight = 1;currentPartial = 0;
     saveState();
 
     logTopic(state.today.mode, isCorrect);

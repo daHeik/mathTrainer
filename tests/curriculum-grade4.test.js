@@ -73,4 +73,11 @@ for(var g=0;g<600;g++){
 }
 assert(wholeGap>60&&wholeTable>100,'whole units are asked on purpose: '+wholeGap+' / '+wholeTable);
 assert.equal(C.coach(C.question('numberLine','table'),null),'');
+[1,2,3].forEach(function(count){['thousand','tenThousand','hundredThousand'].forEach(function(type){for(var i=0;i<200;i++){
+  var q=C.question('numberLine',type,{balloons:count}),id=count+' '+type+' '+q.prompt;
+  assert.equal(q.visual.balloons.length,count,id);assert.equal(q.fields.length,count,id);assert.equal(q.weight,count,id);
+  assert(!/undefined|NaN/.test(q.prompt+q.explanation),id);
+}});});
+assert.equal(C.question('numberLine','thousand').visual.balloons.length,3,'three balloons by default');
+assert.equal(C.question('numberLine','gap',{balloons:2}).fields.length,2,'a distance task keeps its two fields');
 console.log('OK: grade 4 generators, '+fresh.length+' chapters: written arithmetic, quantities, time, numbers to one million, estimating.');

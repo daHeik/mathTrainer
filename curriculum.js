@@ -143,11 +143,11 @@
       coach:{kind:'gap',n:n,big:big,names:names,below:below,above:above,whole:whole}};
   }
   // Stage 1: find / place ('thousand' ... 'hundredThousand'); stage 2: 'gap'; stage 3: 'table'. app.js unlocks them in this order.
-  function balloonTask(type){
+  function balloonTask(type,options){
     if(type==='table')return neighborTable();
     if(type==='gap')return gapTask(pick(['thousand','tenThousand','hundredThousand']));
     var mode=pick(['find','place']);
-    var big=LINE_UNITS[type],small=big/10,lo=number(type==='thousand'?1:0,1000000/big-2)*big,count=3,at=[];
+    var big=LINE_UNITS[type],small=big/10,lo=number(type==='thousand'?1:0,1000000/big-2)*big,count=Math.max(1,Math.min(3,Math.floor(options&&options.balloons)||3)),at=[];
     // Three different small ticks inside the line, never on a big tick and never closer than three ticks.
     while(at.length<count){
       var t=number(1,19);
@@ -159,10 +159,10 @@
     var fields=balloons.map(function(b){return {label:'Ballon '+b.label,value:String(b.value)};});
     var names={thousand:'Tausender',tenThousand:'Zehntausender',hundredThousand:'Hunderttausender'}[type];
     var prompt=mode==='find'
-      ?'Welche Zahlen gehören zu den Luftballons '+balloons.map(function(b){return b.label;}).join(', ').replace(/, ([^,]*)$/,' und $1')+'?'
-      :'Setze jeden Luftballon an die Stelle, die zu seiner Zahl gehört.';
+      ?(count===1?'Welche Zahl gehört zum Luftballon A?':'Welche Zahlen gehören zu den Luftballons '+balloons.map(function(b){return b.label;}).join(', ').replace(/, ([^,]*)$/,' und $1')+'?')
+      :(count===1?'Setze den Luftballon an die Stelle, die zu seiner Zahl gehört.':'Setze jeden Luftballon an die Stelle, die zu seiner Zahl gehört.');
     var explanation='Ein kleiner Strich ist '+show(small)+', ein großer Strich '+show(big)+'. Zähle die kleinen Striche ab dem großen Strich links vom Ballon: Er zeigt den Nachbar-'+names+'.';
-    return {prompt:prompt,fields:fields,explanation:explanation,visual:{kind:'balloons',mode:mode,lo:lo,big:big,small:small,balloons:balloons},placeTable:false,balloons:mode,coach:{kind:mode,lo:lo,big:big,small:small,names:names,balloons:balloons}};
+    return {prompt:prompt,fields:fields,explanation:explanation,visual:{kind:'balloons',mode:mode,lo:lo,big:big,small:small,balloons:balloons},placeTable:false,balloons:mode,weight:count,coach:{kind:mode,lo:lo,big:big,small:small,names:names,balloons:balloons}};
   }
   // Short, kind feedback for a wrong answer: what probably went wrong, how to do it, and a memory aid.
   // values: the child's answers as numbers, in the order of exercise.fields (for "place" the values of the chosen ticks).
@@ -202,9 +202,9 @@
     }
     return tips.length||merke?tips.join(' ')+' '+merke:'';
   }
-  function gradeFour(chapter,type){
+  function gradeFour(chapter,type,options){
     if(chapter.indexOf('col')===0)return writtenTask(chapter,type);
-    if(chapter==='numberLine')return balloonTask(type);
+    if(chapter==='numberLine')return balloonTask(type,options);
     var prompt='',fields=[],explanation='',visual=null,placeTable=false,a,b,c,n;
     function numeric(label,value){fields.push({label:label,value:String(value)});}
     function choice(label,value,options){fields.push({label:label,value:String(value),options:options.map(String)});}
@@ -303,9 +303,10 @@
   // Keep retired records for earned rewards and existing backups, never schedule them.
   var retiredKeys = ['k:stories:units'];
   function allKeys(){return Object.keys(chapters).reduce(function(a,c){return a.concat(keys(c));},[]).concat(retiredKeys);}
-  function question(chapter,type){
+  // options.balloons (1..3): how many balloons a number-line task carries; each one counts as one task of the round.
+  function question(chapter,type,options){
     if(!chapters[chapter] || chapters[chapter].types.indexOf(type) === -1)return null;
-    if(baseChapters.indexOf(chapter)===-1)return gradeFour(chapter,type);
+    if(baseChapters.indexOf(chapter)===-1)return gradeFour(chapter,type,options);
     var a=number(2,9),b=number(12,99),n=number(1000,9999),d=number(2,10),q=number(12,99),r=number(0,d-1);
     var prompt='',fields=[],explanation='',visual=null,placeTable=false;
     function field(label,value,options){fields.push({label:label,value:String(value),options:options});}
