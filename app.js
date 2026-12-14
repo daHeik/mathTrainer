@@ -80,14 +80,14 @@
   ];
   var curriculum = window.TestCurriculum;
   var curriculumModes = {semiMultiply:'multiply',numbers10000:'numbers',wordProblems:'stories',numberTheory:'rest',
-    columnAdd:'colAdd',columnSub:'colSub',columnMul:'colMul',columnDiv:'colDiv',quantities:'quantities',time:'time',numbersMillion:'million',estimate:'estimate'};
-  var SESSION_MODES = ['mixed', 'table', 'hundreds', 'terms', 'riddles', 'written', 'semi', 'semiFree', 'semiRest', 'remainder', 'precedence', 'brackets', 'bracketSet', 'roman', 'semiMultiply', 'numbers10000', 'wordProblems', 'numberTheory', 'squares', 'columnAdd', 'columnSub', 'columnMul', 'columnDiv', 'quantities', 'time', 'numbersMillion', 'estimate'];
+    columnAdd:'colAdd',columnSub:'colSub',columnMul:'colMul',columnDiv:'colDiv',quantities:'quantities',time:'time',numbersMillion:'million',numberLine:'numberLine',estimate:'estimate'};
+  var SESSION_MODES = ['mixed', 'table', 'hundreds', 'terms', 'riddles', 'written', 'semi', 'semiFree', 'semiRest', 'remainder', 'precedence', 'brackets', 'bracketSet', 'roman', 'semiMultiply', 'numbers10000', 'wordProblems', 'numberTheory', 'squares', 'columnAdd', 'columnSub', 'columnMul', 'columnDiv', 'quantities', 'time', 'numbersMillion', 'estimate', 'numberLine'];
   // Plans that had every topic of version 1 also receive the newer topics.
   var VERSION1_MODES = SESSION_MODES.slice(0,19);
   // Admin groups follow the learning areas; "extra" topics are not part of the Bavarian primary curriculum.
   var PLAN_GROUPS = [
     {title:'Einmaleins & Kopfrechnen',modes:['mixed','table','hundreds','remainder']},
-    {title:'Zahlen & Überschlag',modes:['numbers10000','numbersMillion','estimate','terms']},
+    {title:'Zahlen & Überschlag',modes:['numbers10000','numbersMillion','numberLine','estimate','terms']},
     {title:'Schriftlich rechnen',modes:['columnAdd','columnSub','columnMul','columnDiv','written']},
     {title:'Halbschriftlich rechnen',modes:['semiMultiply','semi','semiFree','semiRest']},
     {title:'Größen & Zeit',modes:['quantities','time']},
@@ -99,7 +99,7 @@
   var MODE_LABELS = {mixed:'Gemischtes 1×1',table:'Einzelne Zahlenreihen',hundreds:'Rechnen mit 100ern',
     terms:'Rechenbegriffe',riddles:'Zahlenrätsel',written:'Division in Teilschritten (Vorstufe)',
     columnAdd:'Schriftlich addieren',columnSub:'Schriftlich subtrahieren',columnMul:'Schriftlich multiplizieren',columnDiv:'Schriftlich dividieren',
-    quantities:'Größen umwandeln',time:'Zeit und Zeitspannen',numbersMillion:'Zahlen bis 1 Million',estimate:'Überschlag und Kontrolle',semi:'Halbschriftlich · mit Hilfe',
+    quantities:'Größen umwandeln',time:'Zeit und Zeitspannen',numbersMillion:'Zahlen bis 1 Million',numberLine:'Nachbarzahlen am Zahlenstrahl',estimate:'Überschlag und Kontrolle',semi:'Halbschriftlich · mit Hilfe',
     semiFree:'Halbschriftlich · selbst aufteilen',semiRest:'Halbschriftlich · mit Rest',remainder:'Division mit Rest',
     semiMultiply:'Halbschriftlich multiplizieren',numbers10000:'Zahlen bis 10.000',wordProblems:'Sachaufgaben',numberTheory:'Teiler und Rest verstehen',precedence:'Punkt vor Strich',brackets:'Klammern verstehen',bracketSet:'Klammern setzen',roman:'Römische Zahlen',squares:'Quadrate & Wurzeln'};
 
@@ -231,7 +231,7 @@
         min: 1, max: 10, tasksPerDay: 5, rewardEvery: 10,
         childName: "", avatar:normalizeAvatar(), sound: true, answerMode: "adaptive", gapTasks: false,
         enabledTables: [1,2,3,4,5,6,7,8,9,10], newFactsPerRound: 2,
-        allowedModes: SESSION_MODES.slice(), curriculumVersion:2, romanMin:1, romanMax:3999,
+        allowedModes: SESSION_MODES.slice(), curriculumVersion:3, romanMin:1, romanMax:3999,
         autoUnlockTables: false, divisionEnabled: false, accentTheme: 'purple'
       },
       facts: {}, // key -> {a,b,box,dueDate,seen,correctCount,wrongCount,correctStreak,...}
@@ -336,7 +336,9 @@
     p.config.avatar=normalizeAvatar(p.config.avatar);
     if (!p.config.curriculumVersion && Array.isArray(p.config.allowedModes) && LEGACY_FULL_MODES.every(function(mode){return p.config.allowedModes.indexOf(mode)!==-1;})) p.config.allowedModes=SESSION_MODES.slice();
     else if (!(p.config.curriculumVersion >= 2) && Array.isArray(p.config.allowedModes) && VERSION1_MODES.every(function(mode){return p.config.allowedModes.indexOf(mode)!==-1;})) p.config.allowedModes=SESSION_MODES.slice();
-    p.config.curriculumVersion = 2;
+    // Version 3 adds the number-line block; plans that already train numbers to one million receive it.
+    if (!(p.config.curriculumVersion >= 3) && Array.isArray(p.config.allowedModes) && p.config.allowedModes.indexOf('numbersMillion') !== -1 && p.config.allowedModes.indexOf('numberLine') === -1) p.config.allowedModes = p.config.allowedModes.concat('numberLine');
+    p.config.curriculumVersion = 3;
     p.config.allowedModes = normalizedModes(p.config.allowedModes);
     p.config.romanMin = Math.max(1, Math.min(3999, parseInt(p.config.romanMin,10) || 1));
     p.config.romanMax = Math.max(p.config.romanMin, Math.min(3999, parseInt(p.config.romanMax,10) || 3999));
@@ -2239,8 +2241,118 @@
     if(c==='rest')keys=keys.concat(semiSkillKeys('semiRest'));
     return keys;
   }
+  // Number line with balloons. Two big units wide: 21 ticks, every tenth one is big.
+  var BALLOON_COLORS=['#e8505b','#3d8bd9','#e0a21b','#3fa66f','#a066c4'];
+  function balloonLine(parent,visual){
+    var ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+    svg.setAttribute('viewBox','0 0 600 218');svg.setAttribute('class','curriculum-visual balloon-line');svg.setAttribute('role','img');
+    svg.setAttribute('aria-label','Zahlenstrahl von '+curriculum.format(visual.lo)+' bis '+curriculum.format(visual.lo+2*visual.big)+'. Kleiner Strich: '+curriculum.format(visual.small)+', großer Strich: '+curriculum.format(visual.big)+'.');
+    function node(tag,attrs,text,into){var n=document.createElementNS(ns,tag);Object.keys(attrs).forEach(function(k){n.setAttribute(k,attrs[k]);});if(text!==undefined&&text!==null)n.textContent=text;(into||svg).appendChild(n);return n;}
+    function x(i){return 60+i*24;}
+    node('line',{x1:x(0),y1:150,x2:x(20),y2:150,stroke:'currentColor','stroke-width':3,'stroke-linecap':'round'});
+    for(var i=0;i<=20;i++){
+      var large=i%10===0;
+      node('line',{x1:x(i),y1:150-(large?19:9),x2:x(i),y2:150+(large?19:9),stroke:'currentColor','stroke-width':large?3.5:1.8});
+      if(large)node('text',{x:x(i),y:205,'text-anchor':'middle','font-size':28,'font-weight':700,fill:'currentColor'},curriculum.format(visual.lo+i*visual.small));
+    }
+    var layer=node('g',{});
+    parent.appendChild(svg);
+    appendText(parent,'p','hint balloon-legend','Kleiner Strich = '+curriculum.format(visual.small)+' · großer Strich = '+curriculum.format(visual.big));
+    return {svg:svg,layer:layer,x:x,node:node};
+  }
+  // state: undefined, 'ok', 'wrong' (after checking), 'ghost' = where it belongs
+  function drawBalloon(api,label,index,color,state,selected){
+    var px=api.x(index),g=api.node('g',{'data-label':label,'data-state':state||''},null,api.layer),ghost=state==='ghost';
+    if(!ghost){
+      api.node('path',{d:'M'+px+' 92Q'+(px+8)+' 122 '+px+' 150',fill:'none',stroke:'#6b7280','stroke-width':2.4},null,g);
+      api.node('circle',{cx:px,cy:150,r:5.5,fill:'#374151'},null,g);
+    }
+    api.node('circle',{cx:px,cy:62,r:34,fill:'transparent'},null,g);
+    var out=state==='ok'?'#1f9d55':state==='wrong'?'#c0392b':ghost?'#1f9d55':selected?'#111827':'none';
+    var body=api.node('ellipse',{cx:px,cy:62,rx:21,ry:27,fill:ghost?'none':color,stroke:out,'stroke-width':out==='none'?0:selected&&!state?5:4},null,g);
+    if(ghost)body.setAttribute('stroke-dasharray','5 4');
+    if(!ghost){api.node('path',{d:'M'+(px-5)+' 92L'+px+' 85L'+(px+5)+' 92Z',fill:color},null,g);api.node('ellipse',{cx:px-8,cy:50,rx:4.5,ry:8,fill:'#ffffff',opacity:.4},null,g);}
+    api.node('text',{x:px,y:71,'text-anchor':'middle','font-size':25,'font-weight':800,fill:ghost?'#1f9d55':'#ffffff'},label,g);
+    return g;
+  }
+  function balloonIndex(visual,value){return Math.round((value-visual.lo)/visual.small);}
+  // Task 1: the balloons hang on the line, the numbers are asked.
+  function renderBalloonsFind(parent,visual){
+    var api=balloonLine(parent,visual);
+    visual.balloons.forEach(function(b,i){drawBalloon(api,b.label,balloonIndex(visual,b.value),BALLOON_COLORS[i%BALLOON_COLORS.length],'',false);});
+  }
+  // Task 2: the numbers are given, the balloons are set on the line (tap, drag or arrow buttons).
+  function renderBalloonPlace(key,exercise){
+    var form=el('curriculumForm'),revision=sessionRevision,visual=exercise.visual,controls=[],placed={},selected=visual.balloons[0].label,dragLabel=null,dragStart=null,locked=false,results=null;
+    form.textContent='';form.noValidate=true;setQuestionText(exercise.prompt);questionExplanation=exercise.explanation;
+    var api=balloonLine(form,visual),svg=api.svg;
+    svg.setAttribute('tabindex','0');svg.setAttribute('role','group');
+    svg.setAttribute('aria-label',svg.getAttribute('aria-label')+' Wähle einen Ballon und setze ihn mit Tippen, Ziehen oder den Pfeiltasten.');
+    var chips=appendText(form,'div','balloon-chips',''),nudge=appendText(form,'div','balloon-nudge','');
+    var chipOf={};
+    visual.balloons.forEach(function(b,i){
+      var chip=appendText(chips,'button','balloon-chip','');appendText(chip,'span','balloon-chip-letter','Ballon '+b.label);appendText(chip,'span','balloon-chip-number',curriculum.format(b.value));chip.type='button';chip.setAttribute('aria-label','Ballon '+b.label+', Zahl '+curriculum.format(b.value));chip.style.setProperty('--balloon',BALLOON_COLORS[i%BALLOON_COLORS.length]);
+      chip.addEventListener('click',function(){if(locked)return;selected=b.label;redraw();});
+      chipOf[b.label]=chip;controls.push(chip);
+    });
+    var left=appendText(nudge,'button','secondary-btn balloon-step','◀ ein Strich'),right=appendText(nudge,'button','secondary-btn balloon-step','ein Strich ▶');
+    left.type='button';right.type='button';left.setAttribute('aria-label','Ballon einen kleinen Strich nach links');right.setAttribute('aria-label','Ballon einen kleinen Strich nach rechts');controls.push(left,right);
+    var check=appendText(form,'button','primary-btn','Antwort prüfen');check.type='submit';controls.push(check);
+    function taken(index,label){return visual.balloons.some(function(b){return b.label!==label&&placed[b.label]===index;});}
+    function moveTo(label,index){index=Math.max(0,Math.min(20,index));if(taken(index,label))return false;placed[label]=index;return true;}
+    function nextFree(){for(var i=0;i<visual.balloons.length;i++)if(placed[visual.balloons[i].label]===undefined)return visual.balloons[i].label;return null;}
+    function redraw(){
+      api.layer.textContent='';
+      visual.balloons.forEach(function(b,i){
+        var color=BALLOON_COLORS[i%BALLOON_COLORS.length],state=results?(results[b.label]?'ok':'wrong'):'';
+        if(placed[b.label]!==undefined)drawBalloon(api,b.label,placed[b.label],color,state,selected===b.label);
+        if(results&&!results[b.label])drawBalloon(api,b.label,balloonIndex(visual,b.value),color,'ghost',false);
+        chipOf[b.label].setAttribute('aria-pressed',selected===b.label?'true':'false');
+        chipOf[b.label].classList.toggle('placed',placed[b.label]!==undefined);
+      });
+      var can=!locked&&placed[selected]!==undefined;left.disabled=!can;right.disabled=!can;
+    }
+    function step(direction){
+      if(locked||placed[selected]===undefined)return;
+      var i=placed[selected]+direction;while(i>=0&&i<=20&&taken(i,selected))i+=direction;
+      if(i>=0&&i<=20){placed[selected]=i;redraw();}
+    }
+    left.addEventListener('click',function(){step(-1);});right.addEventListener('click',function(){step(1);});
+    svg.addEventListener('keydown',function(event){if(event.key==='ArrowLeft'){event.preventDefault();step(-1);}else if(event.key==='ArrowRight'){event.preventDefault();step(1);}});
+    function indexAt(event){var box=svg.getBoundingClientRect();return Math.round(((event.clientX-box.left)/box.width*600-60)/24);}
+    svg.addEventListener('pointerdown',function(event){
+      if(locked||!answering||revision!==sessionRevision)return;
+      var hit=event.target.closest?event.target.closest('[data-label]'):null;
+      dragStart=placed[hit?hit.getAttribute('data-label'):selected];
+      if(hit)selected=hit.getAttribute('data-label');else moveTo(selected,indexAt(event));
+      dragLabel=selected;redraw();
+      try{svg.setPointerCapture(event.pointerId);}catch(e){}
+      event.preventDefault();
+    });
+    svg.addEventListener('pointermove',function(event){if(dragLabel&&!locked&&moveTo(dragLabel,indexAt(event)))redraw();});
+    function release(){
+      if(!dragLabel)return;
+      var fresh=dragStart===undefined&&placed[dragLabel]!==undefined;dragLabel=null;dragStart=null;
+      if(fresh&&nextFree())selected=nextFree();
+      redraw();
+    }
+    svg.addEventListener('pointerup',release);svg.addEventListener('pointercancel',release);
+    form.onsubmit=function(event){
+      event.preventDefault();if(!answering||revision!==sessionRevision||locked)return;
+      var open=nextFree();
+      if(open){selected=open;redraw();feedbackText.textContent='Setze bitte noch Ballon '+open+'.';return;}
+      results={};var good=true;
+      visual.balloons.forEach(function(b){results[b.label]=placed[b.label]===balloonIndex(visual,b.value);if(!results[b.label])good=false;});
+      locked=true;controls.forEach(function(c){c.disabled=true;});redraw();
+      if(!good){var tip=curriculum.coach(exercise,visual.balloons.map(function(b){return visual.lo+placed[b.label]*visual.small;}));if(tip)questionExplanation=tip;}
+      var solution=visual.balloons.map(function(b){return b.label+' = '+curriculum.format(b.value);}).join(', ');
+      onAnswer(key,good?solution:'Deine Antwort',solution,null,true,solution);
+    };
+    redraw();
+  }
   function renderCurriculumVisual(parent,visual){
     if(!visual)return;
+    if(visual.kind==='balloons'){renderBalloonsFind(parent,visual);return;}
     if(visual.kind==='counters'||visual.kind==='blocks'){
       var table=document.createElement('table');table.className='curriculum-places';var head=document.createElement('tr'),row=document.createElement('tr');
       ['T','H','Z','E'].forEach(function(label,i){
@@ -2277,6 +2389,7 @@
   }
   function renderCurriculumQuestion(key,exercise){
     if(exercise.column){renderColumnQuestion(key,exercise);return;}
+    if(exercise.balloons==='place'){renderBalloonPlace(key,exercise);return;}
     var form=el('curriculumForm'),revision=sessionRevision,controls=[],inputs=[];
     form.textContent='';form.noValidate=true;setQuestionText(exercise.prompt);questionExplanation=exercise.explanation;
     // Some generators only repeat the answer as explanation; show it once.
@@ -2289,9 +2402,26 @@
       table.setAttribute('role','group');table.setAttribute('aria-label','Stellenwerttafel');
       holder={head:head,row:row};
     }
+    // Neighbour table: smaller neighbours | number | larger neighbours, always five columns.
+    var nTable=null;
+    if(exercise.neighborTable){
+      var nt=exercise.neighborTable,ntable=appendText(form,'table','neighbor-table',''),top=appendText(ntable,'tr','',''),mid=appendText(ntable,'tr','','');
+      ntable.setAttribute('role','group');ntable.setAttribute('aria-label','Tabelle der Nachbar-'+nt.unit);
+      var cols=appendText(ntable,'colgroup','','');['','','neighbor-col-number','',''].forEach(function(cls){appendText(cols,'col',cls,'');});ntable.insertBefore(cols,ntable.firstChild);
+      var lh=appendText(top,'th','neighbor-head','kleinere Nachbarn');lh.colSpan=2;appendText(top,'th','neighbor-head','Zahl');var rh=appendText(top,'th','neighbor-head','größere Nachbarn');rh.colSpan=2;
+      nTable={row:mid};
+    }
     exercise.fields.forEach(function(field,index){
-      var label=holder?null:appendText(form,'label','curriculum-field',field.label),input;
-      if(holder){
+      var label=holder||nTable?null:appendText(form,'label','curriculum-field',field.label),input;
+      if(nTable){
+        if(index===2){var numberCell=appendText(nTable.row,'td','neighbor-number',curriculum.format(exercise.neighborTable.number));numberCell.setAttribute('aria-label','Zahl '+exercise.neighborTable.number);}
+        var ncell=appendText(nTable.row,'td','neighbor-cell','');
+        input=document.createElement('input');input.type='text';input.setAttribute('inputmode','numeric');input.autocomplete='off';input.setAttribute('enterkeyhint',index===exercise.fields.length-1?'done':'next');
+        ncell.appendChild(input);
+        input.addEventListener('focus',function(){if(input.select)input.select();});
+        // Jump on once as many digits are typed as the answer has; spaces and dots from the keyboard are ignored.
+        input.addEventListener('input',function(){input.value=input.value.replace(/[^0-9]/g,'');if(input.value.length>=field.value.length&&inputs[index+1])inputs[index+1].focus();});
+      }else if(holder){
         var abbr=appendText(holder.head,'th','place-head',PLACE_ABBR[field.label]||field.label);abbr.setAttribute('title',field.label);
         var split=exercise.fields.length>4&&index===exercise.fields.length-3;
         if(split)abbr.classList.add('place-split');
@@ -2322,6 +2452,10 @@
         return /^[0-9]+$/.test(whole)&&Number(whole)===Number(field.value);});
       controls.forEach(function(c){c.disabled=true;});
       var solution=solutionText(exercise.fields,exercise.placeTable);
+      if(!good&&exercise.coach){
+        var tip=curriculum.coach(exercise,inputs.map(function(input){var whole=input.value.replace(/\s/g,'');if(/^[0-9]{1,3}(\.[0-9]{3})+$/.test(whole))whole=whole.replace(/\./g,'');return /^[0-9]+$/.test(whole)?Number(whole):NaN;}));
+        if(tip)questionExplanation=tip;
+      }
       onAnswer(key,good?solution:'Deine Antwort',solution,null,true,solution);
     };
     if(inputs.length)inputs[0].focus();
@@ -2599,7 +2733,7 @@
     var visibleGroups = 0;
     [
       ['homeGroupArithmetic',['tablePracticeBtn','hundredsBtn','remainderBtn']],
-      ['homeGroupNumbers',['numbers10000Btn','numbersMillionBtn','estimateBtn','termsBtn']],
+      ['homeGroupNumbers',['numbers10000Btn','numbersMillionBtn','numberLineBtn','estimateBtn','termsBtn']],
       ['homeGroupColumn',['columnAddBtn','columnSubBtn','columnMulBtn','columnDivBtn','writtenBtn']],
       ['homeGroupMethods',['semiMultiplyBtn','semiBtn']],
       ['homeGroupSizes',['quantitiesBtn','timeBtn']],
@@ -2617,7 +2751,7 @@
   }
 
   // Up to three next steps: what still wobbles, then what is new or longest ago.
-  var SUGGESTION_ORDER=['columnAdd','numbersMillion','quantities','columnSub','time','columnMul','estimate','columnDiv'];
+  var SUGGESTION_ORDER=['columnAdd','numbersMillion','numberLine','quantities','columnSub','time','columnMul','estimate','columnDiv'];
   function suggestedTopics(){
     var order=SUGGESTION_ORDER.concat(GRADE4_MODES,SESSION_MODES).filter(function(mode,i,all){
       if(all.indexOf(mode)!==i||['mixed','table','semiFree','semiRest'].indexOf(mode)!==-1)return false;
@@ -3511,7 +3645,7 @@
   document.addEventListener('touchcancel',function(){edgeBackTouch=null;},{passive:true});
 
   bonusBtn.addEventListener('click', function(){ startSession(true, null); });
-  ['semiMultiply','numbers10000','wordProblems','numberTheory','columnAdd','columnSub','columnMul','columnDiv','quantities','time','numbersMillion','estimate'].forEach(function(mode){el(mode+'Btn').addEventListener('click',function(){startSession(state.today.completed,null,mode);});});
+  ['semiMultiply','numbers10000','wordProblems','numberTheory','columnAdd','columnSub','columnMul','columnDiv','quantities','time','numbersMillion','numberLine','estimate'].forEach(function(mode){el(mode+'Btn').addEventListener('click',function(){startSession(state.today.completed,null,mode);});});
   doneBonusBtn.addEventListener('click', function(){ startSession(true, state.today.focusTable, state.today.mode); });
   hundredsBtn.addEventListener('click', function(){ startSession(state.today.completed, null, 'hundreds'); });
   termsBtn.addEventListener('click', function(){ startSession(state.today.completed, null, 'terms'); });
@@ -4070,7 +4204,7 @@
 
   var planInputs = [], planGroupViews = [];
   var MODE_HINTS = {mixed:'Malaufgaben, wahlweise mit Division',table:'Eine Reihe gezielt',hundreds:'6 · 400, 2400 : 6',remainder:'17 : 5 = 3 R 2',
-    numbers10000:'Stellenwerte, Zahlenstrahl (Einstieg)',numbersMillion:'Stellenwerte, Ergänzen, Ordnen',estimate:'Runden, Fehler finden, Probe',terms:'Summe, Differenz und Co.',
+    numbers10000:'Stellenwerte, Zahlenstrahl (Einstieg)',numbersMillion:'Stellenwerte, Ergänzen, Ordnen',numberLine:'Luftballons am Zahlenstrahl finden und setzen',estimate:'Runden, Fehler finden, Probe',terms:'Summe, Differenz und Co.',
     columnAdd:'Kästchenform mit Übertrag',columnSub:'Abziehverfahren mit Entbündeln',columnMul:'Ein- und zweistellige Malnehmer',columnDiv:'Teiler bis 10, auch mit Rest',written:'Hunderter, Zehner, Einer einzeln',
     semiMultiply:'In Teilschritten malnehmen',semi:'Mit vorgeschlagenen Anteilen',semiFree:'Anteile selbst wählen',semiRest:'Anteile wählen, Rest angeben',
     quantities:'m, kg, l, €, Komma, ½ und ¼',time:'Uhrzeiten und Dauer',wordProblems:'Textaufgaben',riddles:'Gesuchte Zahl finden',

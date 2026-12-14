@@ -130,7 +130,7 @@ assert.equal(largest(school[5]),3,'Giants live at the bottom');
 assert(school[5].sizes.indexOf('S')>=0&&school[5].kind==='XL'&&school[5].value===300);
 // A caught fish waits outside the picture and swims in from the side.
 var pond=start('grab'),back=pond.treasures[5];
-pond.cargo=back;back.readyAt=Infinity;pond.phase='in';pond.length=52;api.update('grab',.001);
+pond.cargo=back;back.readyAt=Infinity;pond.phase='in';pond.length=24;api.update('grab',.001);
 assert(back.x+22*back.size<0||back.x-22*back.size>480,'Respawns outside the picture');
 var outside=back.x,heading=back.facing;pond.elapsed=back.readyAt-.5;api.update('grab',.1);
 assert.equal(back.x,outside,'Waits there until it is due');
@@ -138,33 +138,33 @@ for(var i=0;i<80;i++){pond.sharkAt=1e9;api.update('grab',.1);}
 assert(back.facing===heading&&back.x>0&&back.x<480,'Has swum into the picture');
 var grab=start('grab'),fish=grab.treasures[0],oldX=fish.x;
 api.update('grab',.1);assert.notEqual(fish.x,oldX);
-for(var i=0;i<6;i++){grab.phase='in';grab.length=52;api.update('grab',.02);}
+for(var i=0;i<6;i++){grab.phase='in';grab.length=24;api.update('grab',.02);}
 assert.equal(grab.attempts,0);assert(grab.running);
 function deliver(type,score){
- grab.cargo={type:type,home:200};grab.phase='in';grab.length=52;
+ grab.cargo={type:type,home:200};grab.phase='in';grab.length=24;
  api.update('grab',.02);assert.equal(grab.score,score);
 }
-deliver('boot',-35);deliver('can',-55);
+deliver('boot',-500);deliver('can',-1000);
 var big=grab.treasures[5];
-grab.cargo=grab.treasures[0];grab.phase='in';grab.length=52;api.update('grab',.02);assert.equal(grab.score,-45);
-grab.cargo=big;grab.phase='in';grab.length=52;api.update('grab',.02);assert.equal(grab.score,255);
+grab.cargo=grab.treasures[0];grab.phase='in';grab.length=24;api.update('grab',.02);assert.equal(grab.score,-990);
+grab.cargo=big;grab.phase='in';grab.length=24;api.update('grab',.02);assert.equal(grab.score,-690);
 assert(big.kind==='M'&&big.value===120&&big.size<2,'A caught fish returns in its next size');
 grab.score=-20;grab.streak=0;
 grab.treasures=[];grab.crab.x=240+174*Math.sin((grab.elapsed+.001)*.468);
 var dx=grab.crab.x-240,dy=grab.crab.y-26-89;grab.angle=Math.atan2(dx,dy);
 grab.length=Math.hypot(dx,dy);grab.phase='out';api.update('grab',.001);
 assert.equal(grab.cargo.type,'crown');assert(grab.crab.readyAt>grab.elapsed);
-grab.length=52;api.update('grab',.01);assert.equal(grab.score,180);
+grab.length=24;api.update('grab',.01);assert.equal(grab.score,180);
 
 // Streak, shark, golden fish and final swarm.
-function reel(g,cargo){g.cargo=cargo;g.phase='in';g.length=52;api.update('grab',.001);}
+function reel(g,cargo){g.cargo=cargo;g.phase='in';g.length=24;api.update('grab',.001);}
 var run=start('grab');
 for(var i=0;i<5;i++)reel(run,{type:'pearl',home:200});
 assert.equal(run.score,30+30+60+60+90,'Streak doubles from the third catch, triples from the fifth');
-reel(run,{type:'can',home:200});assert(run.streak===0&&run.score===250,'Rubbish ends the streak and is not multiplied');
+reel(run,{type:'can',home:200});assert(run.streak===0&&run.score===-230,'Rubbish ends the streak and is not multiplied');
 run.streak=3;reel(run,null);assert.equal(run.streak,0,'A miss ends the streak');
 run.streak=3;run.shark={x:240,y:300,dir:1,warn:0};run.cargo={type:'chest',home:200};run.angle=0;run.phase='in';run.length=210;
-api.update('grab',.001);assert(run.cargo===null&&run.streak===0&&run.score===250,'Shark takes the catch');
+api.update('grab',.001);assert(run.cargo===null&&run.streak===0&&run.score===-230,'Shark takes the catch');
 run.shark={x:240,y:300,dir:1,warn:1};run.cargo={type:'chest',home:200};run.phase='in';run.length=210;
 api.update('grab',.001);assert(run.cargo,'A shark that is only announced does not bite');
 run=start('grab');run.elapsed=18;api.update('grab',.001);assert(run.gold&&run.gold.label==='+10s');

@@ -16,6 +16,7 @@
     quantities:{label:'Größen umwandeln',types:['length','weight','volume','money','commaLength','commaMoney','fraction','compare','price']},
     time:{label:'Zeit und Zeitspannen',types:['units','end','duration','start','fraction']},
     million:{label:'Zahlen bis 1 Million',types:['place','decompose','complete','neighbor','compare','line','sequence','word','writeWord']},
+    numberLine:{label:'Nachbarzahlen am Zahlenstrahl',types:['thousand','tenThousand','hundredThousand','table']},
     estimate:{label:'Überschlag und Kontrolle',types:['round','sum','difference','product','plausible','findError','inverse']}
   };
   // The six older chapters use their own generator below.
@@ -101,8 +102,108 @@
     column.solution=solution;
     return {prompt:prompt,fields:[],explanation:explanation,visual:null,column:column};
   }
+  // Number line with balloons: the line always spans two big units, small ticks are a tenth of a big one.
+  // "find": balloons hang on the line, the numbers are asked. "place": the numbers are given, balloons are set.
+  var LINE_UNITS={thousand:1000,tenThousand:10000,hundredThousand:100000};
+  var NEIGHBOR_UNITS=[[1,'Einer'],[10,'Zehner'],[100,'Hunderter'],[1000,'Tausender'],[10000,'Zehntausender'],[100000,'Hunderttausender']];
+  // Table with five columns: two smaller neighbours, the number, two larger neighbours. A number that is
+  // itself a whole unit has neighbours one full unit away on both sides.
+  function neighborTable(){
+    var unit=pick(NEIGHBOR_UNITS),step=unit[0],whole=step>1&&Math.random()<.35,n,below,above;
+    for(;;){
+      n=whole?number(1,1000000/step-1)*step:number(10000,999999);
+      if(!whole&&step>1&&n%step===0)continue;
+      below=n%step?n-n%step:n-step;above=n-n%step+step;
+      if(below-step>=0&&above+step<=1000000)break;
+    }
+    var values=[below-step,below,above,above+step],labels=['Zweiter kleinerer Nachbar','Erster kleinerer Nachbar','Erster größerer Nachbar','Zweiter größerer Nachbar'];
+    var explanation=(n%step===0?show(n)+' ist selbst ein ganzer '+unit[1]+'. Seine Nachbar-'+unit[1]+' liegen darum eine ganze Einheit ('+show(step)+') darunter und darüber: '+show(below)+' und '+show(above)+'. ':
+      'Die Nachbar-'+unit[1]+' von '+show(n)+' sind '+show(below)+' (darunter) und '+show(above)+' (darüber). ')+'Dann geht es in Schritten von '+show(step)+' weiter.';
+    return {prompt:'Trage die Nachbar-'+unit[1]+' von '+show(n)+' ein.',
+      fields:values.map(function(v,i){return {label:labels[i],value:String(v)};}),explanation:explanation,visual:null,placeTable:false,
+      neighborTable:{number:n,unit:unit[1],step:step},coach:{kind:'table',n:n,unit:unit[1],step:step,below:below,above:above,whole:n%step===0}};
+  }
+  // "gap": how far is a number from its neighbours? Whole units are asked on purpose, they are a full unit from both.
+  function gapTask(type){
+    var big=LINE_UNITS[type],small=big/10,whole=Math.random()<.35,n,lo,below,above,names={thousand:'Tausender',tenThousand:'Zehntausender',hundredThousand:'Hunderttausender'}[type];
+    if(whole){n=number(1,1000000/big-1)*big;lo=n-big;below=n-big;above=n+big;}
+    else{
+      var base=number(0,1000000/big-1)*big,options=[];
+      n=base+number(1,9)*small;below=base;above=base+big;
+      if(base+2*big<=1000000)options.push(base);
+      if(base>=big)options.push(base-big);
+      lo=pick(options);
+    }
+    var down=n-below,up=above-n;
+    var explanation=(whole?show(n)+' ist selbst ein ganzer '+names+'. Die Nachbarn liegen darum auf beiden Seiten eine ganze Einheit weit weg: '+show(below)+' und '+show(above)+'. ':
+      'Die Nachbar-'+names+' von '+show(n)+' sind '+show(below)+' und '+show(above)+'. ')+show(n)+' − '+show(below)+' = '+show(down)+' und '+show(above)+' − '+show(n)+' = '+show(up)+'.';
+    return {prompt:'Ballon A hängt bei '+show(n)+'. Wie weit ist er von den benachbarten '+names+'n entfernt?',
+      fields:[{label:'Abstand zum kleineren Nachbarn',value:String(down)},{label:'Abstand zum größeren Nachbarn',value:String(up)}],
+      explanation:explanation,visual:{kind:'balloons',mode:'find',lo:lo,big:big,small:small,balloons:[{label:'A',value:n}]},placeTable:false,balloons:'gap',
+      coach:{kind:'gap',n:n,big:big,names:names,below:below,above:above,whole:whole}};
+  }
+  function balloonTask(type){
+    if(type==='table')return neighborTable();
+    var mode=pick(['find','place','gap']);
+    if(mode==='gap')return gapTask(type);
+    var big=LINE_UNITS[type],small=big/10,lo=number(type==='thousand'?1:0,1000000/big-2)*big,count=3,at=[];
+    // Three different small ticks inside the line, never on a big tick and never closer than three ticks.
+    while(at.length<count){
+      var t=number(1,19);
+      if(t===10||at.some(function(o){return Math.abs(o-t)<3;}))continue;
+      at.push(t);
+    }
+    at.sort(function(x,y){return x-y;});
+    var balloons=at.map(function(t,i){return {label:'ABCDE'.charAt(i),value:lo+t*small};});
+    var fields=balloons.map(function(b){return {label:'Ballon '+b.label,value:String(b.value)};});
+    var names={thousand:'Tausender',tenThousand:'Zehntausender',hundredThousand:'Hunderttausender'}[type];
+    var prompt=mode==='find'
+      ?'Welche Zahlen gehören zu den Luftballons '+balloons.map(function(b){return b.label;}).join(', ').replace(/, ([^,]*)$/,' und $1')+'?'
+      :'Setze jeden Luftballon an die Stelle, die zu seiner Zahl gehört.';
+    var explanation='Ein kleiner Strich ist '+show(small)+', ein großer Strich '+show(big)+'. Zähle die kleinen Striche ab dem großen Strich links vom Ballon: Er zeigt den Nachbar-'+names+'.';
+    return {prompt:prompt,fields:fields,explanation:explanation,visual:{kind:'balloons',mode:mode,lo:lo,big:big,small:small,balloons:balloons},placeTable:false,balloons:mode,coach:{kind:mode,lo:lo,big:big,small:small,names:names,balloons:balloons}};
+  }
+  // Short, kind feedback for a wrong answer: what probably went wrong, how to do it, and a memory aid.
+  // values: the child's answers as numbers, in the order of exercise.fields (for "place" the values of the chosen ticks).
+  function coach(exercise,values){
+    var c=exercise&&exercise.coach;if(!c||!values)return '';
+    function close(v,w){return Math.abs(v-w)<.5;}
+    var tips=[],merke='';
+    if(c.kind==='find'||c.kind==='place'){
+      var counting='Zähle die Sprünge zwischen den Strichen, nicht die Striche selbst – wie bei Treppenstufen: Der Boden zählt nicht als Stufe.';
+      c.balloons.forEach(function(b,i){
+        var v=values[i];if(!isFinite(v)||close(v,b.value))return;
+        var left=Math.floor(b.value/c.big)*c.big,k=(b.value-left)/c.small,delta=Math.round((v-b.value)/c.small),who='Ballon '+b.label+': ';
+        if(c.kind==='find'&&v%c.big===0&&v!==b.value)tips.push(who+'Du hast einen großen Strich abgelesen ('+show(v)+'). Der Ballon hängt '+(b.value>v?'rechts':'links')+' davon. Zähle von dort die kleinen Striche, jeder zählt '+show(c.small)+'.');
+        else if(Math.abs(delta)===1)tips.push(who+'Du bist genau einen Strich daneben. '+counting);
+        else if(v>0&&(v*10===b.value||v===b.value*10))tips.push(who+'Die Nullen stimmen nicht. Ein kleiner Strich ist '+show(c.small)+', ein großer '+show(c.big)+'.');
+        else if(c.kind==='place'&&Math.abs(delta)>=2&&Math.abs(delta)<=18&&((v-c.lo)/c.small%10)+((b.value-c.lo)/c.small%10)===10)tips.push(who+'Das sieht gespiegelt aus: Du hast vom falschen großen Strich aus gezählt. Zahlen wachsen nach rechts, wie auf dem Lineal.');
+        else tips.push(who+'Suche erst die zwei großen Striche, zwischen denen die Zahl liegt: '+show(left)+' und '+show(left+c.big)+'. Von '+show(left)+' aus sind es '+k+' kleine Striche zu je '+show(c.small)+': '+show(left)+' + '+k+' · '+show(c.small)+' = '+show(b.value)+'.');
+      });
+      merke='Merke: Erst den Abschnitt suchen (zwischen welchen großen Strichen?), dann zählen. Nach rechts wird es immer mehr.';
+      tips=tips.slice(0,2);
+    }else if(c.kind==='gap'){
+      var down=c.n-c.below,up=c.above-c.n,dv=values[0],uv=values[1];
+      if(c.whole&&(dv===0||uv===0))tips.push(show(c.n)+' ist selbst ein ganzer '+c.names+'. Der Nachbar ist nie die Zahl selbst, sondern der davor ('+show(c.below)+') und der danach ('+show(c.above)+'). Beide sind eine ganze Einheit weit weg: '+show(c.big)+'.');
+      else if(close(dv,up)&&close(uv,down)&&down!==up)tips.push('Die beiden Abstände sind vertauscht. Zum kleineren Nachbarn geht es nach links: '+show(c.n)+' − '+show(c.below)+' = '+show(down)+'. Zum größeren nach rechts: '+show(c.above)+' − '+show(c.n)+' = '+show(up)+'.');
+      else if(dv+uv!==(c.whole?2*c.big:c.big))tips.push('Mach die Probe: Die beiden Abstände ergeben zusammen '+(c.whole?'zwei ganze Einheiten ('+show(2*c.big)+')':'genau eine ganze Einheit ('+show(c.big)+')')+'. Bei dir kommt '+(isFinite(dv+uv)?show(dv+uv):'etwas anderes')+' heraus.');
+      else tips.push('Rechne immer groß minus klein: '+show(c.n)+' − '+show(c.below)+' = '+show(down)+' und '+show(c.above)+' − '+show(c.n)+' = '+show(up)+'.');
+      merke=c.whole?'Merke: Dein eigenes Haus ist nicht dein Nachbar. Ein ganzer '+c.names+' hat links und rechts je einen vollen Schritt bis zum Nachbarn.':'Merke: Die Probe rettet dich – beide Abstände zusammen ergeben genau '+show(c.big)+'.';
+    }else if(c.kind==='table'){
+      var v=values,zeros=String(c.step).length-1;
+      if(c.whole&&v.some(function(x){return x===c.n;}))tips.push(show(c.n)+' ist selbst ein ganzer '+c.unit+'. Die Zahl ist nicht ihr eigener Nachbar: Die Nachbarn sind '+show(c.below)+' und '+show(c.above)+'.');
+      else if(c.step>1&&v.some(function(x){return isFinite(x)&&x%c.step!==0;}))tips.push('Nachbar-'+c.unit+' sind glatte Zahlen: Sie enden auf '+['','eine Null','zwei Nullen','drei Nullen','vier Nullen','fünf Nullen'][zeros]+'. Alles rechts von der '+c.unit+'stelle wird zu Nullen.');
+      else if(close(v[0],c.above+c.step)&&close(v[3],c.below-c.step)||close(v[1],c.above)&&close(v[2],c.below))tips.push('Links stehen die kleineren, rechts die größeren Zahlen – wie am Zahlenstrahl: Nach rechts wird es mehr.');
+      else if(close(v[1],c.below)&&close(v[2],c.above))tips.push('Die ersten Nachbarn stimmen! Dann geht es in gleichen Schritten weiter: '+show(c.step)+' weniger nach links, '+show(c.step)+' mehr nach rechts.');
+      else if(v[1]>=c.n||v[2]<=c.n)tips.push('Der Nachbar links muss kleiner als '+show(c.n)+' sein, der rechts größer.');
+      else tips.push('Mach aus '+show(c.n)+' die glatte Zahl darunter: '+show(c.below)+'. Eine Stufe höher ist '+show(c.above)+'. Dann geht es in Schritten von '+show(c.step)+' weiter.');
+      merke=c.step===1?'Merke: Vorgänger ist eins weniger, Nachfolger eins mehr.':'Merke: Wie ein Sandwich – die Zahl liegt als Belag zwischen zwei glatten Brotscheiben. Die Nachbarn sind wie Treppenstufen, jede genau '+show(c.step)+' höher.';
+    }
+    return tips.length||merke?tips.join(' ')+' '+merke:'';
+  }
   function gradeFour(chapter,type){
     if(chapter.indexOf('col')===0)return writtenTask(chapter,type);
+    if(chapter==='numberLine')return balloonTask(type);
     var prompt='',fields=[],explanation='',visual=null,placeTable=false,a,b,c,n;
     function numeric(label,value){fields.push({label:label,value:String(value)});}
     function choice(label,value,options){fields.push({label:label,value:String(value),options:options.map(String)});}
@@ -271,5 +372,5 @@
     if(!explanation)explanation=fields.map(function(f){return f.label+': '+f.value;}).join('; ')+'.';
     return {prompt:prompt,fields:fields,explanation:explanation,visual:visual,placeTable:placeTable};
   }
-  root.TestCurriculum={chapters:chapters,baseChapters:baseChapters,divisionSteps:divisionSteps,format:show,retiredKeys:retiredKeys,keys:keys,allKeys:allKeys,question:question,word:word};
+  root.TestCurriculum={coach:coach,chapters:chapters,baseChapters:baseChapters,divisionSteps:divisionSteps,format:show,retiredKeys:retiredKeys,keys:keys,allKeys:allKeys,question:question,word:word};
 })(typeof window !== 'undefined' ? window : globalThis);

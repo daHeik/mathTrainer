@@ -645,11 +645,11 @@
       pearl:{value:30,r:14,weight:275},chest:{value:100,r:20,weight:137},
       crown:{value:200,r:18,weight:145},
       // Rubbish: every junk spot on the sea floor refills with another of these.
-      boot:{value:-35,r:18,weight:180,name:'Ein alter Stiefel'},can:{value:-20,r:13,weight:235,name:'Eine leere Dose'},
-      sneaker:{value:-30,r:17,weight:200,name:'Ein löchriger Turnschuh'},bike:{value:-60,r:25,weight:110,name:'Ein altes Fahrrad'},
-      tire:{value:-45,r:19,weight:135,name:'Ein Autoreifen'},toilet:{value:-40,r:18,weight:140,name:'Eine Kloschüssel'},
-      sock:{value:-15,r:15,weight:260,name:'Eine stinkige Socke'},undies:{value:-15,r:16,weight:255,name:'Eine Unterhose'},
-      gnome:{value:-25,r:16,weight:170,name:'Ein Gartenzwerg'},tv:{value:-50,r:20,weight:120,name:'Ein alter Fernseher'}
+      boot:{value:-500,r:18,weight:180,name:'Ein alter Stiefel'},can:{value:-500,r:13,weight:235,name:'Eine leere Dose'},
+      sneaker:{value:-500,r:17,weight:200,name:'Ein löchriger Turnschuh'},bike:{value:-500,r:25,weight:110,name:'Ein altes Fahrrad'},
+      tire:{value:-500,r:19,weight:135,name:'Ein Autoreifen'},toilet:{value:-500,r:18,weight:140,name:'Eine Kloschüssel'},
+      sock:{value:-500,r:15,weight:260,name:'Eine stinkige Socke'},undies:{value:-500,r:16,weight:255,name:'Eine Unterhose'},
+      gnome:{value:-500,r:16,weight:170,name:'Ein Gartenzwerg'},tv:{value:-500,r:20,weight:120,name:'Ein alter Fernseher'}
     };
     var junkKinds=Object.keys(catchTypes).filter(function(k){return catchTypes[k].value<0;});
     // A kind that is not lying around yet, so the floor stays varied.
@@ -662,8 +662,8 @@
     // The depth sets the largest possible size, not the size itself: small fish swim everywhere.
     // size scales the drawing, factor the lane's points, weight is the reel-in speed.
     var fishSizes={
-      S:{size:1,factor:1,weight:285},M:{size:1.45,factor:2,weight:215},
-      L:{size:2,factor:3,weight:150},XL:{size:2.8,factor:5,weight:105}
+      S:{size:1,factor:1,weight:285,pace:1},M:{size:1.45,factor:2,weight:215,pace:1},
+      L:{size:2,factor:3,weight:150,pace:1.4},XL:{size:2.8,factor:5,weight:105,pace:1.8}
     };
     // One fish per lane. glide is its speed on screen (slower when deeper),
     // sizes the order in which it returns after being caught.
@@ -677,8 +677,9 @@
     ];
     function grow(fish){
       var kind=fish.sizes[fish.turn%fish.sizes.length],form=fishSizes[kind];
-      fish.kind=kind;fish.size=form.size;fish.weight=form.weight;fish.value=fish.points*form.factor;
+      fish.kind=kind;fish.pace=form.pace;fish.size=form.size;fish.weight=form.weight;fish.value=fish.points*form.factor;
     }
+    var HOOK_REST=24; // line length of the reeled-in hook below the rod tip
     function fillSeabed(s){
       s.treasures=fishLanes.map(function(lane,i){
         var fish={type:'fish',x:240,y:lane.depth,seed:i*1.7,turn:0,readyAt:0,facing:Math.cos(i*1.7)>=0?1:-1};
@@ -749,25 +750,31 @@
         var gold=s.gold;gold.x+=gold.facing*78*dt;gold.y=gold.depth+16*Math.sin(now*3);
         if(gold.x<-40||gold.x>520)s.gold=null;
       }
-      if(now>=s.sharkAt&&!s.shark){
+      if(now>=s.sharkAt&&!s.shark&&s.phase!=='fight'){
         var way=s.sharks%2?1:-1;
         s.shark={x:way>0?-90:570,y:[300,240,380,270][s.sharks%4],dir:way,warn:1.6};
         s.sharks++;s.sharkAt=now+22;sound('shark');notice(s,'Achtung, Hai!');
       }
       var shark=s.shark;if(!shark)return;
       if(shark.warn>0){shark.warn-=dt;return;}
-      shark.x+=shark.dir*140*dt;
+      if(!shark.turned&&s.cargo&&shark.dir*(hookTip(s).x-shark.x)<-60){
+        shark.turned=true;shark.turn=SHARK_TURN;shark.dir=-shark.dir;sound('shark');notice(s,'Der Hai dreht um!');
+      }
+      shark.turn=Math.max(0,(shark.turn||0)-dt);
+      shark.x+=shark.dir*140*sharkFacing(shark)*dt;
       huntPrey(s,shark,dt);
       if(shark.x<-100||shark.x>580)s.shark=null;
     }
-    // The shark never turns around, but steers up and down while it swims: straight at a hooked
-    // catch, after the sinking hook, and otherwise searching through the depths.
+    // 1 while swimming straight; during the turn it runs from -1 (old heading) to 1 (new one).
+    var SHARK_TURN=.4;
+    function sharkFacing(shark){return 1-2*(shark.turn||0)/SHARK_TURN;}
+    // Besides that one turn the shark keeps its heading, but it steers up and down while it swims: straight at a hooked
+    // catch, otherwise searching through the depths.
     function huntPrey(s,shark,dt){
       var p=hookTip(s),ahead=shark.dir*(p.x-shark.x)>-60,target,speed;
       if(s.cargo&&ahead){target=p.y+cargoDrop(s.cargo);speed=120;}
-      else if(s.phase==='out'&&ahead){target=p.y+14;speed=100;}
       else{target=330+170*Math.sin(s.elapsed*2.1);speed=75;}
-      var step=clamp(target-shark.y,-speed*dt,speed*dt),y=clamp(shark.y+step,135,535);
+      var step=clamp(target-shark.y,-speed*dt,speed*dt),y=clamp(shark.y+step,120,535);
       shark.vy=(y-shark.y)/dt;shark.y=y;
     }
     function sharkBite(s){
@@ -776,10 +783,45 @@
       if(Math.pow((p.x-shark.x)/70,2)+Math.pow((p.y+cargoDrop(cargo)-shark.y)/34,2)>=1)return;
       cargo.readyAt=s.elapsed+3.5;if(cargo.sizes)enterFrom(cargo,-cargo.facing,0);s.cargo=null;s.streak=0;sound('shark');notice(s,'Der Hai hat deine Beute geschnappt!');
     }
+    // The hook can catch the shark itself. Then it is a fight: the shark swims off at once, the shortest way
+    // out of the picture, and takes the line along. Taps at 3 Hz or faster reel it in (a fully run out line
+    // takes 10 s, a shorter one proportionally less), slower ones only hold it; after 1 s without a tap it
+    // pulls again.
+    var SHARK_VALUE=2000,SHARK_LOSS=1000,SHARK_REEL=(474-HOOK_REST)/10,SHARK_PULL=70,TAP_GAP=1/3,TAP_IDLE=1;
+    function sharkHooked(shark,p){return shark.warn<=0&&shark.x>20&&shark.x<460&&Math.pow((p.x-shark.x)/58,2)+Math.pow((p.y-shark.y)/24,2)<1;}
+    // Puts the hook (the shark's mouth) at a point of the water.
+    function moveHook(s,x,y){s.angle=Math.atan2(x-240,y-95);s.length=Math.hypot(x-240,y-95);}
+    function pictureBottom(s){var extra=Math.max(0,viewHeight(s)-640);return 640+extra-Math.round(extra/2);}
+    // The nearest way out: left, right or down.
+    function escapeWay(s,p){
+      var left=p.x,right=480-p.x,down=pictureBottom(s)-p.y;
+      return down<Math.min(left,right)?[0,1]:left<right?[-1,0]:[1,0];
+    }
+    function hookShark(s,p){
+      s.shark=null;s.cargo={type:'shark'};s.phase='fight';moveHook(s,p.x,p.y);
+      s.fight={lastTap:-9,prevTap:-9,way:escapeWay(s,p)};sound('shark');notice(s,'Hai am Haken! +'+SHARK_VALUE);
+    }
+    function tapFight(s){s.fight.prevTap=s.fight.lastTap;s.fight.lastTap=s.elapsed;}
+    function endFight(s,points){
+      s.score+=points;s.fight=null;resetHook(s);s.sharkAt=Math.max(s.sharkAt,s.elapsed+10);
+      if(points>0){s.streak++;s.delivered++;sound('jackpot');notice(s,'Hai gefangen! +'+points+' Punkte');}
+      else{s.streak=0;sound('shark');notice(s,'Der Hai ist weg! −'+(-points)+' Punkte');}
+    }
+    function fightShark(s,dt){
+      var f=s.fight,p=hookTip(s),idle=s.elapsed-f.lastTap;
+      f.way=escapeWay(s,p);
+      if(idle>=TAP_IDLE){
+        var x=p.x+f.way[0]*SHARK_PULL*dt,y=p.y+f.way[1]*SHARK_PULL*dt;moveHook(s,x,y);
+        if(x<-20||x>500||y>pictureBottom(s)+20)endFight(s,-SHARK_LOSS);
+      }else if(idle<=TAP_GAP&&f.lastTap-f.prevTap<=TAP_GAP+.02){
+        s.length-=SHARK_REEL*dt;
+        if(s.length<=HOOK_REST)endFight(s,SHARK_VALUE);
+      }
+    }
     // Straight lanes with a turn at the edge; a fish outside the picture keeps heading inwards.
     function swim(t,now,dt){
       var margin=4+30*t.size;
-      t.x+=t.facing*t.glide*dt;t.y=t.depth+10/t.size*Math.sin(now*1.6+t.seed);
+      t.x+=t.facing*t.glide*(t.pace||1)*dt;t.y=t.depth+10/t.size*Math.sin(now*1.6+t.seed);
       if((t.facing>0&&t.x>480-margin)||(t.facing<0&&t.x<margin))t.facing=-t.facing;
     }
     // Put a fish just outside one side so that it swims into the picture.
@@ -796,7 +838,7 @@
       s.timeEnd=s.elapsed+seconds-s.bonusMs/1000;s.swarm=false;
       s.treasures=s.treasures.filter(function(t){return !t.swarmFish||t===s.cargo;});
     }
-    function resetHook(s){s.phase='swing';s.length=52;s.cargo=null;}
+    function resetHook(s){s.phase='swing';s.length=HOOK_REST;s.cargo=null;s.fight=null;}
     function hookTip(s){return {x:240+Math.sin(s.angle)*s.length,y:89+(s.cargo?6:0)+Math.cos(s.angle)*s.length};}
     function updateGrab(s,dt){
       dt=tick(s,dt);if(!dt)return;
@@ -805,8 +847,10 @@
       s.crab.x=240+174*Math.sin(now*.468);
       grabEvents(s,dt);
       if(s.phase==='swing'){s.angle=Math.sin(now*1.46)*1.07;return;}
+      if(s.phase==='fight'){fightShark(s,dt);return;}
       if(s.phase==='out'){
         s.length+=365*dt;var p=hookTip(s);
+        if(s.shark&&sharkHooked(s.shark,p)){hookShark(s,p);return;}
         var wished=s.wish&&s.wish.fish,target=wished&&hooked(wished,p)?wished:s.gold&&hooked(s.gold,p)?s.gold:s.treasures.find(function(t){return t.readyAt<=now&&hooked(t,p);});
         if(target){s.cargo=target;target.readyAt=Infinity;if(target===s.gold)s.gold=null;if(target===wished)endWish(s,now);}
         else if(now>=s.crab.readyAt&&Math.hypot(p.x-s.crab.x,p.y-(s.crab.y-26))<26){
@@ -816,7 +860,7 @@
       }else{
         s.length-=dt*(s.cargo?(s.cargo.weight||catchTypes[s.cargo.type].weight):440);
         sharkBite(s);
-        if(s.length<=52){
+        if(s.length<=HOOK_REST){
           var cargo=s.cargo;resetHook(s);if(!cargo){s.streak=0;return;}
           var base=cargo.type==='fish'?cargo.value:catchTypes[cargo.type].value;
           var factor=base>0&&!cargo.wish?streakFactor(s.streak)*(s.swarm?2:1):1,value=base*factor;
@@ -903,7 +947,11 @@
         if(Math.floor(time*6)%2)return;
         var wx=shark.dir>0?24:456;dot(c,wx,shark.y,17,'#d9534f');text(c,'!',wx,shark.y+9,26,'#fff');return;
       }
-      c.save();c.translate(shark.x,shark.y);c.scale(shark.dir,1);c.rotate(Math.atan2(shark.vy||0,220));
+      var face=sharkFacing(shark);c.save();c.translate(shark.x,shark.y);c.scale(shark.dir*(face<0?-1:1)*Math.max(.25,Math.abs(face)),1);c.rotate(Math.atan2(shark.vy||0,220));
+      sharkBody(c,time);
+      c.restore();
+    }
+    function sharkBody(c,time){
       path(c,[[-48,0],[-78,-24+Math.sin(time*9)*4],[-66,0],[-76,18]],'#5b6b7c');
       path(c,[[-12,-16],[2,-42],[18,-15]],'#5b6b7c');
       oval(c,0,0,56,20,'#6f8193');oval(c,6,8,44,10,'#dfe6ea');
@@ -911,7 +959,19 @@
       dot(c,35,-6,4,'#fff');dot(c,36,-6,2,'#14202c');
       path(c,[[24,7],[52,3],[40,14]],'#7d2630');
       for(var i=0;i<4;i++)path(c,[[28+i*6,7-i*.6],[31+i*6,12-i*.6],[34+i*6,6-i*.6]],'#fff');
-      c.restore();
+    }
+    // The hooked shark thrashes with its mouth on the hook and its head towards its way out.
+    function paintHooked(c,p,way,time){
+      c.save();c.translate(p.x,p.y);
+      if(way[0]<0)c.scale(-1,1);else if(way[1])c.rotate(Math.PI/2);
+      c.rotate(Math.sin(time*14)*.13);c.translate(-45,-8);sharkBody(c,time);c.restore();
+    }
+    // Top left in the water and see-through, so the shark stays visible; red while it pulls the line out.
+    function paintTapHint(c,s){
+      var pulling=s.elapsed-s.fight.lastTap>=TAP_IDLE,pulse=.5+.5*Math.sin(s.elapsed*14);
+      c.save();c.translate(92,156);c.scale(1+.07*pulse,1+.07*pulse);
+      round(c,-78,-22,156,38,13,pulling?'rgba(217,52,47,.42)':'rgba(16,57,86,.34)');
+      c.globalAlpha=.7;text(c,'Tippen!!!!',0,6,26,pulse>.5?'#ffe27a':'#fff');c.restore();
     }
     // The wish fish shines: light that fades out without any edge, plus a few sparks in its wake.
     function wishGlow(c,fish,time){
@@ -1020,11 +1080,13 @@
       oval(c,cx,cy,18,10,'#e48050');[-1,1].forEach(function(dir){dot(c,cx+dir*22,cy-6,6,'#ef9161');dot(c,cx+dir*7,cy-9,3,'#443e39');});
       if(xmas)xm.hat(c,cx-2,cy-9,8);
       if(time>=s.crab.readyAt)reefCatch(c,'crown',cx,cy-25,1,time);
-      if(s.cargo)reefCatch(c,s.cargo.type,p.x,p.y+cargoDrop(s.cargo),1,time,s.cargo,s.swarm);
+      if(s.fight)paintHooked(c,p,s.fight.way,time);
+      else if(s.cargo)reefCatch(c,s.cargo.type,p.x,p.y+cargoDrop(s.cargo),1,time,s.cargo,s.swarm);
       if(s.shark)paintShark(c,s.shark,time);
+      if(s.fight)paintTapHint(c,s);
       if(streakFactor(s.streak)>1){round(c,378,98,92,28,14,'#d9534f');text(c,'SERIE ×'+streakFactor(s.streak),424,117,14,'#fff');}
       if(s.swarm){round(c,10,98,118,28,14,'#f0a63a');text(c,'SCHWARM ×2',69,117,14,'#2a2320');}
-      text(c,'Tief unten: dicke Fische · Krabbe +200 · Müll kostet',240,611,16,'#352f2e');
+      text(c,'Tief unten: dicke Fische · Krabbe +200 · Müll −500',240,611,16,'#352f2e');
       // A dark pill keeps messages readable against the bright sky.
       if(s.notice&&time<s.notice.until)round(c,70,13,340,28,14,'rgba(16,57,86,.88)');
       banner(s);
@@ -1930,8 +1992,8 @@
         help:'Wähle unten eine Fracht und tippe auf ihr linkes oberes Zielfeld. Volle Reihen und Spalten werden verschifft. Fülle zuerst die Lücke unten rechts!',keys:'Mit der Tastatur: Pfeile bewegen, N wechselt, R dreht, Leertaste setzt.',
         init:initHarbor,update:tick,draw:drawHarbor,recover:recoverHarbor,action:harborAction,pointer:harborPointer},
       golf:{title:'Mini-Golf',fixedHeight:640,help:'Ziehe auf der Bahn zurück und lasse los. Die Linie zeigt das Ziel. Weiße Punkte zeigen den Weg, wenn er nicht gerade verläuft.',keys:'Am Rechner: ← → zielen, ↑ ↓ für die Kraft, Leertaste schlägt.',init:function(s){s.hole=1;golfCourse(s);},update:updateGolf,draw:drawGolf,recover:function(s){s.strokes=0;},action:golfAction,pointer:golfPointer},
-      grab:{title:'Schatzgreifer',minHeight:640,maxHeight:1120,help:'Tippe zum Start und wieder zum Werfen. Tiefe Fische bringen mehr. Fänge in Serie zählen ×2 und ×3. Rette die Beute vor dem Hai, er jagt sie auch hinauf und hinab. Müll kostet Punkte. Goldfisch: +10 Sekunden. Oben rechts erscheint ein Wunschfisch: Er schwimmt gleich einmal schnell und leuchtend vorbei und bringt 1000 Punkte. Zum Schluss kommt der Schwarm.',keys:'Am Rechner: Leertaste wirft.',init:function(s){s.reef=1;s.angle=0;resetHook(s);fillSeabed(s);},update:updateGrab,draw:drawGrab,recover:resetHook,extend:extendGrab,
-        action:function(s,a){if(a!=='fire'||s.phase!=='swing')return;if(s.awaitingStart){begin('grab');return;}s.phase='out';}},
+      grab:{title:'Schatzgreifer',minHeight:640,maxHeight:1120,help:'Tippe zum Start und wieder zum Werfen. Tiefe Fische bringen mehr. Fänge in Serie zählen ×2 und ×3. Rette die Beute vor dem Hai, er jagt sie auch hinauf und hinab und dreht dafür einmal um. Du kannst ihn selbst angeln (+2000): Er schwimmt sofort los. Tippe mindestens 3-mal pro Sekunde, sonst zieht er die Leine aus dem Bild (−1000). Müll kostet 500 Punkte. Goldfisch: +10 Sekunden. Oben rechts erscheint ein Wunschfisch: Er schwimmt gleich einmal schnell und leuchtend vorbei und bringt 1000 Punkte. Zum Schluss kommt der Schwarm.',keys:'Am Rechner: Leertaste wirft.',init:function(s){s.reef=1;s.angle=0;resetHook(s);fillSeabed(s);},update:updateGrab,draw:drawGrab,recover:resetHook,extend:extendGrab,
+        action:function(s,a){if(a!=='fire')return;if(s.phase==='fight'){tapFight(s);return;}if(s.phase!=='swing')return;if(s.awaitingStart){begin('grab');return;}s.phase='out';}},
       pinball:{title:'Taschen-Flipper',maxHeight:1120,help:'Tippe links oder rechts. Halte gedrückt, um die Kugel zu fangen; loslassen und erneut drücken schießt.',keys:'Am Rechner: Pfeiltasten.',tables:pinTables,init:function(s){s.table=pinTables[s.tableId]||pinTables.orbit;s.lamps=[false,false,false];s.flash=[];s.coinTier=0;s.coinFlash=[];s.notice=null;s.boost=1;fillCoins(s);if(s.table.reset)s.table.reset(s);servePin(s);},update:updatePin,draw:drawPin,recover:servePin,
         action:function(s,a,pressed){
           if(a!=='left'&&a!=='right')return;

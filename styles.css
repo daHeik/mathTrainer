@@ -1516,3 +1516,25 @@ body.paper-view #app {grid-row:1;}
   #screen-pinball.game-immersive.active .game-hud {top:calc(var(--game-toolbar-top) + 48px);left:var(--safe-left);right:auto;width:calc(var(--pin-side) - var(--safe-left));height:auto;flex-direction:column;align-items:center;}
   #screen-pinball.game-immersive .classic-controls button {flex:0 0 calc(var(--pin-side) - 16px - var(--safe-left));height:calc(var(--app-height) * .5);}
 }
+
+/* Number line with balloons */
+.balloon-line { width:100%; height:auto; max-height:230px; touch-action:none; user-select:none; -webkit-user-select:none; margin:4px 0 0; }
+.balloon-line:focus-visible { outline:3px solid var(--bg-1); outline-offset:2px; border-radius:8px; }
+.balloon-legend { margin:0 0 10px; text-align:center; font-size:.9rem; }
+.balloon-chips { display:flex; flex-wrap:wrap; gap:8px; margin:6px 0; }
+.balloon-chip { flex:1 1 28%; min-height:56px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:6px 4px; border:2px solid var(--balloon); border-radius:12px; background:var(--card); color:inherit; font:inherit; font-size:1.05rem; font-weight:700; cursor:pointer; }
+.balloon-chip[aria-pressed="true"] { background:var(--balloon); color:#fff; }
+.balloon-chip-letter { font-size:.78rem; font-weight:600; opacity:.85; }
+.balloon-chip-number { white-space:nowrap; }
+.balloon-chip.placed .balloon-chip-letter::after { content:' ✓'; }
+.balloon-nudge { display:flex; gap:8px; margin:0 0 12px; }
+.balloon-step { flex:1; min-height:48px; }
+
+/* Neighbour table: five columns, two smaller neighbours | number | two larger neighbours */
+.neighbor-table col.neighbor-col-number { width:25%; }
+.neighbor-table { width:100%; table-layout:fixed; border-collapse:collapse; margin:10px 0 14px; background:var(--card); }
+.neighbor-table th, .neighbor-table td { border:2px solid #718096; padding:0; text-align:center; }
+.neighbor-head { padding:6px 2px; font-size:clamp(.7rem,3vw,.9rem); line-height:1.2; background:var(--theme-soft); }
+.neighbor-number { white-space:nowrap; padding:0 1px; font-weight:800; font-size:clamp(.8rem,3.6vw,1.15rem); background:var(--theme-soft); }
+.neighbor-cell input { width:100%; min-width:0; height:56px; padding:0; border:0; border-radius:0; background:transparent; font:inherit; font-size:clamp(.8rem,3.6vw,1.15rem); font-weight:700; text-align:center; color:inherit; }
+.neighbor-cell input:focus { outline:3px solid var(--bg-1); outline-offset:-3px; background:var(--theme-soft); }

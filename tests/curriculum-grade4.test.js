@@ -30,4 +30,46 @@ assert.equal(JSON.stringify(C.divisionSteps(3138,6).map(function(s){return [s.pr
     assert(String(c[1]).split('').reverse().some(function(v,j){return Number(v)>Math.floor(c[0]/Math.pow(10,j))%10;}),'Needs unbundling: '+type+' '+c);
   }
 });
+// Number line with balloons: ticks, neighbours and both modes.
+var seen={find:0,place:0,gap:0};
+['thousand','tenThousand','hundredThousand'].forEach(function(type){
+  var big={thousand:1000,tenThousand:10000,hundredThousand:100000}[type];
+  for(var i=0;i<500;i++){
+    var q=C.question('numberLine',type),v=q.visual,id='numberLine:'+type+' '+q.prompt;seen[q.balloons]++;if(q.balloons==='gap')continue;
+    assert.equal(v.kind,'balloons',id);assert.equal(v.big,big,id);assert.equal(v.small,big/10,id);
+    assert(v.lo%big===0&&v.lo>=0&&v.lo+2*big<=1000000,'line stays inside 0..1 million '+id);
+    assert.equal(q.balloons,v.mode,id);assert.equal(v.balloons.length,3,id);
+    var ticks=v.balloons.map(function(b){return (b.value-v.lo)/v.small;});
+    ticks.forEach(function(t,k){assert(Number.isInteger(t)&&t>0&&t<20&&t!==10,'on a small tick, not on a big one '+id);if(k)assert(t-ticks[k-1]>=3,'balloons do not touch '+id);});
+    assert.equal(v.balloons.map(function(b){return b.label;}).join(''),'ABC',id);
+    assert.equal(JSON.stringify(q.fields.map(function(f){return f.value;})),JSON.stringify(v.balloons.map(function(b){return String(b.value);})),id);
+  }
+});
+assert(seen.find>150&&seen.place>150&&seen.gap>150,'the line modes alternate randomly: '+JSON.stringify(seen));
+// Gap and table modes, plus the coach text for wrong answers.
+var wholeGap=0,wholeTable=0,kinds={};
+for(var g=0;g<600;g++){
+  ['thousand','tenThousand','hundredThousand','table'].forEach(function(type){
+    var q=C.question('numberLine',type),id=type+' '+q.prompt;
+    if(q.coach.kind==='gap'){
+      var k=q.coach;assert.equal(k.n-k.below+(k.above-k.n),k.whole?2*k.big:k.big,id);assert.equal(k.whole,k.n%k.big===0,id);if(k.whole){wholeGap++;assert(k.below>=0&&k.above<=1000000,id);}
+      var bi=q.visual.balloons[0],idx=(bi.value-q.visual.lo)/q.visual.small;assert(Number.isInteger(idx)&&idx>=0&&idx<=20,'balloon on the line '+id);assert(!k.whole||idx===10,'whole unit sits on the middle tick '+id);
+      assert.equal(q.fields[0].value,String(k.n-k.below),id);assert.equal(q.fields[1].value,String(k.above-k.n),id);
+    }
+    if(q.neighborTable){
+      var n=q.neighborTable.number,s=q.neighborTable.step,f=q.fields.map(function(x){return Number(x.value);});
+      assert.equal(f.length,4,id);assert(f[0]<f[1]&&f[1]<n+(n%s===0?0:0.5)&&f[1]<n&&n<f[2]&&f[2]<f[3],'order '+id);
+      assert.equal(f[1]-f[0],s,id);assert.equal(f[3]-f[2],s,id);assert.equal(f[2]-f[1],n%s===0?2*s:s,'whole units are two steps apart '+id);
+      assert(f.every(function(x){return x>=0&&x<=1000000&&x%s===0;}),id);if(n%s===0)wholeTable++;
+    }
+    // Wrong answers: always a hint with a memory aid, never garbage.
+    var right=q.fields.map(function(x){return Number(x.value);}),wrong=right.map(function(x,i){return i===0?x+(q.coach.small||q.coach.step||1000):x;});
+    [wrong,right.map(function(x){return 0;}),right.slice().reverse()].forEach(function(attempt){
+      var text=C.coach(q,attempt);kinds[q.coach.kind]=(kinds[q.coach.kind]||0)+1;
+      assert(!/undefined|NaN|null/.test(text),'coach text '+id+' '+text);assert(/Merke/.test(text),'memory aid '+id);
+    });
+  });
+}
+assert(wholeGap>100&&wholeTable>100,'whole units are asked on purpose: '+wholeGap+' / '+wholeTable);
+assert.equal(C.coach(C.question('numberLine','table'),null),'');
 console.log('OK: grade 4 generators, '+fresh.length+' chapters: written arithmetic, quantities, time, numbers to one million, estimating.');
