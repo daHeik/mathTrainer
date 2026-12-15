@@ -524,7 +524,7 @@
     if (typeof p.reward.bestFlappyScore !== 'number' || p.reward.bestFlappyScore < 0){
       p.reward.bestFlappyScore = 0;
     }
-    ['bestGravityScore','bestBrickScore','bestSnakeScore','bestSnowScore','bestRunnerScore','bestDoodleScore','bestTilesScore','bestMazeScore','bestAsteroidScore','bestGolfScore','bestGrabScore','bestPinballScore','bestPinballFairScore','bestPinballClockScore','bestPinballDeepScore','bestMergeScore','bestHarborScore','bestFrogScore','bestKioskScore','gamesPlayed'].forEach(function(key){
+    ['bestGravityScore','bestBrickScore','bestSnakeScore','bestSnowScore','bestRunnerScore','bestDoodleScore','bestTilesScore','bestMazeScore','bestAsteroidScore','bestGolfScore','bestGrabScore','bestPinballScore','bestPinballFairScore','bestPinballClockScore','bestPinballDeepScore','bestMergeScore','bestHarborScore','bestFrogScore','bestKioskScore','gamesPlayed'].concat(ArcadeRecords.SEEN_KEYS).forEach(function(key){
       if (!Number.isFinite(p.reward[key]) || p.reward[key] < 0) p.reward[key] = 0;
     });
     p.reward.frogLeaderboard=FrogPunch.topFive(p.reward.frogLeaderboard);

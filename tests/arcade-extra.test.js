@@ -196,7 +196,7 @@ assert(pin.lamps[0]);assert.equal(pin.score,20);
 pin.ball.y=1490;pin.safeUntil=0;api.update('pinball',.02);
 assert.equal(pin.attempts,1);assert(pin.ball.y<1350&&pin.ride);
 pin=start('pinball');pin.viewHeight=300;api.resize('pinball',640);
-assert(pin.camera>=0&&pin.camera<=pin.table.height-300,'Rotating the device keeps the camera on the table');
+assert(pin.camera>=-120&&pin.camera<=pin.table.height-300,'Rotating the device keeps the camera on the table');
 // Holding a flipper cradles the ball; releasing and pressing again shoots it.
 pin=start('pinball');pin.ride=null;pin.safeUntil=0;pin.ball={x:240,y:700,vx:0,vy:0};
 api.action('pinball','left',true);api.update('pinball',.2);pin.ride=null;pin.ball={x:160,y:1300,vx:0,vy:100};
@@ -215,7 +215,8 @@ assert.equal(pin.lift.right,1);
 var fair=games.pinball={kind:'pinball',tableId:'fair',active:true,running:true,attempts:0,score:0,elapsed:0,viewHeight:960,canvas:{width:480,height:640},ctx:ctx()};
 api.definitions.pinball.init(fair);
 assert.equal(fair.table.name,'Jahrmarkt');assert.equal(fair.coins.length,0);
-assert(fair.camera>=0&&fair.camera<=1250-960,'Camera stays on the table');
+// Tilted view: a tall screen shows the whole table including the back wall, centred and without scrolling.
+assert(fair.camera<-100&&fair.camera>-400,'Whole table in view');
 function throwAt(x,y,vy){fair.ride=null;fair.hold=null;fair.ball={x:x,y:y,vx:0,vy:vy};api.update('pinball',.02);}
 for(var round=1;round<=3;round++){
  [150,240,330].forEach(function(x){throwAt(x,382,300);});

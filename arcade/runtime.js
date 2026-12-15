@@ -102,9 +102,20 @@
     if (!state.reward || state.reward.availablePlays < 1) return false;
     arcadeHost.credits.spend();
     state.reward.gamesPlayed=(state.reward.gamesPlayed||0)+1;
+    var kind=game===rewardGame?'dino':timedGameKind(game),news=ArcadeRecords.NEWS[kind];
+    if(news)state.reward[ArcadeRecords.seenKey(kind)]=news.rev;
     game.rewardConsumed = true;
     saveState();
     return true;
+  }
+  // "NEU" and "UPDATE" on the game list, until this child has played the game.
+  function renderGameBadges(){
+    Object.keys(ArcadeRecords.NEWS).forEach(function(kind){
+      var button=el('choose'+kind.charAt(0).toUpperCase()+kind.slice(1)+'Btn'),label=ArcadeRecords.badge(state.reward,kind),node=button.querySelector('.game-badge');
+      if(!label){if(node)node.remove();return;}
+      if(!node){node=document.createElement('span');button.appendChild(node);}
+      node.className='game-badge'+(label==='NEU'?' is-new':'');node.textContent=label;
+    });
   }
   function nightHalloween(){return arcadeHost.look.nightHalloween&&currentGameSeason()==='halloween';}
   // With a time extension the shared time-up path offers it; otherwise the game ends here.
@@ -3210,21 +3221,21 @@
   }
   function kioskCard(title,message,mode){
     text('kioskOverlayTitle',title);text('kioskOverlayText',message);
-    el('kioskLevels').hidden=mode!=='levels';el('kioskNextBtn').hidden=mode!=='next';el('kioskAgainBtn').hidden=mode!=='end';
+    el('kioskLevels').hidden=mode!=='levels';el('kioskAgainBtn').hidden=mode!=='end';
     el('kioskOverlay').hidden=false;
   }
   function kioskResult(){
     var g=kioskGame;if(!g)return;g.resultAt=0;
     if(g.active){
       var left=Kiosk.ATTEMPTS-g.attempt;
-      kioskCard(g.result==='flawed'?'Alle satt, aber nicht fehlerfrei':g.result==='lose'?'Zu viele Gäste gegangen':'Zeit um!',g.served+' von '+g.rules.goal+' Gästen bedient · '+g.score+' Punkte. Noch '+left+(left===1?' Versuch.':' Versuche.'),'next');
-      el('kioskNextBtn').focus();return;
+      kioskCard(g.result==='flawed'?'Alle satt, aber nicht fehlerfrei':g.result==='lose'?'Zu viele Gäste gegangen':'Zeit um!',g.served+' von '+g.rules.goal+' Gästen bedient · '+g.score+' Punkte. Noch '+left+(left===1?' Versuch':' Versuche')+': Nimm dieselbe Stufe oder wechsle.','levels');
+      el('kiosk'+g.level.charAt(0).toUpperCase()+g.level.slice(1)+'Btn').focus();return;
     }
     var won=g.isDemo?0:Kiosk.prize(g,kioskWonToday()),note='';
     if(won){state.reward.kioskWonDay=kioskToday();arcadeHost.credits.win(state.reward.kioskWonDay,won);saveState();note=' Fehlerfrei! Du gewinnst '+won+' Spiele. Der nächste Gewinn wartet morgen.';}
     else if(g.result==='win'&&g.rules.prize)note=g.isDemo?' Fehlerfrei! Im Probespiel gibt es keinen Gewinn.':' Fehlerfrei! Deinen Gewinn für heute hast du schon.';
     kioskSave();arcadeLeaders('kiosk',g);
-    kioskCard(g.result==='win'?'Alle satt!':'Feierabend!','Bestes Ergebnis: '+g.bestServed+' von '+g.rules.goal+' Gästen · '+g.best+' Punkte.'+note,'end');
+    kioskCard(g.result==='win'?'Alle satt!':'Feierabend!','Bestes Ergebnis: '+g.bestServed+(g.bestServed===1?' Gast · ':' Gäste · ')+g.best+' Punkte.'+note,'end');
     text('kioskAgainBtn',g.isDemo?'Nochmal spielen':'Zur Spielübersicht');
     if(g.result==='win'&&!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches))launchConfetti(el('screen-kiosk'));
     el('kioskAgainBtn').focus();
@@ -3246,7 +3257,7 @@
       reduced:!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches),keys:!!(window.matchMedia&&window.matchMedia('(hover: hover)').matches)});
     ['easy','medium','hard'].forEach(function(level){var L=Kiosk.LEVELS[level];text('kiosk-'+level+'-goal',L.goal+' Gäste in '+L.duration+' Sekunden'+(L.flawless?' · ohne Fehler':''));});
     text('kioskPrize',kioskWonToday()?'Gewinn: morgen wieder':'Gewinn: '+Kiosk.LEVELS.hard.prize+' Spiele');
-    kioskCard('Bereit für die Leckerbude?','Tippe an, was die Tiere bestellen, bevor sie die Geduld verlieren. Du hast drei Versuche zu je 30 Sekunden. Bei „Schwer“ verdecken sich die Bestellungen: Merk sie dir!','levels');
+    kioskCard('Bereit für die Leckerbude?','Tippe an, was das Tier an der Theke bestellt. Die Gedankenblase verrät, was das nächste möchte. Du hast drei Versuche zu je 30 Sekunden. Bei „Schwer“ verdecken sich die Bestellungen, und manche Tiere überlegen es sich noch anders!','levels');
     showScreen(el('screen-kiosk'));arcadeLeaders('kiosk',kioskGame);kioskHud();kioskDraw(performance.now());el('kioskEasyBtn').focus();
     kioskGame.frame=requestAnimationFrame(runKioskGame);
   }
@@ -3259,9 +3270,8 @@
   function kioskServe(dish){var g=kioskGame;if(!g||!dish||!g.running||g.pausedAt!==null)return;kioskStep(performance.now());Kiosk.serve(g,dish);kioskEvents();}
   el('chooseKioskBtn').addEventListener('click',function(){startKioskGame(false);});
   ['Easy','Medium','Hard'].forEach(function(name){el('kiosk'+name+'Btn').addEventListener('click',function(){
-    var g=kioskGame;if(!g||g.attempt||g.pausedAt!==null)return;kioskPrepare(name.toLowerCase(),g.isDemo);kioskBegin();
+    var g=kioskGame;if(!g||g.resultAt||g.pausedAt!==null)return;if(Kiosk.setLevel(g,name.toLowerCase()))kioskBegin();
   });});
-  el('kioskNextBtn').addEventListener('click',kioskBegin);
   el('kioskHomeBtn').addEventListener('click',function(){leaveGame('kiosk',function(){exitGameFullscreen();stopKioskGame();renderHome();});});
   el('kioskAgainBtn').addEventListener('click',function(){
     var demo=kioskGame&&kioskGame.isDemo;exitGameFullscreen();stopKioskGame();clearConfetti();
@@ -3405,6 +3415,7 @@
 
   // ---------- Interface for the app ----------
   function beforeScreen(screen){
+    if(screen===el('screen-game-choice'))renderGameBadges();
     closeLeave(false);
     if(frogGame&&screen!==el('screen-frog'))stopFrogGame();
     if(chickenGame&&screen!==el('screen-chicken'))stopChickenGame();

@@ -14,6 +14,15 @@
   function leaderKey(kind,tableId){return kind+pinSuffix(kind,tableId)+'Leaderboard';}
   function pinTable(id){return PIN_SUFFIX[id]?id:'orbit';}
   function wonDay(value){return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)?value:'';}
+  // Badges in the game list. After a visible change raise rev by one; fresh marks a game that is new.
+  // Each profile stores the rev it last played, so the badge disappears with the first paid game.
+  var NEWS={pinball:{rev:1},kiosk:{rev:2,fresh:true}};
+  function seenKey(kind){return 'seen'+kind.charAt(0).toUpperCase()+kind.slice(1);}
+  var SEEN_KEYS=Object.keys(RECORDS).map(seenKey);
+  function badge(reward,kind){
+    var news=NEWS[kind],seen=reward[seenKey(kind)]||0;if(!news||seen>=news.rev)return '';
+    return news.fresh&&!seen&&!reward[RECORDS[kind]]?'NEU':'UPDATE';
+  }
   // Valid entries only, best five first. maxScore is optional.
   function topFive(input,kind,maxScore){
     var seen={},pattern=new RegExp('^'+kind+'-[a-z0-9-]{1,64}$'),max=maxScore===undefined?Infinity:maxScore;
@@ -28,10 +37,11 @@
     ['dino','flappy','tower','gravity','brick','snake','snow','runner','doodle','tiles','maze','asteroid','golf','grab','pinball','merge','harbor','kiosk'].forEach(function(kind){reward[RECORDS[kind]]=0;});
     Object.keys(BOARDS).forEach(function(key){reward[key]=[];});reward.pinballTable='orbit';
     ['fair','clock','deep'].forEach(function(table){reward[recordKey('pinball',table)]=0;});
+    SEEN_KEYS.forEach(function(key){reward[key]=0;});
     reward.kioskWonDay=''; // day of the last credit prize, one per day
     reward.bestFrogScore=0;reward.frogLeaderboard=[];reward.bestChickenScore=0;reward.chickenLeaderboard=[];
     return reward;
   }
-  var api={RECORDS:RECORDS,BOARDS:BOARDS,LEADER_KINDS:LEADER_KINDS,pinSuffix:pinSuffix,recordKey:recordKey,leaderKey:leaderKey,pinTable:pinTable,topFive:topFive,wonDay:wonDay,rewardDefaults:rewardDefaults};
+  var api={RECORDS:RECORDS,BOARDS:BOARDS,LEADER_KINDS:LEADER_KINDS,pinSuffix:pinSuffix,recordKey:recordKey,leaderKey:leaderKey,pinTable:pinTable,topFive:topFive,wonDay:wonDay,NEWS:NEWS,SEEN_KEYS:SEEN_KEYS,seenKey:seenKey,badge:badge,rewardDefaults:rewardDefaults};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else global.ArcadeRecords=api;
 })(typeof window!=='undefined'?window:this);

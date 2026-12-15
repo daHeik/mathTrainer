@@ -10,19 +10,27 @@ function play(b,mistake){
   var x=b.context,n=0;
   while(x.kioskGame.running&&n++<5000){
     b.clock.now+=50;x.kioskStep(b.clock.now);
-    var g=x.kioskGame,q=g.seats.map(function(s){return s.guest;}).filter(function(v){return v&&v.state==='wait';})[0];
-    if(!q||n%4)continue;
-    if(mistake){var wrong=Kiosk.DISHES.slice(0,g.rules.dishes).find(function(d){return !g.seats.some(function(s){return s.guest&&s.guest.order.some(function(o){return o.dish===d;});});});if(wrong){x.kioskServe(wrong);mistake=false;continue;}}
+    var g=x.kioskGame,q=g.line[0];
+    if(q.state!=='wait'||n%4)continue;
+    if(mistake){var wrong=Kiosk.DISHES.slice(0,g.rules.dishes).find(function(d){return !q.order.some(function(o){return o.dish===d;});});if(wrong){x.kioskServe(wrong);mistake=false;continue;}}
     x.kioskServe(q.order.find(function(o){return !o.done;}).dish);
   }
   for(n=0;n<40;n++){b.clock.now+=50;x.kioskStep(b.clock.now);}
 }
 var b=app(),x=b.context,reward=b.api.state().reward;
 reward.availablePlays=5;
+// Badges: new until played, updated until played again, gone after the first paid game.
+var R=require('../arcade/records.js');
+assert.strictEqual(R.badge(reward,'kiosk'),'NEU');assert.strictEqual(R.badge(reward,'pinball'),'UPDATE');assert.strictEqual(R.badge(reward,'golf'),'');
+assert.strictEqual(R.badge({seenKiosk:1},'kiosk'),'UPDATE');assert.strictEqual(R.badge({bestKioskScore:50},'kiosk'),'UPDATE');
 x.startKioskGame(false);assert.strictEqual(reward.availablePlays,5,'opening is free');
-b.el.kioskHardBtn.click();assert.strictEqual(reward.availablePlays,4,'the first attempt costs one credit');
-play(b,true);assert.strictEqual(x.kioskGame.result,'flawed');assert.strictEqual(reward.availablePlays,4,'no prize with a mistake');assert.strictEqual(b.el.kioskNextBtn.hidden,false);
-b.el.kioskNextBtn.click();assert.strictEqual(reward.availablePlays,4,'the second attempt is included');
+b.el.kioskHardBtn.click();assert.strictEqual(reward.availablePlays,4,'the first attempt costs one credit');assert.strictEqual(R.badge(reward,'kiosk'),'','played');
+play(b,true);assert.strictEqual(x.kioskGame.result,'flawed');assert.strictEqual(reward.availablePlays,4,'no prize with a mistake');assert.strictEqual(b.el.kioskLevels.hidden,false);
+// After a failed attempt the child may switch the level; that stays included.
+b.el.kioskEasyBtn.click();assert.strictEqual(x.kioskGame.level,'easy');assert.strictEqual(x.kioskGame.attempt,2);assert.strictEqual(reward.availablePlays,4,'the second attempt is included');
+for(var w=0;w<900&&x.kioskGame.running;w++){b.clock.now+=50;x.kioskStep(b.clock.now);}
+for(w=0;w<40;w++){b.clock.now+=50;x.kioskStep(b.clock.now);}
+assert.strictEqual(x.kioskGame.result,'lose');b.el.kioskHardBtn.click();assert.strictEqual(x.kioskGame.attempt,3);
 play(b);assert.strictEqual(x.kioskGame.result,'win');assert.strictEqual(reward.availablePlays,7,'a flawless hard attempt pays three');
 assert(/^\d{4}-\d{2}-\d{2}$/.test(reward.kioskWonDay));assert(reward.bestKioskScore>0);assert.strictEqual(reward.kioskLeaderboard.length,1);
 b.el.kioskAgainBtn.click();assert.strictEqual(x.kioskGame,null);
@@ -34,7 +42,7 @@ x.startKioskGame(true);b.el.kioskHardBtn.click();b.el.kioskPauseBtn.click();var 
 var boards=reward.kioskLeaderboard.length;play(b);assert.strictEqual(reward.availablePlays,7,'a demo neither costs nor pays');assert.strictEqual(reward.kioskLeaderboard.length,boards);
 reward.availablePlays=0;x.startKioskGame(false);
 // The saved profile keeps the day of the prize, so a reload cannot win twice.
-reward.kioskWonDay='2026-12-15';b.api.save();var again=boot({storage:b.storage});assert.strictEqual(again.api.state().reward.kioskWonDay,'2026-12-15');
+reward.kioskWonDay='2026-12-15';b.api.save();var again=boot({storage:b.storage});assert.strictEqual(again.api.state().reward.kioskWonDay,'2026-12-15');assert.strictEqual(R.badge(again.api.state().reward,'kiosk'),'','the badge stays away after a reload');
 // Where the app syncs, the server must pay the same amount.
 var server=path.join(__dirname,'..','server','sync_server.py');
 if(fs.existsSync(server))assert.strictEqual(Number(fs.readFileSync(server,'utf8').match(/WIN_PRIZE = (\d+)/)[1]),Kiosk.LEVELS.hard.prize,'server prize');
