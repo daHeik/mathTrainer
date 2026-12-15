@@ -2,17 +2,18 @@
    These names are in users' browser storage. Never rename one. */
 (function(global){
   'use strict';
-  var RECORDS={dino:'bestDinoScore',flappy:'bestFlappyScore',tower:'bestTowerScore',gravity:'bestGravityScore',brick:'bestBrickScore',snake:'bestSnakeScore',snow:'bestSnowScore',runner:'bestRunnerScore',doodle:'bestDoodleScore',tiles:'bestTilesScore',maze:'bestMazeScore',asteroid:'bestAsteroidScore',golf:'bestGolfScore',grab:'bestGrabScore',pinball:'bestPinballScore',merge:'bestMergeScore',harbor:'bestHarborScore',frog:'bestFrogScore',chicken:'bestChickenScore'};
+  var RECORDS={dino:'bestDinoScore',flappy:'bestFlappyScore',tower:'bestTowerScore',gravity:'bestGravityScore',brick:'bestBrickScore',snake:'bestSnakeScore',snow:'bestSnowScore',runner:'bestRunnerScore',doodle:'bestDoodleScore',tiles:'bestTilesScore',maze:'bestMazeScore',asteroid:'bestAsteroidScore',golf:'bestGolfScore',grab:'bestGrabScore',pinball:'bestPinballScore',merge:'bestMergeScore',harbor:'bestHarborScore',frog:'bestFrogScore',chicken:'bestChickenScore',kiosk:'bestKioskScore'};
   // Each pinball table keeps its own record and Top 5; Orbit-Express uses the original fields.
   var PIN_SUFFIX={fair:'Fair',clock:'Clock',deep:'Deep'};
   // Top 5 for every game. Frog Punch and Chicken Shooter keep their own lists and sync events.
-  var LEADER_KINDS=['dino','flappy','tower','gravity','brick','snake','snow','runner','doodle','tiles','maze','asteroid','golf','grab','pinball','merge','harbor'];
+  var LEADER_KINDS=['dino','flappy','tower','gravity','brick','snake','snow','runner','doodle','tiles','maze','asteroid','golf','grab','pinball','merge','harbor','kiosk'];
   var BOARDS={pinballFairLeaderboard:'pinball',pinballClockLeaderboard:'pinball',pinballDeepLeaderboard:'pinball'};
   LEADER_KINDS.forEach(function(kind){BOARDS[kind+'Leaderboard']=kind;});
   function pinSuffix(kind,tableId){return kind==='pinball'&&PIN_SUFFIX[tableId]||'';}
   function recordKey(kind,tableId){var s=pinSuffix(kind,tableId);return s?'bestPinball'+s+'Score':RECORDS[kind];}
   function leaderKey(kind,tableId){return kind+pinSuffix(kind,tableId)+'Leaderboard';}
   function pinTable(id){return PIN_SUFFIX[id]?id:'orbit';}
+  function wonDay(value){return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)?value:'';}
   // Valid entries only, best five first. maxScore is optional.
   function topFive(input,kind,maxScore){
     var seen={},pattern=new RegExp('^'+kind+'-[a-z0-9-]{1,64}$'),max=maxScore===undefined?Infinity:maxScore;
@@ -24,12 +25,13 @@
   // The game fields of a new profile's reward object. Credits stay with the app.
   function rewardDefaults(){
     var reward={};
-    ['dino','flappy','tower','gravity','brick','snake','snow','runner','doodle','tiles','maze','asteroid','golf','grab','pinball','merge','harbor'].forEach(function(kind){reward[RECORDS[kind]]=0;});
+    ['dino','flappy','tower','gravity','brick','snake','snow','runner','doodle','tiles','maze','asteroid','golf','grab','pinball','merge','harbor','kiosk'].forEach(function(kind){reward[RECORDS[kind]]=0;});
     Object.keys(BOARDS).forEach(function(key){reward[key]=[];});reward.pinballTable='orbit';
     ['fair','clock','deep'].forEach(function(table){reward[recordKey('pinball',table)]=0;});
+    reward.kioskWonDay=''; // day of the last credit prize, one per day
     reward.bestFrogScore=0;reward.frogLeaderboard=[];reward.bestChickenScore=0;reward.chickenLeaderboard=[];
     return reward;
   }
-  var api={RECORDS:RECORDS,BOARDS:BOARDS,LEADER_KINDS:LEADER_KINDS,pinSuffix:pinSuffix,recordKey:recordKey,leaderKey:leaderKey,pinTable:pinTable,topFive:topFive,rewardDefaults:rewardDefaults};
+  var api={RECORDS:RECORDS,BOARDS:BOARDS,LEADER_KINDS:LEADER_KINDS,pinSuffix:pinSuffix,recordKey:recordKey,leaderKey:leaderKey,pinTable:pinTable,topFive:topFive,wonDay:wonDay,rewardDefaults:rewardDefaults};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else global.ArcadeRecords=api;
 })(typeof window!=='undefined'?window:this);

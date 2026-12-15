@@ -3,9 +3,9 @@
 | Projektinformationen | Stand |
 | --- | --- |
 | Projektablage | Ordner `mathServer` neben `arcade-core` und den übrigen Projekten |
-| Version | Version 96 (2026-12-14): Im Zahlenstrahl-Block zählt jeder Ballon als eine Aufgabe (ein Punkt oben); Vorgänger Version 95: Am Rundenende lässt sich die nächste Stufe (Abstand, Tabelle) von Hand starten; die Feinjustier-Knöpfe „ein Strich“ im Zahlenstrahl erscheinen nur noch für einen bewusst angetippten Ballon, über den Ballon-Schaltflächen; Fünfer-Strich etwas länger; Vorgänger Version 94: Der Abstand und die Nachbar-Tabelle schalten sich im Zahlenstrahl-Block erst nach genügend richtigen Antworten frei; Zahlenstrahl ohne Hinweis zur Schrittweite; Vorgänger Version 93: Neuer Übungsblock „Nachbarzahlen am Zahlenstrahl“ mit Luftballons (finden und setzen, Nachbar-Tausender, -Zehntausender, -Hunderttausender); Hai lässt sich angeln (+2000 oder −1000), Hai dreht einmal um, Haken hängt eingeholt kürzer (längerer Weg zum Boot), die ganz großen Fische schwimmen schneller; Gerümpel kostet 500 Punkte; der Hai schwimmt am Haken sofort los und lässt sich erst ab 3 Tipps je Sekunde einholen; „Tippen!!!!“ steht durchsichtiger links oben im Wasser. PWA-Cache `1x1-trainer-v96`. Vorgänger Version 92 (2026-12-13): Superfisch leuchtend ohne Blase und 20 % schneller, Hai sucht auf und ab nach Beute, weniger Fische, Krabbe 30 % schneller, mehr Gerümpel; Flipper füllt den ganzen Bildschirm, Orbit-Express mit engeren oberen Flippern und freierer Schussbahn. Vorgänger Version 91 (2026-12-10): Navigationsleiste berücksichtigt wieder den unteren Safe-Bereich des iPhones (`viewport-fit=cover`), und der Schatzgreifer füllt hohe Bildschirme: Über dem Wasser wächst der Himmel (mit Schnee und Sternen), darunter der Sand; Vorgänger Version 90: Schatzgreifer mit Wunschfisch – oben rechts erscheint ein Fisch, der kurz danach einmal schnell und leuchtend durchs Wasser schwimmt (oben in 3, unten in 6 Sekunden) und 1000 Punkte bringt; Vorgänger Version 89 mit waagerechter Stellenwerttafel und Bricks-Holztisch. keine separate semantische App-Version |
-| Letzte Quellcodeänderung | 2026-12-13 |
-| Letzte Projekt-/README-Änderung | 2026-12-13 |
+| Version | Version 97 (2026-12-15): neues Spiel „Tierische Leckerbude“ mit dem eigenen Avatar; ein fehlerfreier Versuch auf „Schwer“ bringt einmal am Tag 3 Spiele; Vorgänger Version 96 (2026-12-14): Im Zahlenstrahl-Block zählt jeder Ballon als eine Aufgabe (ein Punkt oben); Vorgänger Version 95: Am Rundenende lässt sich die nächste Stufe (Abstand, Tabelle) von Hand starten; die Feinjustier-Knöpfe „ein Strich“ im Zahlenstrahl erscheinen nur noch für einen bewusst angetippten Ballon, über den Ballon-Schaltflächen; Fünfer-Strich etwas länger; Vorgänger Version 94: Der Abstand und die Nachbar-Tabelle schalten sich im Zahlenstrahl-Block erst nach genügend richtigen Antworten frei; Zahlenstrahl ohne Hinweis zur Schrittweite; Vorgänger Version 93: Neuer Übungsblock „Nachbarzahlen am Zahlenstrahl“ mit Luftballons (finden und setzen, Nachbar-Tausender, -Zehntausender, -Hunderttausender); Hai lässt sich angeln (+2000 oder −1000), Hai dreht einmal um, Haken hängt eingeholt kürzer (längerer Weg zum Boot), die ganz großen Fische schwimmen schneller; Gerümpel kostet 500 Punkte; der Hai schwimmt am Haken sofort los und lässt sich erst ab 3 Tipps je Sekunde einholen; „Tippen!!!!“ steht durchsichtiger links oben im Wasser. PWA-Cache `1x1-trainer-v96`. Vorgänger Version 92 (2026-12-13): Superfisch leuchtend ohne Blase und 20 % schneller, Hai sucht auf und ab nach Beute, weniger Fische, Krabbe 30 % schneller, mehr Gerümpel; Flipper füllt den ganzen Bildschirm, Orbit-Express mit engeren oberen Flippern und freierer Schussbahn. Vorgänger Version 91 (2026-12-10): Navigationsleiste berücksichtigt wieder den unteren Safe-Bereich des iPhones (`viewport-fit=cover`), und der Schatzgreifer füllt hohe Bildschirme: Über dem Wasser wächst der Himmel (mit Schnee und Sternen), darunter der Sand; Vorgänger Version 90: Schatzgreifer mit Wunschfisch – oben rechts erscheint ein Fisch, der kurz danach einmal schnell und leuchtend durchs Wasser schwimmt (oben in 3, unten in 6 Sekunden) und 1000 Punkte bringt; Vorgänger Version 89 mit waagerechter Stellenwerttafel und Bricks-Holztisch. keine separate semantische App-Version |
+| Letzte Quellcodeänderung | 2026-12-15 |
+| Letzte Projekt-/README-Änderung | 2026-12-15 |
 | HTML-Anleitung | [mathTrainer-Dokumentation.html](../manuals/mathTrainer-Dokumentation.html) |
 
 ## TL;DR – so funktioniert mathTrainer
@@ -314,6 +314,22 @@ Hat ein Lauf mit angebuchtem Kontingent begonnen, fragt der Zurück-Pfeil zuvor 
 
 Bei Dino, Flattervogel, Turmbauer und Gravity Run schreibt die Spielschleife Zeit, Punkte und andere Anzeigen nur bei geändertem Text ins DOM.
 
+### Tierische Leckerbude
+
+Der eigene Avatar steht hinter der Theke, neun Tierarten bestellen. Tippen (oder Ziffern 1 bis 9) serviert ein Essen; es geht an den ungeduldigsten Gast, der es noch braucht. Mehrere Finger gleichzeitig sind erlaubt.
+
+| Stufe | Ziel in 30 Sekunden | Besonderheit | Gewinn |
+| --- | --- | --- | --- |
+| Leicht | 12 Gäste | 2 Plätze, 6 Speisen | – |
+| Mittel | 16 Gäste | 3 Plätze, 9 Speisen | – |
+| Schwer | 18 Gäste ohne Fehler | Bestellungen verdecken sich nach kurzer Zeit | 3 Spiele |
+
+Ein Kontingent enthält bis zu drei Versuche zu je 30 Sekunden auf der gewählten Stufe; mit dem erreichten Ziel ist das Spiel zu Ende. Drei verlorene Gäste beenden einen Versuch. Ein falsches Essen oder ein verlorener Gast zählt auf „Schwer“ als Fehler: Der Versuch läuft dann nur noch für Punkte, der nächste beginnt wieder fehlerfrei. Das beste Ergebnis kommt in Rekord und Top 5. Demo: `kiosk.html`, ohne Gewinn.
+
+**Gewinn.** Höchstens einmal pro Kalendertag und Profil. `reward.kioskWonDay` hält den Tag des letzten Gewinns (`JJJJ-MM-TT` oder leer), die App schreibt ihn gut über `arcadeHost.credits.win(tag, anzahl)`.
+
+**Technik.** `arcade/kiosk.js` enthält nur die Regeln (`create`, `start`, `advance`, `serve`, `prize`) und ist ohne Browser testbar; `arcade/kiosk-art.js` zeichnet alles auf das Canvas (480 Einheiten breit, je nach Bildschirm 640 bis 860 hoch). Den Avatar liefert `arcadeHost.look.avatar()` als SVG. Halloween und Weihnachten ändern nur die Grafik. `arcade-core/tests/kiosk-bot.js` spielt simulierte Runden zum Abstimmen der Schwierigkeit.
+
 ### Kugel-Merge und Blockhafen
 
 Beide Spiele bieten eine Partie mit bis zu fünf aktiven Minuten. Es gibt keine Frist für einzelne Züge. Beim Öffnen erscheint die Spielanleitung. Die erste Spielaktion löst eine verdiente Belohnung ein. Die Direktstarter [Kugel-Merge](merge.html) und [Blockhafen](harbor.html) öffnen kostenlose Offline-Demos ohne Änderung der Profilrekorde.
@@ -485,13 +501,13 @@ Statische Bereitstellung benötigt keinen Appprozess. Für einen dauerhaft laufe
 
 ## Gemeinsamer Spielekern (`arcade/`)
 
-Die neunzehn Spiele liegen in `arcade/`. Diese Dateien sind erzeugte Kopien des lokalen Nachbarordners `arcade-core` und werden hier nicht von Hand geändert; `node tests/arcade-sync.test.js` meldet Abweichungen von den Prüfsummen in `arcade/MANIFEST.json`.
+Die zwanzig Spiele liegen in `arcade/`. Diese Dateien sind erzeugte Kopien des lokalen Nachbarordners `arcade-core` und werden hier nicht von Hand geändert; `node tests/arcade-sync.test.js` meldet Abweichungen von den Prüfsummen in `arcade/MANIFEST.json`.
 
 | Datei | Aufgabe |
 | --- | --- |
 | `arcade/runtime.js` | Spielablauf (Kontingent, Zeit, Versuche, Rekorde, Pause, Canvas, Eingabe, Saisons) und die Spiele, die früher in `app.js` standen |
 | `arcade/records.js` | Gespeicherte Namen und Formate der Rekorde und Top-5-Listen |
-| `arcade/arcade-extra.js`, `frog-punch.js`, `chicken-shooter.js` | Spielmodelle |
+| `arcade/arcade-extra.js`, `frog-punch.js`, `chicken-shooter.js`, `kiosk.js`, `kiosk-art.js` | Spielmodelle und Zeichnung |
 
 `app.js` übergibt ein Objekt `arcadeHost` mit Profilzugriff (`reward()` immer als Abfrage, weil Profilwechsel und Import das Objekt ersetzen), Kontingentabbuchung, Regeln (`timeExtension`, `durationMs`, `maxAttempts`), Aussehen, Texten und Oberflächenfunktionen. Der Kern greift weder auf den Browser-Speicher noch auf das Netz zu. Eigene Regeln und das eigene Halloween-Aussehen bleiben so je App erhalten.
 
@@ -565,7 +581,7 @@ keine bildschirmfüllenden Lichtblitze.
 
 #### Weihnachts-Themes (1.–27. Dezember)
 
-In der Weihnachtszeit bekommt jedes der 19 Spiele ein eigenes Thema statt einer gemeinsamen Deko-Schicht:
+In der Weihnachtszeit bekommt jedes der 20 Spiele ein eigenes Thema statt einer gemeinsamen Deko-Schicht:
 
 | Spiel | Thema |
 | --- | --- |
@@ -587,6 +603,7 @@ In der Weihnachtszeit bekommt jedes der 19 Spiele ein eigenes Thema statt einer 
 | Kugel-Merge | **Kugelglas:** jede Zahl eine eigene Christbaumkugel mit Muster, dahinter ein Fenster mit Schneefall und Girlande. |
 | Blockhafen | **Geschenkehafen:** Fracht als verpackte Geschenke, verschneiter Kai mit Lichterkette, Hafen bei Nacht. |
 | Frog Punch | **Eisteich:** Eislöcher statt Erdlöcher, Frösche mit Bommelmütze und Schal, Schneemann, Tannen und Geschenke. |
+| Tierische Leckerbude | **Winterbude:** grün-weiße Markise mit Schneekante, verschneite Dächer, Tanne und Schneefall. |
 | Chicken Shooter | **Weihnacht auf dem Hof:** Lichter an den Mühlenflügeln, beleuchtete Tanne, Schneemann, Schneefall. |
 
 Die Themes sind reine Grafik: Sie verbrauchen keine Zufallszahlen und ändern weder Trefferflächen noch Spielzustand, Punkte oder Kontingente; reduzierte Bewegung friert ihre Animationen ein. Der Kern setzt am Spielrahmen `data-season`, damit `styles.css` die Randfarbe passend färbt. Frog Punch nutzt dafür die Szenen-SVG in `index.html` und CSS-Regeln für `.frog-scene[data-season=christmas]`. `arcade-core/tests/christmas.test.js` prüft für die Zusatzspiele, dass das Zeichnen die Welt nicht verändert und außerhalb der Saison das normale Aussehen bleibt.
@@ -757,13 +774,13 @@ Bilder oder Videos werden eingebunden.
   bleiben in Lernstand und Statistik, freigeschaltete Belohnungsspiele bleiben
   verfügbar. Ein Abbruch zählt nicht als Rundenabschluss für Sticker und Serie;
   die nächste Runde beginnt neu.
-- Neunzehn Lernbelohnungen zur Auswahl: Dino-Sprung, Flattervogel, Turmbauer,
+- Zwanzig Lernbelohnungen zur Auswahl: Dino-Sprung, Flattervogel, Turmbauer,
   Gravity Run, Bricks, Cleo, Schneefahrt, Metro Run, Doodle Jump, 2048,
-  Pac-Man, Asteroids, Frog Punch, Chicken Shooter, Mini-Golf, Schatzgreifer, Taschen-Flipper, Kugel-Merge und Blockhafen. Die benötigte
+  Pac-Man, Asteroids, Frog Punch, Chicken Shooter, Mini-Golf, Schatzgreifer, Taschen-Flipper, Kugel-Merge, Blockhafen und Tierische Leckerbude. Die benötigte
   Anzahl richtiger Antworten pro Spiel ist im Eltern-Bereich konfigurierbar
   (Standard: 10); die Startseite zeigt, wie viele richtige Antworten bis zum
   nächsten Spiel fehlen. Bricks, 2048, Kugel-Merge und Blockhafen enden nach höchstens fünf aktiven Minuten,
-  Chicken Shooter nach 90 Sekunden, die übrigen Canvas-Spiele nach drei Minuten. Frog Punch bietet stattdessen drei Runden à 40 Sekunden;
+  Chicken Shooter nach 90 Sekunden, die übrigen Canvas-Spiele nach drei Minuten. Frog Punch bietet stattdessen drei Runden à 40 Sekunden, die Tierische Leckerbude drei Versuche à 30 Sekunden;
   Pausen, Wartezeit vor Versuchen und ausgeblendete Ansichten zählen nicht mit.
   Bei Spielen mit drei Versuchen beenden drei Fehlversuche das Spiel (Dino kann einen Bonusversuch sammeln); 2048 hat nur einen Versuch und endet endgültig bei vollem, blockiertem Feld.
   Beim Dino sorgen riskant platzierte Sterne, Combo-Multiplikatoren, fünf Sekunden
@@ -993,7 +1010,7 @@ sudo systemctl enable --now mathserver
 ```bash
 sudo apt install nginx
 sudo cp -r arcade /var/www/html/
-sudo cp index.html styles.css app.js curriculum.js blank-paper.js chicken.html frog.html golf.html grab.html pinball.html merge.html harbor.html icons.svg flappy.html tower.html gravity.html brick.html snake.html snow.html runner.html doodle.html tiles.html maze.html asteroid.html manifest.json sw.js icon-192.png icon-512.png /var/www/html/
+sudo cp index.html styles.css app.js curriculum.js blank-paper.js chicken.html frog.html golf.html grab.html pinball.html merge.html harbor.html kiosk.html icons.svg flappy.html tower.html gravity.html brick.html snake.html snow.html runner.html doodle.html tiles.html maze.html asteroid.html manifest.json sw.js icon-192.png icon-512.png /var/www/html/
 ```
 
 Danach ist die Seite über `http://<pi-ip>/` erreichbar.

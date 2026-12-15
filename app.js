@@ -58,8 +58,8 @@
       durationMs:function(kind){return kind==='brick'||kind==='tiles'||kind==='merge'||kind==='harbor'?5*60*1000:GAME_DURATION_MS;},
       maxAttempts:function(kind){return kind==='tiles'||kind==='merge'||kind==='harbor'?1:GAME_MAX_ATTEMPTS;}
     },
-    credits:{spend:function(){state.reward.availablePlays--;}},
-    look:{nightHalloween:true,seasonBoards:false,festiveSnakeFood:true,dinoSky:'#bce8fa',runnerBuildings:['#784d5d','#42616d','#a86d69','#658481'],snakeBombRim:'#c3b9d1'},
+    credits:{spend:function(){state.reward.availablePlays--;},win:function(day,amount){state.reward.availablePlays+=amount;}},
+    look:{avatar:function(){return avatarSvg(state.config.avatar);},nightHalloween:true,seasonBoards:false,festiveSnakeFood:true,dinoSky:'#bce8fa',runnerBuildings:['#784d5d','#42616d','#a86d69','#658481'],snakeBombRim:'#c3b9d1'},
     strings:{towerBanner:'Mathe-Air',help:{tiles:'Tippe zum Starten. Wische in eine Richtung. Gleiche Zahlen verschmelzen. Ein Versuch pro Spiel!'}},
     // reward() is a getter: profile switch, import and sync replay replace the object.
     profile:{id:function(){return root.activeProfileId;},reward:function(){return state.reward;},save:function(){saveState();},
@@ -524,13 +524,14 @@
     if (typeof p.reward.bestFlappyScore !== 'number' || p.reward.bestFlappyScore < 0){
       p.reward.bestFlappyScore = 0;
     }
-    ['bestGravityScore','bestBrickScore','bestSnakeScore','bestSnowScore','bestRunnerScore','bestDoodleScore','bestTilesScore','bestMazeScore','bestAsteroidScore','bestGolfScore','bestGrabScore','bestPinballScore','bestPinballFairScore','bestPinballClockScore','bestPinballDeepScore','bestMergeScore','bestHarborScore','bestFrogScore','gamesPlayed'].forEach(function(key){
+    ['bestGravityScore','bestBrickScore','bestSnakeScore','bestSnowScore','bestRunnerScore','bestDoodleScore','bestTilesScore','bestMazeScore','bestAsteroidScore','bestGolfScore','bestGrabScore','bestPinballScore','bestPinballFairScore','bestPinballClockScore','bestPinballDeepScore','bestMergeScore','bestHarborScore','bestFrogScore','bestKioskScore','gamesPlayed'].forEach(function(key){
       if (!Number.isFinite(p.reward[key]) || p.reward[key] < 0) p.reward[key] = 0;
     });
     p.reward.frogLeaderboard=FrogPunch.topFive(p.reward.frogLeaderboard);
     p.reward.chickenLeaderboard=ChickenShooter.topFive(p.reward.chickenLeaderboard);
     // Every game's Top 5 (field -> entry ID prefix); unknown or broken entries are dropped.
     Object.keys(ArcadeRecords.BOARDS).forEach(function(key){p.reward[key]=ArcadeRecords.topFive(p.reward[key],ArcadeRecords.BOARDS[key]);});
+    p.reward.kioskWonDay=ArcadeRecords.wonDay(p.reward.kioskWonDay);
     p.reward.pinballTable=ArcadeRecords.pinTable(p.reward.pinballTable);
     if(!Number.isSafeInteger(p.reward.bestChickenScore))p.reward.bestChickenScore=p.reward.chickenLeaderboard.length?p.reward.chickenLeaderboard[0].score:0;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(p.reward.gamesTrackedSince || '')) p.reward.gamesTrackedSince = todayStr();
@@ -2141,8 +2142,8 @@
     if(arcade)arcade.beforeScreen(screen);
     el('screen-semi-intro').classList.toggle('active',screen===el('screen-semi-intro'));
     if (screen !== screenDone) clearConfetti();
-    ['screen-paper','screen-home','screen-question','screen-table-practice','screen-done','screen-stickers','screen-statistics','screen-achievements','screen-game-choice','screen-game','screen-flappy','screen-tower','screen-gravity','screen-brick','screen-snake','screen-snow','screen-runner','screen-doodle','screen-tiles','screen-maze','screen-asteroid','screen-golf','screen-grab','screen-pinball','screen-merge','screen-harbor','screen-frog','screen-chicken'].map(el).forEach(function(s){s.classList.toggle('active',s===screen);});
-    var game=[screenGame,screenFlappy,screenTower,el('screen-gravity'),el('screen-brick'),el('screen-snake'),el('screen-snow'),el('screen-runner'),el('screen-doodle'),el('screen-tiles'),el('screen-maze'),el('screen-asteroid'),el('screen-golf'),el('screen-grab'),el('screen-pinball'),el('screen-merge'),el('screen-harbor'),el('screen-frog'),el('screen-chicken')].indexOf(screen)!==-1;
+    ['screen-paper','screen-home','screen-question','screen-table-practice','screen-done','screen-stickers','screen-statistics','screen-achievements','screen-game-choice','screen-game','screen-flappy','screen-tower','screen-gravity','screen-brick','screen-snake','screen-snow','screen-runner','screen-doodle','screen-tiles','screen-maze','screen-asteroid','screen-golf','screen-grab','screen-pinball','screen-merge','screen-harbor','screen-frog','screen-chicken','screen-kiosk'].map(el).forEach(function(s){s.classList.toggle('active',s===screen);});
+    var game=[screenGame,screenFlappy,screenTower,el('screen-gravity'),el('screen-brick'),el('screen-snake'),el('screen-snow'),el('screen-runner'),el('screen-doodle'),el('screen-tiles'),el('screen-maze'),el('screen-asteroid'),el('screen-golf'),el('screen-grab'),el('screen-pinball'),el('screen-merge'),el('screen-harbor'),el('screen-frog'),el('screen-chicken'),el('screen-kiosk')].indexOf(screen)!==-1;
     gearBtn.style.display=game || screen===screenQuestion?'none':'';
     profileBtn.style.display=game || screen===screenQuestion?'none':'';
     abortSessionBtn.style.display=!game && screen!==screenHome?'':'none';
@@ -2175,7 +2176,7 @@
   }
   function renderGameAvailability(){
     var plays=state.reward.availablePlays; text('gameAvailability',plays?plays+(plays===1?' Spiel freigeschaltet':' Spiele freigeschaltet'):'Verdiene dein nächstes Spiel mit einer Lernrunde.');
-    ['Dino','Flappy','Tower','Gravity','Brick','Snake','Snow','Runner','Doodle','Tiles','Maze','Asteroid','Golf','Grab','Pinball','Merge','Harbor','Frog','Chicken'].forEach(function(name){el('choose'+name+'Btn').disabled=plays<1;});
+    ['Dino','Flappy','Tower','Gravity','Brick','Snake','Snow','Runner','Doodle','Tiles','Maze','Asteroid','Golf','Grab','Pinball','Merge','Harbor','Frog','Chicken','Kiosk'].forEach(function(name){el('choose'+name+'Btn').disabled=plays<1;});
   }
   var blankPaper;
   el('openPaper').addEventListener('click',function(){
@@ -4678,7 +4679,7 @@
     if (!document.hidden && screenHome.classList.contains('active') && state.today.date !== todayStr()) renderHome();
   });
 
-  var demoMatch=location.search.match(/[?&]demo=(flappy|tower|gravity|brick|snake|snow|runner|doodle|tiles|maze|asteroid|golf|grab|pinball|merge|harbor|frog|chicken)(?:&|$)/);
+  var demoMatch=location.search.match(/[?&]demo=(flappy|tower|gravity|brick|snake|snow|runner|doodle|tiles|maze|asteroid|golf|grab|pinball|merge|harbor|frog|chicken|kiosk)(?:&|$)/);
   if(demoMatch)arcade.startDemo(demoMatch[1]);
 
   if(!demoMatch&&!loadFailed&&!state.config.childName.trim())openPlayerEditor();

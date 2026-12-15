@@ -3,6 +3,7 @@
    The app passes one host object; the runtime never touches storage or the network.
      profile  id(), reward(), save(), themeColor()
      credits  spend()                 take one credit away
+              win(day,amount)         add a prize; the app and its server allow one per day
      policy   timeExtension, maxScore, durationMs(kind), maxAttempts(kind), mergeJar (optional)
      look     colours and art that differ between apps
      strings  towerBanner, help{kind:text}
@@ -3175,10 +3176,105 @@
   el('chickenCanvas').addEventListener('pointerdown',function(e){if(e.button!==0)return;var g=chickenGame;if(!g)return;chickenStep(performance.now());var r=this.getBoundingClientRect();g.keyboard=false;ChickenShooter.shoot(g,(e.clientX-r.left)*g.width/r.width,(e.clientY-r.top)*600/r.height);chickenDraw();});
   el('chickenCanvas').addEventListener('keydown',function(e){var g=chickenGame;if(!g||!g.running||g.pausedAt!==null)return;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' ','r','R'].indexOf(e.key)<0)return;e.preventDefault();chickenStep(performance.now());g.keyboard=true;if(e.key==='ArrowLeft')g.aimX-=18;if(e.key==='ArrowRight')g.aimX+=18;if(e.key==='ArrowUp')g.aimY-=18;if(e.key==='ArrowDown')g.aimY+=18;g.aimX=Math.max(0,Math.min(g.width,g.aimX));g.aimY=Math.max(0,Math.min(600,g.aimY));if(e.key===' '&&!e.repeat)ChickenShooter.shoot(g,g.aimX,g.aimY);if(e.key.toLowerCase()==='r')ChickenShooter.reload(g);chickenDraw();});
 
+  // ---------- Tierische Leckerbude: three short attempts per credit, one prize a day ----------
+  var kioskGame=null,kioskArt=null,kioskAvatar=null;
+  function kioskToday(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+  function kioskWonToday(){return state.reward.kioskWonDay===kioskToday();}
+  // The child's own avatar stands behind the counter.
+  function kioskLoadAvatar(){
+    kioskAvatar=null;if(!arcadeHost.look.avatar||typeof XMLSerializer==='undefined')return;
+    var svg=arcadeHost.look.avatar(),image=new Image();svg.setAttribute('xmlns','http://www.w3.org/2000/svg');svg.setAttribute('width','480');svg.setAttribute('height','640');
+    image.onload=function(){kioskAvatar=image;};image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));
+  }
+  function kioskSave(){
+    var g=kioskGame;if(!g||g.isDemo||!g.best)return;
+    if(g.best>state.reward.bestKioskScore){state.reward.bestKioskScore=g.best;saveState();}
+    arcadeSaveResult('kiosk',g,g.best);
+  }
+  function stopKioskGame(){if(!kioskGame)return;kioskSave();kioskGame.active=false;kioskGame.running=false;if(kioskGame.frame)cancelAnimationFrame(kioskGame.frame);kioskGame=null;}
+  function kioskHud(){
+    var g=kioskGame;if(!g)return;
+    var values={kioskTime:formatGameTime((g.rules.duration-g.elapsed)*1000),kioskAttempts:'Versuch: '+Math.max(1,g.attempt)+'/'+Kiosk.ATTEMPTS,kioskGuests:'Gäste: '+g.served+'/'+g.rules.goal,kioskScore:'Punkte: '+g.score};
+    Object.keys(values).forEach(function(id){var node=el(id);if(node.textContent!==values[id])node.textContent=values[id];});
+  }
+  function kioskDraw(now){if(kioskGame&&kioskArt)kioskArt.draw(kioskGame,now/1000);}
+  function kioskEvents(){
+    var g=kioskGame;if(!g)return;
+    g.events.splice(0).forEach(function(e){
+      kioskArt.event(g,e);
+      if(e.type==='serve'){if(e.complete)playCorrectSound();else playPinballSound('coin');}
+      else if(e.type==='wrong'||e.type==='angry')playWrongSound();
+      else if(e.type==='win')playFanfareSound();
+      if(g.result&&!g.running&&!g.resultAt)g.resultAt=g.clock+.9; // let the last animation finish
+    });
+  }
+  function kioskCard(title,message,mode){
+    text('kioskOverlayTitle',title);text('kioskOverlayText',message);
+    el('kioskLevels').hidden=mode!=='levels';el('kioskNextBtn').hidden=mode!=='next';el('kioskAgainBtn').hidden=mode!=='end';
+    el('kioskOverlay').hidden=false;
+  }
+  function kioskResult(){
+    var g=kioskGame;if(!g)return;g.resultAt=0;
+    if(g.active){
+      var left=Kiosk.ATTEMPTS-g.attempt;
+      kioskCard(g.result==='flawed'?'Alle satt, aber nicht fehlerfrei':g.result==='lose'?'Zu viele Gäste gegangen':'Zeit um!',g.served+' von '+g.rules.goal+' Gästen bedient · '+g.score+' Punkte. Noch '+left+(left===1?' Versuch.':' Versuche.'),'next');
+      el('kioskNextBtn').focus();return;
+    }
+    var won=g.isDemo?0:Kiosk.prize(g,kioskWonToday()),note='';
+    if(won){state.reward.kioskWonDay=kioskToday();arcadeHost.credits.win(state.reward.kioskWonDay,won);saveState();note=' Fehlerfrei! Du gewinnst '+won+' Spiele. Der nächste Gewinn wartet morgen.';}
+    else if(g.result==='win'&&g.rules.prize)note=g.isDemo?' Fehlerfrei! Im Probespiel gibt es keinen Gewinn.':' Fehlerfrei! Deinen Gewinn für heute hast du schon.';
+    kioskSave();arcadeLeaders('kiosk',g);
+    kioskCard(g.result==='win'?'Alle satt!':'Feierabend!','Bestes Ergebnis: '+g.bestServed+' von '+g.rules.goal+' Gästen · '+g.best+' Punkte.'+note,'end');
+    text('kioskAgainBtn',g.isDemo?'Nochmal spielen':'Zur Spielübersicht');
+    if(g.result==='win'&&!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches))launchConfetti(el('screen-kiosk'));
+    el('kioskAgainBtn').focus();
+  }
+  function kioskStep(now){
+    var g=kioskGame;if(!g)return;var dt=Math.min(.25,Math.max(0,(now-g.lastFrame)/1000));g.lastFrame=now;
+    if(g.pausedAt!==null)return;
+    g.clock+=dt;Kiosk.advance(g,dt);kioskEvents();
+    if(g.resultAt&&g.clock>=g.resultAt)kioskResult();
+  }
+  function runKioskGame(now){if(!kioskGame)return;kioskStep(now);if(!kioskGame)return;kioskHud();kioskDraw(now);kioskGame.frame=requestAnimationFrame(runKioskGame);}
+  function kioskPrepare(level,demo){
+    var frame=kioskGame&&kioskGame.frame;kioskGame=Kiosk.create(level);kioskGame.isDemo=demo;kioskGame.rewardConsumed=false;kioskGame.clock=0;kioskGame.resultAt=0;kioskGame.lastFrame=performance.now();kioskGame.frame=frame;
+  }
+  function startKioskGame(demo){
+    if(demo!==true&&state.reward.availablePlays<1)return;
+    stopKioskGame();kioskPrepare('easy',demo===true);kioskLoadAvatar();
+    kioskArt=KioskArt.create(el('kioskCanvas'),{frame:el('kioskWrap'),avatar:function(){return kioskAvatar;},season:currentGameSeason,
+      reduced:!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches),keys:!!(window.matchMedia&&window.matchMedia('(hover: hover)').matches)});
+    ['easy','medium','hard'].forEach(function(level){var L=Kiosk.LEVELS[level];text('kiosk-'+level+'-goal',L.goal+' Gäste in '+L.duration+' Sekunden'+(L.flawless?' · ohne Fehler':''));});
+    text('kioskPrize',kioskWonToday()?'Gewinn: morgen wieder':'Gewinn: '+Kiosk.LEVELS.hard.prize+' Spiele');
+    kioskCard('Bereit für die Leckerbude?','Tippe an, was die Tiere bestellen, bevor sie die Geduld verlieren. Du hast drei Versuche zu je 30 Sekunden. Bei „Schwer“ verdecken sich die Bestellungen: Merk sie dir!','levels');
+    showScreen(el('screen-kiosk'));arcadeLeaders('kiosk',kioskGame);kioskHud();kioskDraw(performance.now());el('kioskEasyBtn').focus();
+    kioskGame.frame=requestAnimationFrame(runKioskGame);
+  }
+  function kioskBegin(){
+    var g=kioskGame;if(!g||!g.active||g.running||g.pausedAt!==null)return;
+    if(!g.isDemo&&!consumeRewardPlay(g))return;
+    clearConfetti();kioskArt.reset();if(!Kiosk.start(g))return;
+    g.resultAt=0;g.lastFrame=performance.now();el('kioskOverlay').hidden=true;kioskHud();el('kioskWrap').focus();
+  }
+  function kioskServe(dish){var g=kioskGame;if(!g||!dish||!g.running||g.pausedAt!==null)return;kioskStep(performance.now());Kiosk.serve(g,dish);kioskEvents();}
+  el('chooseKioskBtn').addEventListener('click',function(){startKioskGame(false);});
+  ['Easy','Medium','Hard'].forEach(function(name){el('kiosk'+name+'Btn').addEventListener('click',function(){
+    var g=kioskGame;if(!g||g.attempt||g.pausedAt!==null)return;kioskPrepare(name.toLowerCase(),g.isDemo);kioskBegin();
+  });});
+  el('kioskNextBtn').addEventListener('click',kioskBegin);
+  el('kioskHomeBtn').addEventListener('click',function(){leaveGame('kiosk',function(){exitGameFullscreen();stopKioskGame();renderHome();});});
+  el('kioskAgainBtn').addEventListener('click',function(){
+    var demo=kioskGame&&kioskGame.isDemo;exitGameFullscreen();stopKioskGame();clearConfetti();
+    if(demo)startKioskGame(true);else if(state.reward.availablePlays>0)openRewardGameChoice();else renderHome();
+  });
+  // Several fingers may serve at once, so two children can play together.
+  el('kioskWrap').addEventListener('pointerdown',function(e){if(e.button>0||!kioskGame||!kioskGame.running||!kioskArt)return;e.preventDefault();kioskServe(kioskArt.hit(e.clientX,e.clientY));});
+  el('kioskWrap').addEventListener('keydown',function(e){if(e.repeat||!/^[1-9]$/.test(e.key)||!kioskGame||!kioskGame.running)return;e.preventDefault();kioskServe(Kiosk.DISHES[e.key-1]);});
+
   // Layout immersion works without native fullscreen on iPhone/iPad.
   var fullscreenScreen=null;
   function gameControlKey(e){return e.target&&e.target.closest&&e.target.closest('.game-immersive button');}
-  function gameForScreen(screen){var kind=screen.id.replace('screen-','');return kind==='chicken'?chickenGame:kind==='frog'?frogGame:kind==='game'?rewardGame:kind==='flappy'?flappyGame:kind==='tower'?towerGame:kind==='gravity'?gravityGame:arcadeGames[kind];}
+  function gameForScreen(screen){var kind=screen.id.replace('screen-','');return kind==='kiosk'?kioskGame:kind==='chicken'?chickenGame:kind==='frog'?frogGame:kind==='game'?rewardGame:kind==='flappy'?flappyGame:kind==='tower'?towerGame:kind==='gravity'?gravityGame:arcadeGames[kind];}
   function enterGameFullscreen(screen){
     fullscreenScreen=screen;screen.classList.add('game-immersive');document.body.classList.add('game-immersive-open');
     if(arcadeGames.brick)arcadeGames.brick.inputRect=null;
@@ -3200,7 +3296,7 @@
     if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(function(){});
     if(arcadeGames.brick)arcadeGames.brick.inputRect=null;
   }
-  ['game','flappy','tower','gravity','brick','snake','snow','runner','doodle','tiles','maze','asteroid','golf','grab','pinball','merge','harbor','frog','chicken'].forEach(function(kind){
+  ['game','flappy','tower','gravity','brick','snake','snow','runner','doodle','tiles','maze','asteroid','golf','grab','pinball','merge','harbor','frog','chicken','kiosk'].forEach(function(kind){
     var screen=el('screen-'+kind),button=el(kind+'FullscreenBtn');
     button.setAttribute('aria-label','Browser-Vollbild umschalten');
     el(kind+'PauseBtn').addEventListener('click',function(){pauseGame(screen);});
@@ -3312,6 +3408,7 @@
     closeLeave(false);
     if(frogGame&&screen!==el('screen-frog'))stopFrogGame();
     if(chickenGame&&screen!==el('screen-chicken'))stopChickenGame();
+    if(kioskGame&&screen!==el('screen-kiosk'))stopKioskGame();
     if(gameTimeChoice&&screen!==gameTimeChoice.screen)clearGameTimeChoice();
     if(fullscreenScreen&&fullscreenScreen!==screen)exitGameFullscreen();
   }
@@ -3322,7 +3419,7 @@
     if(arcadeGames.brick)arcadeGames.brick.inputRect=null;
   }
   function startDemo(kind){
-    if(kind==='chicken')startChickenGame(true);else if(kind==='frog')startFrogGame(true);
+    if(kind==='kiosk')startKioskGame(true);else if(kind==='chicken')startChickenGame(true);else if(kind==='frog')startFrogGame(true);
     else if(kind==='flappy')startFlappyGame(true);else if(kind==='gravity')startGravityGame(true);
     else if(kind==='brick'||kind==='snake'||kind==='snow'||kind==='runner'||extraArcade.definitions[kind])startArcadeGame(kind,true);
     else startTowerGame(true);

@@ -1537,3 +1537,34 @@ body.paper-view #app {grid-row:1;}
 .neighbor-number { white-space:nowrap; padding:0 1px; font-weight:800; font-size:clamp(.8rem,3.6vw,1.15rem); background:var(--theme-soft); }
 .neighbor-cell input { width:100%; min-width:0; height:56px; padding:0; border:0; border-radius:0; background:transparent; font:inherit; font-size:clamp(.8rem,3.6vw,1.15rem); font-weight:700; text-align:center; color:inherit; }
 .neighbor-cell input:focus { outline:3px solid var(--bg-1); outline-offset:-3px; background:var(--theme-soft); }
+
+/* Tierische Leckerbude: the canvas sizes itself to the frame (arcade/kiosk-art.js). */
+#screen-kiosk.game-immersive {background:#fff4e4;gap:8px;}
+#screen-kiosk .game-toolbar h1 {color:#5a2f55;}
+.kiosk-scene {position:relative;flex:1 1 0;min-height:180px;width:100%;overflow:hidden;display:grid;place-items:center;border-radius:20px;touch-action:none;-webkit-user-select:none;user-select:none;}
+.kiosk-scene:focus-visible {outline:3px solid #d99c30;outline-offset:-3px;}
+#kioskCanvas {display:block;border-radius:20px;touch-action:none;}
+#screen-kiosk .frog-panel {background:#3b1c4a70;border-radius:20px;}
+#screen-kiosk .frog-panel h2 {color:#5a2f55;margin-top:0;}
+#screen-kiosk .frog-panel p {color:#6b4a66;}
+#screen-kiosk .frog-panel .primary-btn {background:#7a4569;}
+#screen-kiosk .confetti-layer {position:absolute;z-index:8;}
+.kiosk-levels {display:grid;gap:8px;}
+.kiosk-levels[hidden] {display:none;}
+.kiosk-levels button {display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:54px;padding:8px 14px;border:0;border-radius:14px;background:#ffe0b5;color:#4c2b58;font:inherit;font-weight:700;text-align:left;cursor:pointer;touch-action:manipulation;}
+.kiosk-levels button:active {transform:scale(.98);}
+.kiosk-levels button:focus-visible {outline:3px solid #7a4569;outline-offset:2px;}
+.kiosk-levels small {display:block;font-size:.76rem;font-weight:500;}
+.kiosk-levels strong {font-size:.82rem;text-align:right;}
+.kiosk-levels .kiosk-hard {background:#b9344c;color:#fff;}
+#screen-kiosk.is-paused .kiosk-scene::after {content:'Pausiert · Tippe oben auf ▶';position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:#fff4e4ee;color:#5a2f55;font-size:1.4rem;font-weight:600;}
+@media(max-height:500px) and (orientation:landscape){
+  #screen-kiosk.game-immersive.active {display:grid;grid-template-columns:150px minmax(0,1fr);grid-template-rows:44px auto minmax(0,1fr);gap:4px 10px;}
+  #screen-kiosk .game-toolbar {grid-column:1/-1;grid-row:1;}
+  #screen-kiosk .game-hud {grid-column:1;grid-row:2;flex-direction:column;flex-wrap:nowrap;}
+  #screen-kiosk .frog-leaderboard {grid-column:1;grid-row:3;align-self:start;width:100%;max-height:100%;margin:0;overflow:auto;}
+  #screen-kiosk .kiosk-scene {grid-column:2;grid-row:2/-1;height:100%;min-height:0;}
+  #screen-kiosk .kiosk-levels {grid-template-columns:repeat(3,minmax(0,1fr));}
+  #screen-kiosk .kiosk-levels button {flex-direction:column;align-items:flex-start;padding:6px 10px;}
+  #screen-kiosk .frog-panel-card {max-width:560px;}
+}
