@@ -8,14 +8,14 @@ var ROOT = path.join(__dirname, '..');
 function read(file){ return fs.readFileSync(path.join(ROOT, file), 'utf8'); }
 
 var EXPORTS = 'state:function(){return state;},root:function(){return root;},save:saveState,' +
-  'start:startArcadeGame,begin:beginArcadeAttempt,lose:loseArcadeAttempt,engine:extraArcade,games:arcadeGames,' +
+  'start:startArcadeGame,begin:beginArcadeAttempt,lose:loseArcadeAttempt,engine:extraArcade,drawGame:drawArcadeGame,games:arcadeGames,' +
   'startDino:startRewardGame,startFlappy:startFlappyGame,startTower:startTowerGame,startGravity:startGravityGame,' +
   'classic:function(){return {dino:rewardGame,flappy:flappyGame,tower:towerGame,gravity:gravityGame};},' +
   'duration:gameDurationMs,step:activeGameStep,snowChaser:updateSnowChaser,snowCamera:updateSnowCamera,snowHeight:snowViewHeight';
 
 module.exports = function boot(options){
   options = options || {};
-  var html = read('index.html'), elements = {}, storage = options.storage || {}, clock = { now:1000 };
+  var html = read('index.html'), elements = {}, storage = options.storage || {}, docEvents = {}, clock = { now:1000 };
   function Element(){
     this.children = []; this.events = {}; this.attributes = {}; this.dataset = {};
     this.style = { setProperty:function(k, v){ this[k] = v; } };
@@ -77,7 +77,7 @@ module.exports = function boot(options){
       querySelectorAll:function(){ return []; },
       createElement:function(){ return new Element(); }, createElementNS:function(){ return new Element(); },
       createTextNode:function(v){ var n = new Element(); n.textContent = v; return n; },
-      addEventListener:function(){}
+      addEventListener:function(n, f){ (docEvents[n] = docEvents[n] || []).push(f); }
     },
     performance:{ now:function(){ return clock.now; } },
     setTimeout:function(){ return 1; }, clearTimeout:function(){},
@@ -93,6 +93,6 @@ module.exports = function boot(options){
     vm.runInContext(source, context, { filename:file });
     Object.keys(context.window).forEach(function(k){ if (!(k in context)) context[k] = context.window[k]; });
   });
-  return { context:context, api:context.testApi, el:elements, storage:storage, clock:clock };
+  return { context:context, api:context.testApi, el:elements, storage:storage, clock:clock, docEvents:docEvents };
 };
 module.exports.read = read;

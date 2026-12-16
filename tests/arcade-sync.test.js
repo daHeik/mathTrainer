@@ -24,4 +24,9 @@ names.filter(function(n){ return /\.js$/.test(n); }).forEach(function(name){
   assert(worker.indexOf('./' + tag[1]) >= 0, 'sw.js caches ' + tag[1]);
   assert(html.indexOf(tag[0]) < html.indexOf('<script src="app.js?'), name + ' loads before app.js');
 });
+// The shared game shell comes after the app's own styles, because it overrides them.
+var shell = html.match(/<link rel="stylesheet" href="(arcade\/arcade\.css\?v=[^"]+)">/);
+assert(shell, 'index.html loads arcade/arcade.css');
+assert(worker.indexOf('./' + shell[1]) >= 0, 'sw.js caches ' + shell[1]);
+assert(html.lastIndexOf('<link rel="stylesheet"') === html.indexOf(shell[0]), 'arcade.css is the last stylesheet');
 console.log('OK: arcade/ matches its manifest, is loaded before the app and cached offline.');

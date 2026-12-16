@@ -2167,7 +2167,8 @@
     function action(kind,a,pressed){
       var s=g(kind);if(!s||s.pausedAt!=null||!s.active)return;
       if(definitions[kind].action){if(pressed!==false||kind==='pinball')definitions[kind].action(s,a,pressed!==false);return;}
-      if(pressed===false){if(kind==='doodle')s.axis=0;if(kind==='asteroid')s.keys[a]=false;return;}
+      // Both arrows may be down at once: letting go of one leaves the other in charge.
+      if(pressed===false){if(kind==='doodle'&&s.axis===(a==='left'?-1:a==='right'?1:0))s.axis=0;if(kind==='asteroid')s.keys[a]=false;return;}
       if((kind==='tiles'||kind==='maze')&&['left','right','up','down'].indexOf(a)<0)return;
       if(kind==='doodle'&&a!=='left'&&a!=='right')return;
       if(!begin(kind))return;
