@@ -1,6 +1,6 @@
 # Projektanweisungen
 
-Die ergänzenden Implementierungsregeln in `agent.md` lesen. Dort ist der Satz, es gebe keine automatisierten Tests, überholt; vorhandene Tests stehen in README.md.
+Die ergänzenden Implementierungsregeln in `agent.md` lesen.
 
 ## Spielekern
 

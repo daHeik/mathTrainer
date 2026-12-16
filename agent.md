@@ -38,8 +38,8 @@ Open `http://localhost:8080/index.html`. Opening `index.html` directly with a
 `file://` URL is useful for basic UI checks, but does not exercise the service
 worker.
 
-There is currently no automated test or lint command. Do not introduce a
-toolchain just for a small change unless the task specifically requires it.
+Run the tests with `for t in tests/*.test.js; do node "$t"; done` (Node only, no
+packages). Do not introduce a toolchain just for a small change.
 
 ## Implementation conventions
 

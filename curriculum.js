@@ -286,7 +286,7 @@
         numeric(a+' gerundet',to(a,1000));numeric(b+' gerundet',to(b,1000));numeric('Überschlag',minus?to(a,1000)-to(b,1000):to(a,1000)+to(b,1000));}
       else if(type==='product'){a=number(105,895);b=number(3,9);prompt='Überschlage mit gerundeten Hundertern: '+a+' · '+b;
         numeric(a+' gerundet',to(a,100));numeric('Überschlag',to(a,100)*b);}
-      else if(type==='plausible'){a=number(190,890);b=number(4,9);var right=Math.random()<.5;n=right?a*b:a*b+pick([-1,1])*pick([1000,1500,2000]);if(n<0)n=a*b+1500;
+      else if(type==='plausible'){a=number(190,890);b=number(4,9);var right=Math.random()<.5;n=right?a*b:a*b+pick([-1,1])*pick([1500,2000,2500]);if(n<a)n=a*b+2000; // well beyond the rounding error of at most 450
         prompt='Prüfe mit einem Überschlag: Kann '+a+' · '+b+' = '+show(n)+' stimmen?';choice('Entscheidung',right?'Ja, das kann stimmen':'Nein, das kann nicht stimmen',['Ja, das kann stimmen','Nein, das kann nicht stimmen']);
         explanation='Überschlag: '+to(a,100)+' · '+b+' = '+show(to(a,100)*b)+'.';}
       else if(type==='findError'){a=number(2100,5899);b=number(1100,3899);var place=pick([[1,'Einer'],[10,'Zehner'],[100,'Hunderter'],[1000,'Tausender']]),sum=a+b,digit=Math.floor(sum/place[0])%10;

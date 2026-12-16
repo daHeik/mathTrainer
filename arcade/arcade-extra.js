@@ -406,6 +406,8 @@
     }
     // Christmas: "Schneeball-Sturm im All". Icy snowballs instead of rocks, Santa's sleigh as
     // the ship (same pivot and size), little stars as shots and a bauble planet far away.
+    // Rocks drift behind the line, so it needs its own dark strip.
+    function caption(c,label,x,y,size,color){round(c,x-125,y-size-5,250,size+12,9,'rgba(10,16,40,.62)');text(c,label,x,y,size,color);}
     function drawAsteroidXmas(s){
       var c=s.ctx,h=viewHeight(s),t=s.elapsed,grad=c.createLinearGradient(0,0,0,h);grad.addColorStop(0,'#0a1030');grad.addColorStop(1,'#1d1240');c.fillStyle=grad;c.fillRect(0,0,480,h);
       [[110,h*.3,140,'rgba(210,60,75,.10)'],[360,h*.7,170,'rgba(47,138,95,.12)'],[300,h*.2,120,'rgba(255,210,122,.07)']].forEach(function(n){var r=c.createRadialGradient(n[0],n[1],0,n[0],n[1],n[2]);r.addColorStop(0,n[3]);r.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=r;c.fillRect(n[0]-n[2],n[1]-n[2],n[2]*2,n[2]*2);});
@@ -430,7 +432,7 @@
       path(c,[[-14,-6],[-1,-6],[3,0],[0,5],[-14,5]],'#d23c4b');c.fillStyle='#ffd27a';c.fillRect(-14,-1,15,1.6);
       xm.gift(c,-13,-12,7,7,'#2f8a5f','#ffd27a',{bow:false});xm.gift(c,-6,-10,5,5,'#6cc4ff','#ffffff',{bow:false});
       if(s.elapsed<s.grace){c.strokeStyle='#ffe2a0';c.lineWidth=1.5;c.beginPath();c.arc(0,0,24,0,Math.PI*2);c.stroke();}c.restore();
-      text(c,'Welle '+s.wave+' · Automatisches Feuer',240,h-15,13,'#e6edff');banner(s);
+      caption(c,'Welle '+s.wave+' · Automatisches Feuer',240,h-15,13,'#e6edff');banner(s);
     }
     function drawAsteroid(s){
       if(xmasOn()){drawAsteroidXmas(s);return;}
@@ -439,7 +441,7 @@
       s.shots.forEach(function(b){dot(c,b.x,b.y,3,'#ffe6a0');});s.sparks.forEach(function(b){c.globalAlpha=Math.max(0,b.life/.45);dot(c,b.x,b.y,2,'#f2b76b');});c.globalAlpha=1;
       if(s.touchTarget){c.strokeStyle='rgba(144,226,229,.65)';c.lineWidth=1.5;c.beginPath();c.arc(s.touchTarget.x,s.touchTarget.y,12,0,Math.PI*2);c.stroke();dot(c,s.touchTarget.x,s.touchTarget.y,2,'#b7eee8');}
       var p=s.ship;c.save();c.translate(p.x,p.y);c.rotate(p.angle);if(s.touchTarget||s.keys.up)path(c,[[-12,-6],[-25-Math.sin(s.elapsed*35)*6,0],[-12,6]],'#f3aa65');path(c,[[17,0],[-12,-11],[-7,0],[-12,11]],'#c0ece8');c.strokeStyle='#688ba8';c.lineWidth=2;c.stroke();dot(c,2,0,3,'#8d82be');if(s.elapsed<s.grace){c.strokeStyle='#76d6dc';c.lineWidth=1.5;c.beginPath();c.arc(0,0,24,0,Math.PI*2);c.stroke();}c.restore();
-      text(c,'Welle '+s.wave+' · Automatisches Feuer',240,h-15,13,'#d5d6e7');banner(s);
+      caption(c,'Welle '+s.wave+' · Automatisches Feuer',240,h-15,13,'#d5d6e7');banner(s);
     }
     // The three tabletop games share a fixed 480 × 640 world.
     function line(c,x,y,xx,yy,width,color){

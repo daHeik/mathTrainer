@@ -201,7 +201,8 @@ test('written and curriculum tasks gain levels although they take long', functio
     for (var i = 0; i < 4; i++) app.api.applyAnswerResult(key, true, 45000);
   });
   var boxes = [p.curriculumSkills['k:colMul:two'], p.curriculumSkills['k:colDiv:big'], p.writtenSkills['w:3:2'], p.semiSkills['sd:semi:3'], p.facts['3x7'].remainder].map(function(r){ return r.box; });
-  assert.deepStrictEqual(boxes, [2, 2, 2, 2, 2]);
+  assert.deepStrictEqual(boxes, [1, 1, 1, 1, 1], 'one level per task and day');
+  app.clock.day = '2026-03-03';app.api.applyAnswerResult('w:3:2', true, 45000);assert.strictEqual(p.writtenSkills['w:3:2'].box, 2, 'the next day rises again');
   for (var i = 0; i < 4; i++) app.api.applyAnswerResult('3x7', true, 45000);
   assert.strictEqual(p.facts['3x7'].box, 0, 'fact recall keeps the speed rule');
 });

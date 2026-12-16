@@ -1289,8 +1289,14 @@
       // A fact advances only after two correct recalls in a row. This avoids
       // treating a single lucky multiple-choice answer as durable knowledge.
       if (f.correctStreak >= 2 && jump > 0){
-        f.box = Math.min(MAX_BOX, f.box + jump);
-        f.correctStreak = 0;
+        // One rise per task and day: repeating a task ten times in a row
+        // must not put the next review a month away.
+        if (f.leveledOn === today) f.correctStreak = 1;
+        else {
+          f.box = Math.min(MAX_BOX, f.box + jump);
+          f.correctStreak = 0;
+          f.leveledOn = today;
+        }
       }
     } else {
       f.wrongCount++;
@@ -2703,7 +2709,14 @@
     else (partials.length?partials[0]:result).inputs[width-1].focus();
   }
 
+  // Everything lives in this browser only: remind parents outside the PIN area, too.
+  function renderHomeBackupHint(){
+    var last = root.lastBackupDate;
+    el('homeBackupHint').hidden = totalCorrectAnswers() < 100 || !!last && daysBetween(last, todayStr()) < 30;
+  }
+
   function renderHome(){
+    renderHomeBackupHint();
     // Restore the active profile's colors after leaving a reward game and
     // release the previously tapped button. Mobile Safari can otherwise keep
     // a native focus/active tint when the hidden game screen is replaced.
@@ -4665,6 +4678,8 @@
   ensureFactPool();
   applyAccentTheme(state.config.accentTheme);
   saveState();
+  // Ask the browser not to clear the progress when space runs low.
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){});
   if (loadFailed) showStorageNotice('Die gespeicherten Lernstände konnten nicht geladen werden. Sie wurden nicht überschrieben und es wird nichts gespeichert. Bitte die App neu laden oder im Elternbereich exportieren bzw. eine Sicherung einspielen.');
   renderHome();
   settleViewport();

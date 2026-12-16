@@ -3383,6 +3383,14 @@
       else if(e.type==='win')playFanfareSound();
       if(g.result&&!g.running&&!g.resultAt)g.resultAt=g.clock+.9; // let the last animation finish
     });
+    kioskPay();
+  }
+  // Book prize and result at once: the player may leave before the end card appears.
+  function kioskPay(){
+    var g=kioskGame;if(!g.result||g.running||g.active||g.paid)return;g.paid=true;
+    g.won=g.isDemo?0:Kiosk.prize(g,kioskWonToday());
+    if(g.won){state.reward.kioskWonDay=kioskToday();arcadeHost.credits.win(state.reward.kioskWonDay,g.won);saveState();}
+    kioskSave();
   }
   function kioskCard(title,message,mode){
     text('kioskOverlayTitle',title);text('kioskOverlayText',message);
@@ -3396,10 +3404,10 @@
       kioskCard(g.result==='flawed'?'Alle satt, aber nicht fehlerfrei':g.result==='lose'?'Zu viele Gäste gegangen':'Zeit um!',g.served+' von '+g.rules.goal+' Gästen bedient · '+g.score+' Punkte. Noch '+left+(left===1?' Versuch':' Versuche')+': Nimm dieselbe Stufe oder wechsle.','levels');
       el('kiosk'+g.level.charAt(0).toUpperCase()+g.level.slice(1)+'Btn').focus();return;
     }
-    var won=g.isDemo?0:Kiosk.prize(g,kioskWonToday()),note='';
-    if(won){state.reward.kioskWonDay=kioskToday();arcadeHost.credits.win(state.reward.kioskWonDay,won);saveState();note=' Fehlerfrei! Du gewinnst '+won+' Spiele. Der nächste Gewinn wartet morgen.';}
+    kioskPay();var won=g.won,note='';
+    if(won){note=' Fehlerfrei! Du gewinnst '+won+' Spiele. Der nächste Gewinn wartet morgen.';}
     else if(g.result==='win'&&g.rules.prize)note=g.isDemo?' Fehlerfrei! Im Probespiel gibt es keinen Gewinn.':' Fehlerfrei! Deinen Gewinn für heute hast du schon.';
-    kioskSave();arcadeLeaders('kiosk',g);
+    arcadeLeaders('kiosk',g);
     kioskCard(g.result==='win'?'Alle satt!':'Feierabend!','Bestes Ergebnis: '+g.bestServed+(g.bestServed===1?' Gast · ':' Gäste · ')+g.best+' Punkte.'+note,'end');
     text('kioskAgainBtn',g.isDemo?'Nochmal spielen':'Zur Spielübersicht');
     if(g.result==='win'&&!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches))launchConfetti(el('screen-kiosk'));
@@ -3411,7 +3419,10 @@
     g.clock+=dt;Kiosk.advance(g,dt);kioskEvents();
     if(g.resultAt&&g.clock>=g.resultAt)kioskResult();
   }
-  function runKioskGame(now){if(!kioskGame)return;kioskStep(now);if(!kioskGame)return;kioskHud();kioskDraw(now);kioskGame.frame=requestAnimationFrame(runKioskGame);}
+  function runKioskGame(now){if(!kioskGame)return;kioskStep(now);if(!kioskGame)return;
+    // A paused picture stands still: redraw rarely, only so that turning the phone stays correct.
+    if(kioskGame.pausedAt===null||!(now-kioskGame.drawnAt<500)){kioskGame.drawnAt=now;kioskHud();kioskDraw(now);}
+    kioskGame.frame=requestAnimationFrame(runKioskGame);}
   function kioskPrepare(level,demo){
     var frame=kioskGame&&kioskGame.frame;kioskGame=Kiosk.create(level);kioskGame.isDemo=demo;kioskGame.rewardConsumed=false;kioskGame.clock=0;kioskGame.resultAt=0;kioskGame.lastFrame=performance.now();kioskGame.frame=frame;
   }
@@ -3491,7 +3502,7 @@
   // Turning the device changes the field: pause until the player is ready again.
   window.addEventListener('orientationchange',function(){var g=fullscreenScreen&&gameForScreen(fullscreenScreen);if(g&&g.running&&g.pausedAt==null)pauseGame(fullscreenScreen);});
   // Switching apps, locking the phone or a call: the game waits instead of running on.
-  document.addEventListener('visibilitychange',function(){if(!document.hidden)return;var g=fullscreenScreen&&gameForScreen(fullscreenScreen);if(g&&g.running&&g.pausedAt==null)pauseGame(fullscreenScreen);});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)return;savePendingResult();var g=fullscreenScreen&&gameForScreen(fullscreenScreen);if(g&&g.running&&g.pausedAt==null)pauseGame(fullscreenScreen);});
 
   function timedGameKind(g){return g===rewardGame?'game':g===flappyGame?'flappy':g===towerGame?'tower':g===gravityGame?'gravity':g.kind;}
   function clearGameTimeChoice(){
@@ -3524,6 +3535,7 @@
     var choice=gameTimeChoice;if(!timeChoiceReady()||choice.profileId!==arcadeHost.profile.id()||state.reward.availablePlays<1)return;
     var g=choice.game;g.rewardConsumed=false;
     if(!consumeRewardPlay(g))return;
+    dropPendingResult(choice);
     clearGameTimeChoice();g.timeBudgetStartMs=gameElapsedMs(g)-(g.bonusMs||0);g.timeExpired=false;if(extraArcade.definitions[choice.kind]&&extraArcade.definitions[choice.kind].extend)extraArcade.definitions[choice.kind].extend(g,GAME_DURATION_MS/1000);g.resultPending=false;g.active=true;
     g.running=choice.wasRunning;g.lastFrame=performance.now();if(g.pausedAt!=null)resumeGame(choice.screen);
     if(g.running)el(choice.kind+'Overlay').hidden=true;
@@ -3545,6 +3557,19 @@
     else {stopArcadeGame(kind);startArcadeGame(kind,false);}
     // Like every new run, the next credit is charged on the first game action.
   }
+  // Closing the app while the time question is open must not lose the result. If the
+  // player comes back and plays on, the early entry makes room for the final one.
+  var PENDING_SCORES={game:rewardGameScore,flappy:flappyGameScore,tower:towerGameScore,gravity:gravityScore};
+  function pendingKind(choice){return choice.kind==='game'?'dino':choice.kind;}
+  function savePendingResult(){
+    var choice=gameTimeChoice,g=choice&&choice.game;if(!g||!g.resultPending||choice.profileId!==arcadeHost.profile.id())return;
+    arcadeSaveResult(pendingKind(choice),g,PENDING_SCORES[choice.kind]?PENDING_SCORES[choice.kind]():undefined);
+  }
+  function dropPendingResult(choice){
+    var g=choice.game,key=arcadeLeaderKey(pendingKind(choice));if(!g.leaderboardId)return;
+    state.reward[key]=(state.reward[key]||[]).filter(function(e){return e.id!==g.leaderboardId;});g.leaderboardId=null;saveState();
+  }
+  window.addEventListener('pagehide',savePendingResult);
   function endGameTimeChoice(){var choice=clearGameTimeChoice();if(choice){forceLeave=true;try{el(choice.kind+'HomeBtn').click();}finally{forceLeave=false;}}}
   // Leaving a started, paid run with the back arrow asks first; the credit is already spent.
   var leaveDialog=null,forceLeave=false;

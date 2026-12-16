@@ -37,6 +37,13 @@ b.el.kioskAgainBtn.click();assert.strictEqual(x.kioskGame,null);
 x.startKioskGame(false);b.el.kioskHardBtn.click();play(b);assert.strictEqual(x.kioskGame.result,'win');assert.strictEqual(reward.availablePlays,6,'second win on the same day pays nothing');
 reward.kioskWonDay='2020-01-01';x.startKioskGame(false);b.el.kioskHardBtn.click();play(b);assert.strictEqual(reward.availablePlays,8,'a new day pays again');
 x.startKioskGame(false);b.el.kioskEasyBtn.click();play(b);assert.strictEqual(x.kioskGame.result,'win');assert.strictEqual(reward.availablePlays,7,'easy has no prize');
+// The prize counts before the end card appears: leaving early loses nothing.
+(function(){
+  var c=app(),y=c.context,r=c.api.state().reward;r.availablePlays=5;y.startKioskGame(false);c.el.kioskHardBtn.click();
+  for(var n=0;y.kioskGame.running&&n<5000;n++){c.clock.now+=50;y.kioskStep(c.clock.now);var q=y.kioskGame.line[0];if(q.state==='wait'&&n%4===0)y.kioskServe(q.order.find(function(o){return !o.done;}).dish);}
+  assert.strictEqual(y.kioskGame.result,'win');assert.strictEqual(r.availablePlays,7,'prize at the last guest');assert.strictEqual(r.kioskLeaderboard.length,1);
+  y.stopKioskGame();assert.strictEqual(r.availablePlays,7);assert.strictEqual(r.kioskLeaderboard.length,1,'booked once');
+})();
 // Pause, demo and the last credit.
 x.startKioskGame(true);b.el.kioskHardBtn.click();b.el.kioskPauseBtn.click();var t=x.kioskGame.elapsed;b.clock.now+=5000;x.kioskStep(b.clock.now);assert.strictEqual(x.kioskGame.elapsed,t,'pause');b.el.kioskPauseBtn.click();
 var boards=reward.kioskLeaderboard.length;play(b);assert.strictEqual(reward.availablePlays,7,'a demo neither costs nor pays');assert.strictEqual(reward.kioskLeaderboard.length,boards);

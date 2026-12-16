@@ -28,13 +28,20 @@ jobs:
     steps:
       - name: Repository auschecken
         uses: actions/checkout@v7
+      - name: Tests ausführen
+        run: for t in tests/*.test.js; do node "$t" || exit 1; done
+      # Only what the app loads: no tests, notes or agent instructions.
+      - name: App-Dateien zusammenstellen
+        run: |
+          mkdir _site
+          cp -R ./*.html *.js styles.css icons.svg manifest.json icon-192.png icon-512.png LICENSE arcade _site/
       - name: Pages konfigurieren
         uses: actions/configure-pages@v6
       - name: Statische Dateien paketieren
         uses: actions/upload-pages-artifact@v5
         with:
           name: ${{ env.PAGES_ARTIFACT_NAME }}
-          path: .
+          path: _site
       # Right after the upload GitHub sometimes does not list the artifact yet
       # ("No artifacts named ... were found"). Wait and try once more.
       - name: Auf GitHub Pages veröffentlichen

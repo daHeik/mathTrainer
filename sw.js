@@ -1,10 +1,13 @@
-var CACHE_NAME = "1x1-trainer-v100";
-var ASSETS = ["./", "./index.html", "./styles.css?v=100", "./arcade/runtime.js?v=100", "./app.js?v=100", "./blank-paper.js?v=100", "./curriculum.js?v=100", "./arcade/records.js?v=100","./arcade/arcade.css?v=100", "./arcade/arcade-extra.js?v=100", "./arcade/frog-punch.js?v=100", "./arcade/kiosk.js?v=100", "./arcade/kiosk-art.js?v=100", "./kiosk.html", "./frog.html", "./arcade/chicken-shooter.js?v=100", "./chicken.html", "./doodle.html", "./tiles.html", "./maze.html", "./asteroid.html", "./golf.html", "./grab.html", "./pinball.html", "./merge.html", "./harbor.html", "./icons.svg", "./flappy.html", "./tower.html", "./gravity.html", "./brick.html", "./snake.html", "./snow.html", "./runner.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
+var CACHE_NAME = "1x1-trainer-v101";
+var ASSETS = ["./", "./index.html", "./styles.css?v=101", "./arcade/runtime.js?v=101", "./app.js?v=101", "./blank-paper.js?v=101", "./curriculum.js?v=101", "./arcade/records.js?v=101","./arcade/arcade.css?v=101", "./arcade/arcade-extra.js?v=101", "./arcade/frog-punch.js?v=101", "./arcade/kiosk.js?v=101", "./arcade/kiosk-art.js?v=101", "./kiosk.html", "./frog.html", "./arcade/chicken-shooter.js?v=101", "./chicken.html", "./doodle.html", "./tiles.html", "./maze.html", "./asteroid.html", "./golf.html", "./grab.html", "./pinball.html", "./merge.html", "./harbor.html", "./icons.svg", "./flappy.html", "./tower.html", "./gravity.html", "./brick.html", "./snake.html", "./snow.html", "./runner.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", function(e){
   e.waitUntil(
     caches.open(CACHE_NAME)
-      .then(function(c){ return c.addAll(ASSETS); })
+      .then(function(c){
+        // Past the HTTP cache: GitHub Pages lets browsers keep files for ten minutes.
+        return c.addAll(ASSETS.map(function(path){ return new Request(path, { cache:'reload' }); }));
+      })
       .then(function(){ return self.skipWaiting(); })
   );
 });
