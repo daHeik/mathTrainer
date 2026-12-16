@@ -3257,7 +3257,7 @@
       reduced:!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches),keys:!!(window.matchMedia&&window.matchMedia('(hover: hover)').matches)});
     ['easy','medium','hard'].forEach(function(level){var L=Kiosk.LEVELS[level];text('kiosk-'+level+'-goal',L.goal+' Gäste in '+L.duration+' Sekunden'+(L.flawless?' · ohne Fehler':''));});
     text('kioskPrize',kioskWonToday()?'Gewinn: morgen wieder':'Gewinn: '+Kiosk.LEVELS.hard.prize+' Spiele');
-    kioskCard('Bereit für die Leckerbude?','Tippe an, was das Tier an der Theke bestellt. Die Gedankenblase verrät, was das nächste möchte. Du hast drei Versuche zu je 30 Sekunden. Bei „Schwer“ verdecken sich die Bestellungen, und manche Tiere überlegen es sich noch anders!','levels');
+    kioskCard('Bereit für die Leckerbude?','Tippe an, was das Tier an der Theke bestellt. Die Gedankenblase verrät, was das nächste möchte. Du hast drei Versuche. Bei „Schwer“ wird es immer schneller, die Bestellungen verdecken sich, und am Anfang überlegen es sich manche Tiere noch anders!','levels');
     showScreen(el('screen-kiosk'));arcadeLeaders('kiosk',kioskGame);kioskHud();kioskDraw(performance.now());el('kioskEasyBtn').focus();
     kioskGame.frame=requestAnimationFrame(runKioskGame);
   }

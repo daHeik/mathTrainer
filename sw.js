@@ -1,5 +1,5 @@
-var CACHE_NAME = "1x1-trainer-v98";
-var ASSETS = ["./", "./index.html", "./styles.css?v=98", "./arcade/runtime.js?v=98", "./app.js?v=98", "./blank-paper.js?v=98", "./curriculum.js?v=98", "./arcade/records.js?v=98", "./arcade/arcade-extra.js?v=98", "./arcade/frog-punch.js?v=98", "./arcade/kiosk.js?v=98", "./arcade/kiosk-art.js?v=98", "./kiosk.html", "./frog.html", "./arcade/chicken-shooter.js?v=98", "./chicken.html", "./doodle.html", "./tiles.html", "./maze.html", "./asteroid.html", "./golf.html", "./grab.html", "./pinball.html", "./merge.html", "./harbor.html", "./icons.svg", "./flappy.html", "./tower.html", "./gravity.html", "./brick.html", "./snake.html", "./snow.html", "./runner.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
+var CACHE_NAME = "1x1-trainer-v99";
+var ASSETS = ["./", "./index.html", "./styles.css?v=99", "./arcade/runtime.js?v=99", "./app.js?v=99", "./blank-paper.js?v=99", "./curriculum.js?v=99", "./arcade/records.js?v=99", "./arcade/arcade-extra.js?v=99", "./arcade/frog-punch.js?v=99", "./arcade/kiosk.js?v=99", "./arcade/kiosk-art.js?v=99", "./kiosk.html", "./frog.html", "./arcade/chicken-shooter.js?v=99", "./chicken.html", "./doodle.html", "./tiles.html", "./maze.html", "./asteroid.html", "./golf.html", "./grab.html", "./pinball.html", "./merge.html", "./harbor.html", "./icons.svg", "./flappy.html", "./tower.html", "./gravity.html", "./brick.html", "./snake.html", "./snow.html", "./runner.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", function(e){
   e.waitUntil(

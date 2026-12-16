@@ -4,14 +4,15 @@
   var DISHES=['donut','cake','burger','fries','ice','berry','choco','pizza','lime'];
   var NAMES={donut:'Erdbeer-Donut',cake:'Torte',burger:'Burger',fries:'Pommes',ice:'Eis',berry:'Beerenlimo',choco:'Schoko-Donut',pizza:'Pizza',lime:'Limettenlimo'};
   var SPECIES=['dog','bunny','bear','cat','frog','penguin','chick','fox','pig'];
-  // The animals queue up and only the first one is served. The second one already thinks about its order
-  // shortly before its turn. No dish is wanted twice at the same time.
+  // The animals queue up and only the first one is served. The second one always
+  // has its order in mind already. No dish is wanted twice at the same time.
   // flawless: the goal only counts without a wrong dish or a lost guest. prize: credits for reaching the goal.
   // memory: the order bubble closes after a moment. unsure: share of guests who change their mind at the last moment.
+  // ramp: seconds until full difficulty; the time at the counter then is only rush, and nobody changes their mind.
   var LEVELS={
     easy:{title:'Leicht',duration:30,goal:12,dishes:6,maxOrder:2,patience:7,perDish:2,memory:0,unsure:0,prize:0},
     medium:{title:'Mittel',duration:30,goal:15,dishes:9,maxOrder:3,patience:4.5,perDish:1.5,memory:0,unsure:0,prize:0},
-    hard:{title:'Schwer',duration:30,goal:18,dishes:9,maxOrder:3,patience:2.2,perDish:1,memory:1,unsure:.3,flawless:true,prize:3}
+    hard:{title:'Schwer',duration:40,ramp:20,rush:1,goal:24,dishes:9,maxOrder:3,patience:2.2,perDish:1,memory:1,unsure:.3,flawless:true,prize:3}
   };
   var LIVES=3,ATTEMPTS=3,QUEUE=3,STEP=.35,LEAVE=.7,DOUBT=.8;
   function create(level,random){
@@ -41,16 +42,19 @@
     g.lastSpecies=species;
     g.line.push({id:++g.serial,species:species,look:Math.floor(g.random()*4),order:[],state:'queue',age:0,patience:1,left:1,hideIn:Infinity,bite:0,thinking:0,unsure:false,changed:0});
   }
+  // 0 at the start, 1 at full difficulty. With a ramp only the clock counts.
+  function progress(g){var L=g.rules;return Math.min(1,L.ramp?g.elapsed/L.ramp:Math.max(g.elapsed/L.duration,g.served/L.goal));}
+  // Time at the counter, fixed when the guest steps up.
+  function patience(g,q){var L=g.rules,p=progress(g),full=L.patience+L.perDish*q.order.length;return L.ramp?full+(L.rush-full)*p:full*(1-.15*p);}
   function think(g,q){
     if(q.order.length)return;
-    var L=g.rules,progress=Math.min(1,Math.max(g.elapsed/L.duration,g.served/L.goal)),menu=freeDishes(g);
-    var most=Math.min(L.maxOrder,1+Math.floor(progress*L.maxOrder+.5)),n=1+Math.floor(g.random()*most);
+    var L=g.rules,menu=freeDishes(g);
+    var most=Math.min(L.maxOrder,1+Math.floor(progress(g)*L.maxOrder+.5)),n=1+Math.floor(g.random()*most);
     while(q.order.length<n)q.order.push({dish:menu.splice(Math.floor(g.random()*menu.length),1)[0],done:false});
-    q.patience=q.left=(L.patience+L.perDish*n)*(1-.15*progress);
     q.hideIn=L.memory?L.memory+.5*n:Infinity;q.unsure=g.random()<L.unsure;q.thinking=0;
   }
   function changeMind(g,q){
-    q.unsure=false;q.changed=.9;
+    q.unsure=false;if(g.rules.ramp&&progress(g)>=1)return;q.changed=.9;
     var item=pick(g,q.order),free=freeDishes(g);if(!free.length)return;
     var old=item.dish;item.dish=pick(g,free);emit(g,'change',{id:q.id,from:old,to:item.dish});
   }
@@ -59,7 +63,9 @@
     var q=g.line[0];if(!q)return;think(g,q);
     // Without a thought bubble before there is nothing to change.
     if(q.unsure&&q.thinking>.25)changeMind(g,q);q.unsure=false;
-    q.state='step';q.age=0;emit(g,'arrive',{id:q.id});if(g.line.length<QUEUE)join(g);
+    q.patience=q.left=patience(g,q);q.state='step';q.age=0;emit(g,'arrive',{id:q.id});
+    if(g.line.length<QUEUE)join(g);
+    if(g.line[1])think(g,g.line[1]);
   }
   function dismiss(g,state){var q=g.line.shift();q.state=state;q.age=0;g.leaving.push(q);}
   function finish(g,result){g.running=false;g.result=result;if(result==='win')g.score+=Math.round((g.rules.duration-g.elapsed)*50);
@@ -82,10 +88,10 @@
         next=null;
       }
     }
-    // The thought bubble opens when the guest at the counter is nearly done.
+    // The second guest shows its thought the whole time.
     if(g.running&&next){
-      if(!next.order.length&&q.age>.25&&q.state==='wait'&&(openItems(q)<=1||q.left<q.patience*.35))think(g,next);
-      if(next.order.length){next.thinking+=dt;if(next.unsure&&next.thinking>=DOUBT)changeMind(g,next);}
+      if(g.rules.ramp&&progress(g)>=1)next.unsure=false;
+      next.thinking+=dt;if(next.unsure&&next.thinking>=DOUBT)changeMind(g,next);
     }
     if(g.running&&g.elapsed>=g.rules.duration)finish(g,'timeup');
   }
