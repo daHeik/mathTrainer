@@ -101,7 +101,7 @@ Technisch integriert `app.js` den Sitzungsmodus `squares` in Lernplan, Startseit
 
 ## Kapitel-Übungen und Aufgabengeneratoren
 
-**Früherer Test-Modus entfällt:** Den Test mit Kapitelauswahl und Auswertung gibt es nicht mehr. Seine Übungsthemen bleiben als normale Lernrunden: Halbschriftlich multiplizieren, Zahlen bis 10.000, Sachaufgaben, Teiler und Rest verstehen (mit Division durch Zehnerzahlen) und Rechenbegriffe (mit Operandenrollen). Lernstände, Statistik und verdiente Spiele aus dem Test bleiben erhalten; alte Testberichte (`examReports`) bleiben ungenutzt in den Profildaten. Ein gespeicherter, unfertiger Testdurchlauf wird beim Laden verworfen. Die [Analyse der Buchfotos](docs/test-11-26-analyse.md) bleibt als Hintergrund liegen und beschreibt den früheren Stand.
+**Früherer Test-Modus entfällt:** Den Test mit Kapitelauswahl und Auswertung gibt es nicht mehr. Seine Übungsthemen bleiben als normale Lernrunden: Halbschriftlich multiplizieren, Zahlen bis 10.000, Sachaufgaben, Teiler und Rest verstehen (mit Division durch Zehnerzahlen) und Rechenbegriffe (mit Operandenrollen). Lernstände, Statistik und verdiente Spiele aus dem Test bleiben erhalten; alte Testberichte (`examReports`) bleiben ungenutzt in den Profildaten. Ein gespeicherter, unfertiger Testdurchlauf wird beim Laden verworfen.
 
 Die Aufgabenart „Welche Einheit passt?“ ist auf Nutzerwunsch ausgeschlossen. Sie erscheint auch nicht aus gespeicherten Aufgabenlisten; bereits verdiente Belohnungen bleiben erhalten.
 
