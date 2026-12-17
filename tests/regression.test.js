@@ -91,6 +91,8 @@ function boot(options){
   };
   vm.createContext(context);
   vm.runInContext(options.curriculum || read('curriculum.js'), context);
+  ['grade4.js', 'lessons.js', 'adaptive.js', 'journey.js'].forEach(function(f){ vm.runInContext(read(f), context); });
+  ['SmartTrainer', 'SummitJourney', 'MathLessons'].forEach(function(n){ context[n] = context.window[n]; });
   ['arcade/records.js', 'arcade/arcade-extra.js', 'arcade/frog-punch.js', 'arcade/chicken-shooter.js'].forEach(function(f){ vm.runInContext(read(f), context); });
   context.ArcadeRecords = context.window.ArcadeRecords;
   vm.runInContext(require('./arcade-hook')(), context);
@@ -162,7 +164,7 @@ test('a valid import after a load error saves again', function(){
 });
 test('app scripts carry the release version in index.html and sw.js', function(){
   var version = html.match(/id="appVersion">Version (\d+)/)[1], sw = read('sw.js');
-  ['app.js', 'curriculum.js', 'arcade/records.js', 'arcade/arcade-extra.js', 'arcade/frog-punch.js', 'arcade/chicken-shooter.js', 'blank-paper.js', 'styles.css'].forEach(function(file){
+  ['app.js', 'curriculum.js', 'grade4.js', 'lessons.js', 'adaptive.js', 'journey.js', 'arcade/records.js', 'arcade/arcade-extra.js', 'arcade/frog-punch.js', 'arcade/chicken-shooter.js', 'blank-paper.js', 'styles.css'].forEach(function(file){
     assert(html.indexOf('"' + file + '?v=' + version + '"') !== -1, file + ' versioned in index.html');
     assert(sw.indexOf('"./' + file + '?v=' + version + '"') !== -1, file + ' versioned in sw.js');
   });

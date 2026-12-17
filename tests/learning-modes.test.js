@@ -101,7 +101,8 @@ var context = {
   requestAnimationFrame:function(){ return 1; }, cancelAnimationFrame:function(){}
 };
 vm.createContext(context);
-vm.runInContext(fs.readFileSync(path.join(__dirname,'..','curriculum.js'),'utf8'),context);
+['curriculum.js','grade4.js','lessons.js','adaptive.js','journey.js'].forEach(function(file){vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context);});
+['SmartTrainer','SummitJourney','MathLessons'].forEach(function(name){context[name]=context.window[name];});
 vm.runInContext(fs.readFileSync(path.join(__dirname,'..','arcade','records.js'),'utf8'),context);
 context.ArcadeRecords=context.window.ArcadeRecords;
 vm.runInContext(fs.readFileSync(path.join(__dirname,'..','arcade','arcade-extra.js'),'utf8'),context);
@@ -1961,7 +1962,7 @@ api.startSession(false,null,'roman');assert(/3999|MMMCMXCIX/.test(elements.quest
 var planBackup=api.normalizeProfile(JSON.parse(storage.km_1x1_trainer_v2).profiles[api.getRoot().activeProfileId]);
 assert.strictEqual(JSON.stringify(planBackup.config.allowedModes),'["roman"]');assert.strictEqual(planBackup.romanSkills.toRoman.correctCount,1);
 var oldPlan=api.defaultProfile();delete oldPlan.config.allowedModes;delete oldPlan.romanSkills;
-api.normalizeProfile(oldPlan);assert.strictEqual(oldPlan.config.allowedModes.length,28);assert.strictEqual(oldPlan.romanSkills.toRoman.correctCount,0);
+api.normalizeProfile(oldPlan);assert.strictEqual(oldPlan.config.allowedModes.length,48);assert.strictEqual(oldPlan.romanSkills.toRoman.correctCount,0);
 oldPlan.config.allowedModes=['bad',null];oldPlan.config.romanMin=-50;oldPlan.config.romanMax=10000;api.normalizeProfile(oldPlan);
 assert.strictEqual(JSON.stringify(oldPlan.config.allowedModes),'["roman"]');assert.strictEqual(oldPlan.config.romanMin,1);assert.strictEqual(oldPlan.config.romanMax,3999);
 console.log('Roman: 1..3999 conversion, both keypads, place-value feedback, retries, rewards and backup OK; learning plans: presets, save validation, hidden/blocked modes, rollover and profile PIN OK');
@@ -2395,7 +2396,7 @@ curriculum.baseChapters.forEach(function(chapter){
       task.fields.forEach(function(field){
         assert.notStrictEqual(field.value,'undefined');
         if(field.options)assert(field.options.indexOf(field.value)!==-1,'Solution must be selectable');
-        else assert(/^\d+$/.test(field.value)&&Number(field.value)<=10000,'Numeric domain '+chapter+':'+type);
+        else assert((field.format==='decimal'?/^\d+(,\d\d)?$/:/^\d+$/).test(field.value)&&Number(field.value.replace(',','.'))<=10000,'Numeric domain '+chapter+':'+type);
       });
       if(chapter==='multiply'&&type==='split'){
         var factors=task.prompt.match(/\d+/g).map(Number),parts=task.fields.slice(0,-1).map(function(f){return Number(f.value);});
@@ -2439,7 +2440,7 @@ assert.strictEqual(november.history[november.today.date].correct,1);
 console.log('Curriculum forms: all generators, semantic checks, empty/stale/double submit, rewards and history OK');
 
 var legacyFull=api.defaultProfile();delete legacyFull.config.curriculumVersion;legacyFull.config.allowedModes=['mixed','table','hundreds','terms','riddles','written','semi','semiFree','semiRest','remainder','precedence','roman'];api.normalizeProfile(legacyFull);
-assert.strictEqual(legacyFull.config.allowedModes.length,28,'A formerly complete plan gains every newer topic');
+assert.strictEqual(legacyFull.config.allowedModes.length,48,'A formerly complete plan gains every newer topic');
 var lineMigration=api.defaultProfile();lineMigration.config.curriculumVersion=2;lineMigration.config.allowedModes=['numbersMillion','roman'];
 api.normalizeProfile(lineMigration);assert.strictEqual(JSON.stringify(lineMigration.config.allowedModes.slice().sort()),JSON.stringify(['numberLine','numbersMillion','roman']),'Plans with numbers to one million gain the number-line block once');
 api.normalizeProfile(lineMigration);assert.strictEqual(lineMigration.config.allowedModes.length,3,'The number-line block is not duplicated');
@@ -2749,10 +2750,10 @@ console.log('Dino, Flappy and Tower: keyboard start, one Space action, native to
   ['columnAdd','columnSub','columnMul','columnDiv','quantities','time','numbersMillion','estimate','mixed'].forEach(function(m){assert(chosen.indexOf(m)>=0,m);});
   ['precedence','brackets','bracketSet','roman','squares','numberTheory'].forEach(function(m){assert(chosen.indexOf(m)<0,m);});
   assert.strictEqual(elements.plan4Btn.attributes['aria-pressed'],'true');
-  assert.strictEqual(elements.learningPlanSummary.textContent,chosen.length+' von 28 Themen aktiv');
+  assert.strictEqual(elements.learningPlanSummary.textContent,chosen.length+' von 48 Themen aktiv');
   elements.saveAdmin.click();assert(api.modeAllowed('columnDiv')&&!api.modeAllowed('roman'));
   var v1=api.defaultProfile();v1.config.curriculumVersion=1;v1.config.allowedModes=v1.config.allowedModes.slice(0,19).concat('exam1126');
-  assert.strictEqual(api.normalizeProfile(v1).config.allowedModes.length,28,'Full plan of version 1 gains the new topics');
+  assert.strictEqual(api.normalizeProfile(v1).config.allowedModes.length,48,'Full plan of version 1 gains the new topics');
   var limited=api.defaultProfile();limited.config.curriculumVersion=1;limited.config.allowedModes=['mixed','roman'];
   assert.strictEqual(api.normalizeProfile(limited).config.allowedModes.join(),'mixed,roman','Restricted plans stay unchanged');
   assert.strictEqual(api.buildQueue(5,null,'columnSub').length,5);

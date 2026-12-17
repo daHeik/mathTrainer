@@ -14,16 +14,19 @@ assets.forEach(function(asset){ assert(fs.existsSync(path.join(root, asset.split
   assert(assets.indexOf('./' + game + '.html') !== -1);
   assert(fs.readFileSync(path.join(root, game + '.html'), 'utf8').indexOf('?demo=' + game) !== -1);
 });
-['index.html','app.js','blank-paper.js','curriculum.js','arcade/arcade-extra.js','arcade/frog-punch.js','arcade/chicken-shooter.js','styles.css','icons.svg','manifest.json'].forEach(function(file){ assert(assets.some(function(a){ return a.split('?')[0] === './' + file; })); });
+['index.html','app.js','blank-paper.js','curriculum.js','grade4.js','lessons.js','adaptive.js','journey.js','arcade/arcade-extra.js','arcade/frog-punch.js','arcade/chicken-shooter.js','styles.css','icons.svg','manifest.json'].forEach(function(file){ assert(assets.some(function(a){ return a.split('?')[0] === './' + file; })); });
 var html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 var home = html.slice(html.indexOf('id="screen-home"'), html.indexOf('id="screen-semi-intro"'));
 var homeGroups = [
-  ['Arithmetic',['tablePracticeBtn','hundredsBtn','remainderBtn']],
+  ['Arithmetic',['tablePracticeBtn','hundredsBtn','remainderBtn','mentalBtn']],
   ['Numbers',['numbers10000Btn','numbersMillionBtn','estimateBtn','termsBtn']],
   ['Column',['columnAddBtn','columnSubBtn','columnMulBtn','columnDivBtn','writtenBtn']],
   ['Methods',['semiMultiplyBtn','semiBtn']],
   ['Sizes',['quantitiesBtn','timeBtn']],
-  ['Application',['wordProblemsBtn','riddlesBtn']],
+  ['Geometry',['shapesBtn','symmetryBtn','areaBtn','cubesBtn','scaleBtn']],
+  ['Data',['dataBtn','chanceBtn','combiBtn']],
+  ['Application',['storyDetectBtn','storyPlusBtn','storyTimesBtn','storyMoneyBtn','storyTimeBtn','storySizeBtn','storyGeoBtn','storyDataBtn','storyMultiBtn','wordProblemsBtn']],
+  ['Puzzles',['patternsBtn','riddlesBtn']],
   ['Extra',['precedenceBtn','bracketsBtn','bracketSetBtn','romanBtn','squaresBtn','numberTheoryBtn']]
 ];
 homeGroups.forEach(function(group){

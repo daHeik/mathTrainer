@@ -81,17 +81,25 @@
   var curriculum = window.TestCurriculum;
   var curriculumModes = {semiMultiply:'multiply',numbers10000:'numbers',wordProblems:'stories',numberTheory:'rest',
     columnAdd:'colAdd',columnSub:'colSub',columnMul:'colMul',columnDiv:'colDiv',quantities:'quantities',time:'time',numbersMillion:'million',numberLine:'numberLine',estimate:'estimate'};
-  var SESSION_MODES = ['mixed', 'table', 'hundreds', 'terms', 'riddles', 'written', 'semi', 'semiFree', 'semiRest', 'remainder', 'precedence', 'brackets', 'bracketSet', 'roman', 'semiMultiply', 'numbers10000', 'wordProblems', 'numberTheory', 'squares', 'columnAdd', 'columnSub', 'columnMul', 'columnDiv', 'quantities', 'time', 'numbersMillion', 'estimate', 'numberLine'];
+  // Grade 4 topics of grade4.js: mode, chapter and button share one name.
+  var GRADE4_CHAPTERS = ['mental','patterns','shapes','symmetry','area','cubes','scale','data','chance','combi','storyDetect','storyPlus','storyTimes','storyMoney','storyTime','storySize','storyGeo','storyData','storyMulti'];
+  GRADE4_CHAPTERS.forEach(function(mode){ curriculumModes[mode] = mode; });
+  var STORY_MODES = GRADE4_CHAPTERS.filter(function(mode){ return mode.indexOf('story') === 0; });
+  var SESSION_MODES = ['mixed', 'table', 'hundreds', 'terms', 'riddles', 'written', 'semi', 'semiFree', 'semiRest', 'remainder', 'precedence', 'brackets', 'bracketSet', 'roman', 'semiMultiply', 'numbers10000', 'wordProblems', 'numberTheory', 'squares', 'columnAdd', 'columnSub', 'columnMul', 'columnDiv', 'quantities', 'time', 'numbersMillion', 'estimate', 'numberLine'].concat(GRADE4_CHAPTERS, 'smart');
   // Plans that had every topic of version 1 also receive the newer topics.
   var VERSION1_MODES = SESSION_MODES.slice(0,19);
   // Admin groups follow the learning areas; "extra" topics are not part of the Bavarian primary curriculum.
   var PLAN_GROUPS = [
-    {title:'Einmaleins & Kopfrechnen',modes:['mixed','table','hundreds','remainder']},
+    {title:'Schlau üben',modes:['smart']},
+    {title:'Einmaleins & Kopfrechnen',modes:['mixed','table','hundreds','remainder','mental']},
     {title:'Zahlen & Überschlag',modes:['numbers10000','numbersMillion','numberLine','estimate','terms']},
     {title:'Schriftlich rechnen',modes:['columnAdd','columnSub','columnMul','columnDiv','written']},
     {title:'Halbschriftlich rechnen',modes:['semiMultiply','semi','semiFree','semiRest']},
     {title:'Größen & Zeit',modes:['quantities','time']},
-    {title:'Sachaufgaben & Knobeln',modes:['wordProblems','riddles']},
+    {title:'Geometrie',modes:['shapes','symmetry','area','cubes','scale']},
+    {title:'Daten & Zufall',modes:['data','chance','combi']},
+    {title:'Sachaufgaben',modes:['storyDetect','storyPlus','storyTimes','storyMoney','storyTime','storySize','storyGeo','storyData','storyMulti','wordProblems']},
+    {title:'Knobeln',modes:['patterns','riddles']},
     {title:'Zusatz (nicht im Lehrplan Klasse 4)',extra:true,modes:['precedence','brackets','bracketSet','roman','squares','numberTheory']}
   ];
   var GRADE4_MODES = SESSION_MODES.filter(function(mode){return PLAN_GROUPS.some(function(g){return !g.extra && g.modes.indexOf(mode)!==-1;});});
@@ -101,7 +109,8 @@
     columnAdd:'Schriftlich addieren',columnSub:'Schriftlich subtrahieren',columnMul:'Schriftlich multiplizieren',columnDiv:'Schriftlich dividieren',
     quantities:'Größen umwandeln',time:'Zeit und Zeitspannen',numbersMillion:'Zahlen bis 1 Million',numberLine:'Nachbarzahlen am Zahlenstrahl',estimate:'Überschlag und Kontrolle',semi:'Halbschriftlich · mit Hilfe',
     semiFree:'Halbschriftlich · selbst aufteilen',semiRest:'Halbschriftlich · mit Rest',remainder:'Division mit Rest',
-    semiMultiply:'Halbschriftlich multiplizieren',numbers10000:'Zahlen bis 10.000',wordProblems:'Sachaufgaben',numberTheory:'Teiler und Rest verstehen',precedence:'Punkt vor Strich',brackets:'Klammern verstehen',bracketSet:'Klammern setzen',roman:'Römische Zahlen',squares:'Quadrate & Wurzeln'};
+    semiMultiply:'Halbschriftlich multiplizieren',numbers10000:'Zahlen bis 10.000',wordProblems:'Sachaufgaben gemischt',numberTheory:'Teiler und Rest verstehen',precedence:'Punkt vor Strich',brackets:'Klammern verstehen',bracketSet:'Klammern setzen',roman:'Römische Zahlen',squares:'Quadrate & Wurzeln',smart:'Schlau üben'};
+  GRADE4_CHAPTERS.forEach(function(mode){ MODE_LABELS[mode] = curriculum.chapters[mode].label; });
 
   function normalizedModes(value){
     if (!Array.isArray(value)) return SESSION_MODES.slice();
@@ -231,7 +240,7 @@
         min: 1, max: 10, tasksPerDay: 5, rewardEvery: 10,
         childName: "", avatar:normalizeAvatar(), sound: true, answerMode: "adaptive", gapTasks: false,
         enabledTables: [1,2,3,4,5,6,7,8,9,10], newFactsPerRound: 2,
-        allowedModes: SESSION_MODES.slice(), curriculumVersion:3, romanMin:1, romanMax:3999,
+        allowedModes: SESSION_MODES.slice(), curriculumVersion:4, topicOrder:'path', romanMin:1, romanMax:3999,
         autoUnlockTables: false, divisionEnabled: false, accentTheme: 'purple'
       },
       facts: {}, // key -> {a,b,box,dueDate,seen,correctCount,wrongCount,correctStreak,...}
@@ -258,6 +267,8 @@
       semiSkills: {},
       curriculum: { unlockedTables: [] },
       history: {}, // date -> {attempts,correct,wrong,totalResponseMs}
+      approach: {}, // operation -> {right, wrong, as:{confused operation: count}}
+      journey: SummitJourney.normalize({}),
       streak: 0,
       lastCompletedDate: null,
       streakRecovery: null, // {date, previousStreak, completedRounds}
@@ -327,6 +338,7 @@
     if (typeof record.totalResponseMs !== 'number' || record.totalResponseMs < 0) record.totalResponseMs = 0;
     if (typeof record.timedAttemptCount !== 'number' || record.timedAttemptCount < 0) record.timedAttemptCount = 0;
     if (!record.lastPracticedDate) record.lastPracticedDate = null;
+    if (record.recent !== undefined) record.recent = String(record.recent).replace(/[^01h]/g,'').slice(-8);
   }
 
   function normalizeProfile(p){
@@ -338,7 +350,15 @@
     else if (!(p.config.curriculumVersion >= 2) && Array.isArray(p.config.allowedModes) && VERSION1_MODES.every(function(mode){return p.config.allowedModes.indexOf(mode)!==-1;})) p.config.allowedModes=SESSION_MODES.slice();
     // Version 3 adds the number-line block; plans that already train numbers to one million receive it.
     if (!(p.config.curriculumVersion >= 3) && Array.isArray(p.config.allowedModes) && p.config.allowedModes.indexOf('numbersMillion') !== -1 && p.config.allowedModes.indexOf('numberLine') === -1) p.config.allowedModes = p.config.allowedModes.concat('numberLine');
-    p.config.curriculumVersion = 3;
+    // Version 4 adds the missing grade 4 topics. Plans that already train grade 4 receive all of them; plans chosen narrower stay as they are.
+    if (!(p.config.curriculumVersion >= 4) && Array.isArray(p.config.allowedModes)){
+      var plan4 = p.config.allowedModes, trains4 = ['columnAdd','quantities'].some(function(mode){return plan4.indexOf(mode) !== -1;});
+      if (trains4) p.config.allowedModes = plan4.concat(GRADE4_CHAPTERS,'smart');
+    }
+    p.config.curriculumVersion = 4;
+    p.config.topicOrder = p.config.topicOrder === 'theme' ? 'theme' : 'path';
+    p.journey = SummitJourney.normalize(p.journey);
+    if (!p.approach || typeof p.approach !== 'object' || Array.isArray(p.approach)) p.approach = {};
     p.config.allowedModes = normalizedModes(p.config.allowedModes);
     p.config.romanMin = Math.max(1, Math.min(3999, parseInt(p.config.romanMin,10) || 1));
     p.config.romanMax = Math.max(p.config.romanMin, Math.min(3999, parseInt(p.config.romanMax,10) || 3999));
@@ -941,8 +961,9 @@
   // A round chosen by hand at the end of the previous one practises exactly this locked stage.
   var numberLineForce = null;
   // A number-line task with balloons counts as one task per balloon (one progress dot each).
-  var currentWeight = 1, currentPartial = 0;
+  var currentWeight = 1, currentPartial = 0, currentAssisted = false;
   function taskWeight(skill){
+    if (state.today.mode === 'smart') return 1;
     if (!skill || skill.kind !== 'curriculum' || skill.chapter !== 'numberLine' || ['thousand','tenThousand','hundredThousand'].indexOf(skill.type) === -1) return 1;
     return Math.max(1, Math.min(3, state.today.queue.length - state.today.index));
   }
@@ -955,6 +976,9 @@
   }
   function practiceSkillsInRange(focusTable, mode){
     if (!modeAllowed(mode || (focusTable ? 'table' : 'mixed'))) return [];
+    if (mode === 'smart') return smartUnits().reduce(function(list,unit){return list.concat(unit.skills);},[]);
+    // The mixed word problems draw from every story topic of the plan, so the way to solve them has to be chosen each time.
+    if (mode === 'wordProblems') return STORY_MODES.filter(modeAllowed).reduce(function(list,m){return list.concat(curriculum.keys(m));},curriculum.keys('stories')).map(practiceSkill);
     if (Object.prototype.hasOwnProperty.call(curriculumModes,mode)) return curriculum.keys(curriculumModes[mode]).concat(mode==='numberTheory'?curriculum.keys('divide'):[]).filter(function(key){return mode!=='numberLine'||(numberLineForce?key.split(':')[2]===numberLineForce:numberLineUnlocked(key.split(':')[2]));}).map(practiceSkill);
     if (mode === 'squares'){
       var squarePool = [];
@@ -983,6 +1007,24 @@
       }
     });
     return skills;
+  }
+
+  // One unit per topic on the learning path, in path order. Topics outside grade 4 stay voluntary.
+  function unitSkills(mode){
+    return mode === 'wordProblems' ? curriculum.keys('stories').map(practiceSkill) : practiceSkillsInRange(null, mode);
+  }
+  function smartUnits(){
+    return SmartTrainer.stages.reduce(function(list,stage){return list.concat(stage.modes);},[]).filter(modeAllowed)
+      .map(function(mode){return {mode:mode,skills:unitSkills(mode)};}).filter(function(unit){return unit.skills.length;});
+  }
+  function recordsOf(unit){return unit.skills.map(function(skill){return skill.record;});}
+  function modeOfSkill(skill){
+    if (skill.kind === 'curriculum'){
+      if (skill.chapter === 'divide') return 'numberTheory';
+      return Object.keys(curriculumModes).filter(function(mode){return curriculumModes[mode] === skill.chapter;})[0] || skill.chapter;
+    }
+    return {fact:'mixed',hundreds:'hundreds',term:'terms',riddle:'riddles',written:'written',semi:skill.mode,remainder:'remainder',
+      precedence:'precedence',bracket:'brackets',roman:'roman',square:'squares'}[skill.kind];
   }
 
   function selectDueReviews(due, size, today){
@@ -1016,6 +1058,7 @@
   function buildQueue(size, focusTable, mode){
     var today = todayStr();
     mode = SESSION_MODES.indexOf(mode) === -1 ? (focusTable ? 'table' : 'mixed') : mode;
+    if (mode === 'smart') return SmartTrainer.plan(smartUnits(), size, today).map(function(item){return item.key;});
     var pool = shuffle(practiceSkillsInRange(focusTable, mode));
     // A focused table round should cover as many different members of the
     // selected row as its configured size permits. Mixed rounds keep the
@@ -1253,12 +1296,13 @@
   }
 
   // Updates the selected operation and reports mastery/unlock transitions.
-  function applyAnswerResult(key, isCorrect, elapsedMs, learningElapsedMs){
+  function applyAnswerResult(key, isCorrect, elapsedMs, learningElapsedMs, assisted){
     var skill = practiceSkill(key);
     if (!skill) return { mastered:false, divisionUnlocked:false };
     var f = skill.record;
     if (learningElapsedMs === undefined) learningElapsedMs = elapsedMs;
     f.seen = true;
+    SmartTrainer.remember(f, !isCorrect ? '0' : assisted ? 'h' : '1');
     var today = todayStr();
     var wasMastered = f.box >= MAX_BOX - 1;
     f.lastPracticedDate = today;
@@ -1278,7 +1322,8 @@
     operationDay.totalResponseMs += elapsedMs;
     if (isCorrect){
       f.correctCount++;
-      f.correctStreak = (Number(f.correctStreak) || 0) + 1;
+      // Solved after a hint: it counts for the reward, but the task does not rise.
+      f.correctStreak = assisted ? 0 : (Number(f.correctStreak) || 0) + 1;
       day.correct++;
       operationDay.correct++;
       var jump = 1;
@@ -2148,7 +2193,7 @@
     if(arcade)arcade.beforeScreen(screen);
     el('screen-semi-intro').classList.toggle('active',screen===el('screen-semi-intro'));
     if (screen !== screenDone) clearConfetti();
-    ['screen-paper','screen-home','screen-question','screen-table-practice','screen-done','screen-stickers','screen-statistics','screen-achievements','screen-game-choice','screen-game','screen-flappy','screen-tower','screen-gravity','screen-brick','screen-snake','screen-snow','screen-runner','screen-doodle','screen-tiles','screen-maze','screen-asteroid','screen-golf','screen-grab','screen-pinball','screen-merge','screen-harbor','screen-frog','screen-chicken','screen-kiosk'].map(el).forEach(function(s){s.classList.toggle('active',s===screen);});
+    ['screen-paper','screen-home','screen-journey','screen-question','screen-table-practice','screen-done','screen-stickers','screen-statistics','screen-achievements','screen-game-choice','screen-game','screen-flappy','screen-tower','screen-gravity','screen-brick','screen-snake','screen-snow','screen-runner','screen-doodle','screen-tiles','screen-maze','screen-asteroid','screen-golf','screen-grab','screen-pinball','screen-merge','screen-harbor','screen-frog','screen-chicken','screen-kiosk'].map(el).forEach(function(s){s.classList.toggle('active',s===screen);});
     var game=[screenGame,screenFlappy,screenTower,el('screen-gravity'),el('screen-brick'),el('screen-snake'),el('screen-snow'),el('screen-runner'),el('screen-doodle'),el('screen-tiles'),el('screen-maze'),el('screen-asteroid'),el('screen-golf'),el('screen-grab'),el('screen-pinball'),el('screen-merge'),el('screen-harbor'),el('screen-frog'),el('screen-chicken'),el('screen-kiosk')].indexOf(screen)!==-1;
     gearBtn.style.display=game || screen===screenQuestion?'none':'';
     profileBtn.style.display=game || screen===screenQuestion?'none':'';
@@ -2229,7 +2274,7 @@
 
   function repeatRoundLabel(recoveryPending){
     if (recoveryPending) return 'Serie retten: zweite Runde';
-    if (Object.prototype.hasOwnProperty.call(curriculumModes,state.today.mode)) return 'Noch einmal: '+MODE_LABELS[state.today.mode];
+    if (state.today.mode === 'smart' || Object.prototype.hasOwnProperty.call(curriculumModes,state.today.mode)) return 'Noch einmal: '+MODE_LABELS[state.today.mode];
     if (state.today.mode === 'squares') return 'Noch einmal: Quadrate & Wurzeln 🔁';
     if (state.today.mode === 'roman') return 'Noch einmal: Römische Zahlen 🔁';
     if (state.today.mode === 'precedence') return 'Noch einmal: Punkt vor Strich 🔁';
@@ -2268,6 +2313,20 @@
       appendText(line,'span','topic-score-value',row.good+' von '+row.total);
       var bar=appendText(line,'span','topic-score-bar','');
       appendText(bar,'i','','').style.width=Math.round(row.rate*100)+'%';
+    });
+  }
+  // Which operation is mistaken for which, so parents know what to talk about.
+  function renderApproachStatistics(){
+    var container=el('approachStatistics'),ops=MathLessons.ops;container.textContent='';
+    var rows=Object.keys(state.approach).filter(function(k){var e=state.approach[k];return e&&(e.right+e.wrong)>0;});
+    appendText(container,'h3','','Rechenwege bei Sachaufgaben');
+    if(!rows.length){appendText(container,'p','hint','Sobald dein Kind Sachaufgaben löst, siehst du hier, welche Rechenarten es verwechselt.');return;}
+    rows.forEach(function(k){
+      var e=state.approach[k],total=e.right+e.wrong,line=appendText(container,'div','topic-score'+(e.right/total<.8?' weak':''),'');
+      appendText(line,'span','topic-score-name',ops[k]?ops[k].name:'Mehrere Schritte');appendText(line,'span','topic-score-value',e.right+' von '+total+' sofort erkannt');
+      var bar=appendText(line,'span','topic-score-bar','');appendText(bar,'i','','').style.width=Math.round(e.right/total*100)+'%';
+      var mixed=Object.keys(e.as||{}).sort(function(x,y){return e.as[y]-e.as[x];})[0];
+      if(mixed&&ops[mixed])appendText(line,'small','approach-mixed','Am häufigsten verwechselt mit '+ops[mixed].name+' ('+e.as[mixed]+'-mal).');
     });
   }
   function appendText(parent,tag,cls,value){var node=document.createElement(tag);node.className=cls||'';node.textContent=value;parent.appendChild(node);return node;}
@@ -2392,6 +2451,7 @@
   function renderCurriculumVisual(parent,visual){
     if(!visual)return;
     if(visual.kind==='balloons'){renderBalloonsFind(parent,visual);return;}
+    if(MathLessons.draw(parent,visual))return;
     if(visual.kind==='counters'||visual.kind==='blocks'){
       var table=document.createElement('table');table.className='curriculum-places';var head=document.createElement('tr'),row=document.createElement('tr');
       ['T','H','Z','E'].forEach(function(label,i){
@@ -2429,11 +2489,17 @@
   function renderCurriculumQuestion(key,exercise){
     if(exercise.column){renderColumnQuestion(key,exercise);return;}
     if(exercise.balloons==='place'){renderBalloonPlace(key,exercise);return;}
+    if(exercise.story&&!exercise.wayFound){renderStoryWay(key,exercise);return;}
     var form=el('curriculumForm'),revision=sessionRevision,controls=[],inputs=[];
     form.textContent='';form.noValidate=true;setQuestionText(exercise.prompt);questionExplanation=exercise.explanation;
     // Some generators only repeat the answer as explanation; show it once.
     if(exercise.explanation===exercise.fields.map(function(f){return f.label+': '+f.value;}).join('; ')+'.')questionExplanation='';
     renderCurriculumVisual(form,exercise.visual);
+    if(exercise.story){
+      var way=exercise.story.options.filter(function(o){return o.text===exercise.story.answer;})[0];
+      var solved=appendText(form,'p','way-solved tone-'+firstOp(way.op),'');appendText(solved,'b','','Dein Rechenweg: ');renderMathText(appendText(solved,'span','',''),way.text);
+      if(exercise.story.bar&&currentAssisted)MathLessons.draw(form,exercise.story.bar);
+    }
     // Horizontal place-value table: one digit box per column, read from left to right.
     var holder=null;
     if(exercise.placeTable){
@@ -2451,6 +2517,11 @@
       nTable={row:mid};
     }
     exercise.fields.forEach(function(field,index){
+      if(field.chips){
+        var group=appendText(form,'div','curriculum-field','');appendText(group,'span','',field.label);
+        var chips=chipGroup(group,field,function(){if(exercise.fields.length===1)form.onsubmit({preventDefault:function(){}});});
+        inputs.push(chips);controls.push(chips);return;
+      }
       var label=holder||nTable?null:appendText(form,'label','curriculum-field',field.label),input;
       if(nTable){
         if(index===2){var numberCell=appendText(nTable.row,'td','neighbor-number',curriculum.format(exercise.neighborTable.number));numberCell.setAttribute('aria-label','Zahl '+exercise.neighborTable.number);}
@@ -2482,6 +2553,7 @@
     });
     if(holder)appendText(form,'p','hint place-legend',exercise.fields.map(function(f){return (PLACE_ABBR[f.label]||f.label)+' = '+f.label;}).join(' · '));
     var check=appendText(form,'button','primary-btn','Antwort prüfen');check.type='submit';controls.push(check);
+    if(exercise.fields.length===1&&exercise.fields[0].chips)check.hidden=true;
     form.onsubmit=function(event){
       event.preventDefault();if(!answering||revision!==sessionRevision)return;
       for(var i=0;i<inputs.length;i++)if(inputs[i].value===''){feedbackText.textContent='Fülle bitte noch „'+exercise.fields[i].label+'“ aus.';inputs[i].focus();return;}
@@ -2491,6 +2563,12 @@
         return /^[0-9]+$/.test(whole)&&Number(whole)===Number(field.value);}),good=checked.every(Boolean);
       if(exercise.balloons==='find')currentPartial=checked.filter(Boolean).length;
       controls.forEach(function(c){c.disabled=true;});
+      inputs.forEach(function(input){if(input.reveal)input.reveal();});
+      if(exercise.detect){
+        var at=exercise.fields[0].options.indexOf(inputs[0].value);
+        logApproach(exercise.detect.op,good?true:firstOp(exercise.fields[0].ops[at]));
+        if(exercise.detect.bar)MathLessons.draw(form,exercise.detect.bar);
+      }
       var solution=solutionText(exercise.fields,exercise.placeTable);
       if(!good&&exercise.coach){
         var tip=curriculum.coach(exercise,inputs.map(function(input){var whole=input.value.replace(/\s/g,'');if(/^[0-9]{1,3}(\.[0-9]{3})+$/.test(whole))whole=whole.replace(/\./g,'');return /^[0-9]+$/.test(whole)?Number(whole):NaN;}));
@@ -2498,7 +2576,57 @@
       }
       onAnswer(key,good?solution:'Deine Antwort',solution,null,true,solution);
     };
-    if(inputs.length)inputs[0].focus();
+    // An open explanation comes first, the keyboard must not cover it.
+    if(inputs.length&&!inputs[0].reveal&&el('lessonPanel').hidden!==false)inputs[0].focus();
+  }
+  function firstOp(op){return String(op||'').split(',')[0];}
+  // Answers as buttons. The returned object behaves like an input: value, disabled, focus().
+  function chipGroup(parent,field,picked){
+    var box=appendText(parent,'div','chip-group'+(field.options.some(function(o){return o.length>14;})?' chip-wide':''),''),buttons=[],off=false;
+    box.setAttribute('role','group');box.setAttribute('aria-label',field.label);
+    var control={value:'',focus:function(){if(buttons[0]&&buttons[0].focus)buttons[0].focus();},
+      reveal:function(){buttons.forEach(function(b){if(b.dataset.answer===field.value)b.classList.add('correct');else if(b.dataset.answer===control.value)b.classList.add('wrong');});}};
+    Object.defineProperty(control,'disabled',{get:function(){return off;},set:function(v){off=v;buttons.forEach(function(b){b.disabled=v;});}});
+    field.options.forEach(function(option,i){
+      var op=field.ops&&firstOp(field.ops[i]),button=appendText(box,'button','chip'+(op?' way tone-'+op:''),'');
+      button.type='button';button.dataset.answer=option;button.setAttribute('aria-pressed','false');renderMathText(appendText(button,'span','',''),option);
+      button.addEventListener('click',function(){
+        if(off)return;control.value=option;
+        buttons.forEach(function(b){b.setAttribute('aria-pressed',String(b===button));});
+        picked(option);
+      });
+      buttons.push(button);
+    });
+    return control;
+  }
+  // Word problems in two steps: first the way, then the calculation. A wrong way is explained and can be corrected.
+  function renderStoryWay(key,exercise){
+    var form=el('curriculumForm'),revision=sessionRevision,story=exercise.story,pictureShown=false;
+    form.textContent='';form.noValidate=true;setQuestionText(exercise.prompt);questionExplanation=exercise.explanation;
+    form.onsubmit=function(event){event.preventDefault();};
+    renderCurriculumVisual(form,exercise.visual);
+    appendText(form,'p','way-title','Schritt 1: Welcher Rechenweg passt?');
+    var box=appendText(form,'div','chip-group way-group',''),hint;
+    function picture(){if(pictureShown||!story.bar)return;pictureShown=true;pictureButton.hidden=true;MathLessons.draw(pictureHolder,story.bar);}
+    story.options.forEach(function(option){
+      var op=firstOp(option.op),button=appendText(box,'button','chip way tone-'+op,'');button.type='button';button.dataset.answer=option.text;
+      renderMathText(appendText(button,'span','',''),option.text);
+      button.addEventListener('click',function(){
+        if(!answering||revision!==sessionRevision||button.disabled)return;
+        if(option.text===story.answer){
+          if(!currentAssisted)logApproach(story.op,true);
+          exercise.wayFound=true;saveState();renderCurriculumQuestion(key,exercise);return;
+        }
+        if(!currentAssisted)logApproach(story.op,op);
+        currentAssisted=true;button.disabled=true;button.classList.add('wrong');playWrongSound();
+        hint.textContent='';hint.className='way-hint';appendText(hint,'b','','Noch nicht. ');
+        hint.appendChild(document.createTextNode((option.op.indexOf(',')===-1&&op!==firstOp(story.op)?curriculum.operationMeaning[op]+' Das passt hier nicht. ':'')+story.clue));
+        picture();
+      });
+    });
+    hint=appendText(form,'div','','');hint.setAttribute('role','status');
+    var pictureHolder=appendText(form,'div','way-picture',''),pictureButton=appendText(form,'button','secondary-btn way-picture-btn','Zeig mir ein Bild');
+    pictureButton.type='button';pictureButton.hidden=!story.bar;pictureButton.addEventListener('click',picture);
   }
 
   // Written arithmetic on squared paper, in the Bavarian final form. The result
@@ -2776,32 +2904,170 @@
     ['semi','semiFree','semiRest'].forEach(function(mode){el(mode+'StartBtn').hidden = !modeAllowed(mode);});
     el('mixedLearning').hidden = !modeAllowed('mixed');
     el('mixedHomeDescription').textContent = state.config.divisionEnabled ? 'Mal- und Geteiltaufgaben aus deinem Lernplan.' : 'Malaufgaben aus deinem Lernplan.';
-    el('homeFeatured').hidden = el('mixedLearning').hidden;
+    el('smartLearning').hidden = !modeAllowed('smart');
+    el('homeFeatured').hidden = el('mixedLearning').hidden && el('smartLearning').hidden;
     var visibleGroups = 0;
     [
-      ['homeGroupArithmetic',['tablePracticeBtn','hundredsBtn','remainderBtn']],
+      ['homeGroupArithmetic',['tablePracticeBtn','hundredsBtn','remainderBtn','mentalBtn']],
       ['homeGroupNumbers',['numbers10000Btn','numbersMillionBtn','numberLineBtn','estimateBtn','termsBtn']],
       ['homeGroupColumn',['columnAddBtn','columnSubBtn','columnMulBtn','columnDivBtn','writtenBtn']],
       ['homeGroupMethods',['semiMultiplyBtn','semiBtn']],
       ['homeGroupSizes',['quantitiesBtn','timeBtn']],
-      ['homeGroupApplication',['wordProblemsBtn','riddlesBtn']],
+      ['homeGroupGeometry',['shapesBtn','symmetryBtn','areaBtn','cubesBtn','scaleBtn']],
+      ['homeGroupData',['dataBtn','chanceBtn','combiBtn']],
+      ['homeGroupApplication',STORY_MODES.map(function(mode){return mode+'Btn';}).concat('wordProblemsBtn')],
+      ['homeGroupPuzzles',['patternsBtn','riddlesBtn']],
       ['homeGroupExtra',['precedenceBtn','bracketsBtn','bracketSetBtn','romanBtn','squaresBtn','numberTheoryBtn']]
     ].forEach(function(group){
       var visible = group[1].some(function(id){return !el(id).hidden;});
       el(group[0]).hidden = !visible;
       if(visible)visibleGroups++;
     });
-    el('homeTopicGroups').hidden = visibleGroups === 0;
+    var byPath = state.config.topicOrder !== 'theme';
+    el('homeTopicGroups').hidden = visibleGroups === 0 || byPath;
+    el('homePath').hidden = !byPath;
+    el('orderPathBtn').setAttribute('aria-pressed',String(byPath));el('orderThemeBtn').setAttribute('aria-pressed',String(!byPath));
+    var overview = learningOverview();
+    if (byPath) renderLearningPath(overview);
+    renderSmartCard(overview);
+    renderCompanion(overview);
 
     renderSuggestions();
     showScreen(screenHome);
   }
 
+  var STATUS_TEXT={'new':'neu',learning:'im Aufbau',weak:'wackelt',secure:'sitzt'};
+  function learningOverview(){
+    var units={};smartUnits().forEach(function(unit){units[unit.mode]=SmartTrainer.status(recordsOf(unit));});
+    var stages=SmartTrainer.stages.map(function(stage){
+      var modes=stage.modes.filter(function(mode){return units[mode];}),list=modes.map(function(mode){return units[mode];});
+      var all=function(name){return list.length>0&&list.every(function(s){return s.name===name;});};
+      return {stage:stage,modes:modes,status:all('secure')?'secure':list.every(function(s){return s.name==='new';})?'new':'learning',done:list.filter(function(s){return s.name==='secure';}).length};
+    });
+    var share=SmartTrainer.progress(Object.keys(units).map(function(mode){return units[mode];})),journey=state.journey;
+    if(share>journey.peak)journey.peak=share;
+    if(!journey.day||journey.day.date!==todayStr())journey.day={date:todayStr(),start:journey.peak};
+    return {units:units,stages:stages,share:journey.peak};
+  }
+  function topicLabel(mode){return mode==='semi'?'Halbschriftlich dividieren':mode==='written'?'Division in Teilschritten':mode==='mixed'?'Kleines 1×1':MODE_LABELS[mode];}
+  function startTopic(mode){
+    if(mode==='mixed')startSession(state.today.completed,null,'mixed');
+    else if(mode==='table')tablePracticeBtn.click();
+    else el((mode==='semiFree'||mode==='semiRest'?'semi':mode)+'Btn').click();
+  }
+  function topicButton(parent,mode,status){
+    var button=appendText(parent,'button','path-topic','');button.type='button';
+    appendText(button,'span','path-topic-name',topicLabel(mode));
+    if(status)appendText(button,'small','path-status status-'+status,STATUS_TEXT[status]);
+    button.addEventListener('click',function(){startTopic(mode);});
+    return button;
+  }
+  // The three levels of semi-written division share one entry; the weakest one decides.
+  function stageTopics(parent,entry,overview){
+    var semi=entry.modes.filter(isSemiMode),semiState=['weak','learning','new','secure'].filter(function(n){return semi.some(function(m){return overview.units[m].name===n;});})[0],semiDone=false;
+    entry.modes.forEach(function(mode){
+      if(isSemiMode(mode)){if(!semiDone)topicButton(parent,'semi',semiState);semiDone=true;return;}
+      topicButton(parent,mode,overview.units[mode].name);
+      if(mode==='mixed'&&modeAllowed('table'))topicButton(parent,'table',null);
+    });
+  }
+  var openStage = null;
+  function renderLearningPath(overview){
+    var host=el('homePath');host.textContent='';
+    var current=overview.stages.filter(function(e){return e.modes.length&&e.status!=='secure';})[0];
+    if(openStage===null&&current)openStage=current.stage.id;
+    overview.stages.forEach(function(entry,i){
+      if(!entry.modes.length)return;
+      var box=appendText(host,'details','home-topic-group path-stage',''),head=appendText(box,'summary','','');
+      box.open=entry.stage.id===openStage;
+      appendText(head,'span','path-number status-'+entry.status,entry.status==='secure'?'✓':String(i+1));
+      var title=appendText(head,'h2','',entry.stage.title);appendText(title,'small','',entry.done+' von '+entry.modes.length+' sitzen');
+      stageTopics(appendText(box,'div','home-actions',''),entry,overview);
+      box.addEventListener('toggle',function(){if(box.open)openStage=entry.stage.id;else if(openStage===entry.stage.id)openStage='';});
+    });
+    var extra=PLAN_GROUPS.filter(function(g){return g.extra;})[0].modes.filter(modeAllowed);
+    if(extra.length){
+      var more=appendText(host,'details','home-topic-group path-stage',''),summary=appendText(more,'summary','','');
+      appendText(summary,'span','path-number','+');appendText(summary,'h2','','Zusatz für Neugierige');
+      var list=appendText(more,'div','home-actions','');extra.forEach(function(mode){topicButton(list,mode,null);});
+    }
+  }
+  function renderSmartCard(overview){
+    var weak=Object.keys(overview.units).filter(function(m){return overview.units[m].name==='weak';}).sort(function(x,y){return overview.units[x].rate-overview.units[y].rate;});
+    el('smartHint').textContent=weak.length?'Heute mit Extra-Training für: '+weak.slice(0,2).map(topicLabel).join(', ')+'.':'Deine Mischung für heute: Wiederholen, Wackeliges festigen, Neues entdecken.';
+    el('smartBtn').textContent=state.today.mode==='smart'&&!state.today.completed&&state.today.index>0?'Weiter üben':'Los geht’s';
+  }
+
+  // Companion and summit trail.
+  var petting = 0;
+  function practisedToday(){var h=state.history[todayStr()];return !!h&&h.correct>0;}
+  function petName(){var j=state.journey;return j.petName||(SummitJourney.pets[j.pet]||SummitJourney.pets.fox).name;}
+  function drawPet(id,mood,share){el(id).innerHTML=SummitJourney.pet(state.journey.pet||'fox',mood,Math.floor(share*8+1e-9));}
+  function petSpeech(mood){return SummitJourney.line(mood,new Date().getDate()+(mood==='cheer'?petting:0));}
+  function heightText(share){return SummitJourney.metres(share)+' m von '+SummitJourney.summit+' m';}
+  function renderCompanion(overview){
+    var j=state.journey;SummitJourney.visit(j,todayStr(),daysBetween);
+    var mood=SummitJourney.mood(j,practisedToday());
+    drawPet('homePet',mood,overview.share);
+    text('homePetName',j.pet?petName():'Dein Wanderfreund');
+    text('homePetText',j.pet?petSpeech(mood):'Such dir ein Tier aus, das mit dir auf den Gipfel wandert!');
+    el('homePet').setAttribute('aria-label',(j.pet?petName():'Wanderfreund')+' streicheln');
+    text('homeHeight',heightText(overview.share));el('homeHeightBar').style.width=Math.max(1,Math.round(overview.share*100))+'%';
+    text('journeyBtn',j.pet?'Zum Gipfelweg':'Tier aussuchen');
+  }
+  function strokePet(id,speech){
+    var share=state.journey.peak,token=++petting;
+    state.journey.missed=0;saveState();drawPet(id,'cheer',share);text(speech,petSpeech('cheer'));
+    setTimeout(function(){if(token===petting)drawPet(id,practisedToday()?'happy':'calm',share);},2400);
+  }
+  el('homePet').addEventListener('click',function(){if(!state.journey.pet)renderJourney();else strokePet('homePet','homePetText');});
+  el('journeyPet').addEventListener('click',function(){strokePet('journeyPet','journeyPetText');});
+  el('journeyBtn').addEventListener('click',function(){renderJourney();});
+  el('journeyHomeBtn').addEventListener('click',renderHome);
+  el('journeySmartBtn').addEventListener('click',function(){if(modeAllowed('smart'))startSession(state.today.completed,null,'smart');else renderHome();});
+  el('petNameInput').addEventListener('change',function(){state.journey.petName=String(el('petNameInput').value).trim().slice(0,20);saveState();renderJourney();});
+  var GEAR=[[1,'ein rotes Halstuch'],[3,'eine warme Mütze'],[5,'ein Rucksack'],[7,'ein Gipfelorden'],[8,'die goldene Gipfelfahne']];
+  function renderJourney(stageId){
+    var overview=learningOverview(),share=overview.share,j=state.journey,mood=SummitJourney.mood(j,practisedToday());
+    text('journeyHeight',heightText(share));
+    var gain=SummitJourney.metres(share)-SummitJourney.metres(j.day.start),next=GEAR.filter(function(g){return g[0]>Math.floor(share*8+1e-9);})[0];
+    text('journeySummary',(gain>0?'Heute schon '+gain+' Höhenmeter geschafft! ':'')+(next?'Bei '+SummitJourney.metres(next[0]/8)+' m wartet '+next[1]+'.':'Du stehst ganz oben. Was für eine Aussicht!'));
+    el('journeyScene').innerHTML=SummitJourney.scene(share);
+    var camps=el('journeyCamps');camps.textContent='';
+    function place(node,p){node.style.left=p[0]/SummitJourney.width*100+'%';node.style.top=p[1]/SummitJourney.height*100+'%';}
+    var active=overview.stages.filter(function(e){return e.modes.length&&(stageId?e.stage.id===stageId:e.status!=='secure');})[0]||overview.stages[0];
+    overview.stages.forEach(function(entry,i){
+      if(!entry.modes.length)return;
+      var camp=appendText(camps,'button','journey-camp status-'+entry.status,entry.status==='secure'?'✓':String(i+1));camp.type='button';place(camp,SummitJourney.at(i/8));
+      camp.setAttribute('aria-label','Lager '+(i+1)+', '+entry.stage.camp+': '+entry.stage.title+', '+entry.done+' von '+entry.modes.length+' Themen sitzen');
+      camp.setAttribute('aria-pressed',String(entry===active));
+      camp.addEventListener('click',function(){renderJourney(entry.stage.id);});
+    });
+    place(el('journeyMarker'),SummitJourney.at(share));drawPet('journeyMarker',mood==='missed'?'calm':mood,share);
+    var panel=el('journeyStage');panel.textContent='';
+    if(active&&active.modes.length){
+      appendText(panel,'h2','',active.stage.title);appendText(panel,'p','journey-camp-name','Lager '+(overview.stages.indexOf(active)+1)+' · '+active.stage.camp);
+      stageTopics(appendText(panel,'div','home-actions',''),active,overview);
+    }
+    drawPet('journeyPet',mood,share);text('journeyPetText',j.pet?petSpeech(mood):'Wer soll mit dir wandern?');
+    el('journeyPet').setAttribute('aria-label',petName()+' streicheln');
+    var choices=el('petChoices');choices.textContent='';
+    Object.keys(SummitJourney.pets).forEach(function(kind){
+      var button=appendText(choices,'button','pet-choice',''),picture=appendText(button,'span','','');button.type='button';button.setAttribute('aria-pressed',String(j.pet===kind));
+      picture.innerHTML=SummitJourney.pet(kind,'calm',0);appendText(button,'small','',SummitJourney.pets[kind].label);
+      button.addEventListener('click',function(){j.pet=kind;saveState();renderJourney(stageId);});
+    });
+    el('petNameField').hidden=!j.pet;el('petNameInput').value=j.petName;el('petNameInput').placeholder=petName();
+    el('petSettings').open=!j.pet;
+    el('journeySmartBtn').hidden=!modeAllowed('smart');
+    if(!el('screen-journey').classList.contains('active'))showScreen(el('screen-journey'));
+  }
+
   // Up to three next steps: what still wobbles, then what is new or longest ago.
-  var SUGGESTION_ORDER=['columnAdd','numbersMillion','numberLine','quantities','columnSub','time','columnMul','estimate','columnDiv'];
+  var SUGGESTION_ORDER=['storyDetect','columnAdd','numbersMillion','numberLine','quantities','columnSub','time','columnMul','estimate','columnDiv'];
   function suggestedTopics(){
     var order=SUGGESTION_ORDER.concat(GRADE4_MODES,SESSION_MODES).filter(function(mode,i,all){
-      if(all.indexOf(mode)!==i||['mixed','table','semiFree','semiRest'].indexOf(mode)!==-1)return false;
+      if(all.indexOf(mode)!==i||['mixed','table','semiFree','semiRest','smart'].indexOf(mode)!==-1)return false;
       if(mode==='semi')return ['semi','semiFree','semiRest'].some(modeAllowed);
       return modeAllowed(mode)&&!el(mode+'Btn').disabled;
     });
@@ -2838,7 +3104,7 @@
     sessionRewardUnlocks = 0;
     var selectedTable = parseInt(focusTable, 10);
     var focused = configuredTables().indexOf(selectedTable) !== -1;
-    var specialMode = Object.prototype.hasOwnProperty.call(curriculumModes,mode) || mode === 'hundreds' || mode === 'terms' || mode === 'riddles' || mode === 'written' || mode === 'remainder' || mode === 'precedence' || mode === 'brackets' || mode === 'bracketSet' || mode === 'roman' || mode === 'squares' || isSemiMode(mode);
+    var specialMode = Object.prototype.hasOwnProperty.call(curriculumModes,mode) || mode === 'smart' || mode === 'hundreds' || mode === 'terms' || mode === 'riddles' || mode === 'written' || mode === 'remainder' || mode === 'precedence' || mode === 'brackets' || mode === 'bracketSet' || mode === 'roman' || mode === 'squares' || isSemiMode(mode);
     if (bonus || focused || specialMode || state.today.mode !== requestedMode){
       state.today.focusTable = focused ? selectedTable : null;
       state.today.mode = specialMode ? mode : (focused ? 'table' : 'mixed');
@@ -2907,8 +3173,37 @@
   }
 
   function setQuestionText(value){
+    // Long texts read better small and left-aligned than as a centred headline.
+    questionText.classList.toggle('story-question', value.length > 70);
     if (value.indexOf('√') !== -1 || questionText.classList.contains('word-question')) renderMathText(questionText, value);
     else questionText.textContent = value;
+  }
+
+  // Short explanation above the task. It opens by itself where it helps: a new topic in a smart round,
+  // or a topic that went wrong twice. Reading it never costs anything.
+  var lessonNeeded = false, lessonShown = {}, lessonKey = '';
+  function lessonFor(skill){
+    return skill.kind === 'curriculum' ? skill.chapter : {fact:'mixed',term:'terms',riddle:'riddles',semi:'divide'}[skill.kind] || skill.kind;
+  }
+  function openLesson(open){
+    if (open) MathLessons.render(el('lessonPanel'), lessonKey);
+    el('lessonPanel').hidden = !open;
+    el('lessonToggle').setAttribute('aria-expanded', String(!!open));
+    el('lessonToggle').textContent = open ? 'Erklärung schließen' : 'Erklär mir das';
+    el('lessonToggle').classList.remove('attention');
+  }
+  function setupLesson(skill){
+    questionText.classList.remove('story-question');
+    lessonKey = lessonFor(skill);
+    var known = !!MathLessons.lessons[lessonKey], recent = String(skill.record.recent || '');
+    el('lessonBox').hidden = !known;
+    if (!known) return;
+    var first = state.today.mode === 'smart' && !skill.record.seen && !unitSkills(modeOfSkill(skill)).some(function(s){return s.record.seen;});
+    var stuck = /00$/.test(recent) || lessonNeeded && (state.today.requeueCounts || {})[skill.key] > 0;
+    lessonNeeded = false;
+    var open = (first || stuck) && !lessonShown[lessonKey + sessionRevision];
+    if (open) lessonShown[lessonKey + sessionRevision] = true;
+    openLesson(open);
   }
 
   function renderQuestion(){
@@ -2922,7 +3217,7 @@
     answering = true;
     var key = state.today.queue[state.today.index];
     var skill = practiceSkill(key);
-    currentWeight = taskWeight(skill);currentPartial = 0;
+    currentWeight = taskWeight(skill);currentPartial = 0;currentAssisted = false;
     renderProgressDots();
     if (!skill){
       state.today.index++;
@@ -2932,6 +3227,7 @@
     }
     screenQuestion.classList.toggle('roman-mode',skill.kind === 'roman');
     screenQuestion.classList.toggle('semi-mode',skill.kind === 'semi');
+    setupLesson(skill);
     var f = skill.fact;
     var gapTask = false;
     var gen, fmt, placeholder;
@@ -3469,7 +3765,7 @@
     });
     choicesWrap.querySelectorAll('.key-btn').forEach(function(b){ b.classList.add('locked'); });
 
-    var answerResult = applyAnswerResult(key, isCorrect, elapsed, learningElapsed);
+    var answerResult = applyAnswerResult(key, isCorrect, elapsed, learningElapsed, currentAssisted);
     var newlyMastered = answerResult.mastered;
 
     if (isCorrect){
@@ -3491,6 +3787,7 @@
       }
       feedbackText.className = 'feedback good';
       if (answerNote) feedbackText.textContent += ' ' + answerNote;
+      if (currentAssisted) feedbackText.textContent += ' Beim nächsten Mal findest du auch den Rechenweg allein.';
     } else {
       playWrongSound();
       var prefix = BAD_MESSAGES_PREFIX[Math.floor(Math.random() * BAD_MESSAGES_PREFIX.length)];
@@ -3501,8 +3798,11 @@
       var rq = state.today.requeueCounts = state.today.requeueCounts || {};
       if ((rq[key] || 0) < 2){
         rq[key] = (rq[key] || 0) + 1;
-        enqueueRetry(key);
+        var basis = state.today.mode === 'smart' && rq[key] === 2 ? basisTask(key) : null;
+        enqueueRetry(basis || key);
       }
+      lessonNeeded = true;
+      el('lessonToggle').classList.add('attention');
     }
 
     if (questionExplanation) feedbackText.textContent += ' ' + questionExplanation;
@@ -3512,7 +3812,7 @@
     state.today.index += currentWeight;currentWeight = 1;currentPartial = 0;
     saveState();
 
-    logTopic(state.today.mode, isCorrect);
+    logTopic(state.today.mode === 'smart' ? modeOfSkill(practiceSkill(key)) : state.today.mode, isCorrect);
     var answerRevision = sessionRevision,feedbackToken = ++answerFeedbackToken;
     var hold = !isCorrect || !!answerNote;
     answerNote = '';
@@ -3526,6 +3826,25 @@
       setTimeout(function(){
         if (answerRevision === sessionRevision && feedbackToken === answerFeedbackToken) renderQuestion();
       }, questionExplanation ? 4500 : (newlyMastered ? 2400 : CORRECT_ADVANCE_DELAY_MS));
+    }
+  }
+
+  // A task that failed twice in a smart round: step back to the topic it builds on.
+  function basisTask(key){
+    var mode = SmartTrainer.basis[modeOfSkill(practiceSkill(key))];
+    if (!mode || !modeAllowed(mode)) return null;
+    var queue = state.today.queue, skills = shuffle(unitSkills(mode)).filter(function(skill){return queue.indexOf(skill.key) === -1;});
+    skills.sort(function(x,y){return SmartTrainer.score(y.record) - SmartTrainer.score(x.record);});
+    return skills.length ? skills[0].key : null;
+  }
+  // Which operation was needed, and what was chosen instead.
+  function logApproach(needed, chosen){
+    if (!MathLessons.ops[needed]) needed = 'steps';
+    var entry = state.approach[needed] || (state.approach[needed] = {right:0, wrong:0, as:{}});
+    if (needed === chosen || chosen === true) entry.right++;
+    else {
+      entry.wrong++;
+      if (MathLessons.ops[chosen]) entry.as[chosen] = (entry.as[chosen] || 0) + 1;
     }
   }
 
@@ -3636,6 +3955,11 @@
       doneSubtitle.textContent = { squares:'Quadrate und Wurzeln geübt! 🌟', roman:'Römische Zahlen geübt! 🌟', precedence:'Punkt vor Strich geübt! 🌟', brackets:'Klammern verstanden! 🌟', bracketSet:'Klammern gesetzt! 🌟', remainder:'Division mit Rest geübt! 🌟', hundreds:'Rechnen mit 100ern geschafft! 🌟',
         terms:'Rechenbegriffe geübt! 🌟', riddles:'Zahlenrätsel gelöst! 🌟', written:'Schriftlich dividiert! 🌟',semi:'Halbschriftlich dividiert! 🌟',semiFree:'Deinen eigenen Rechenweg gefunden! 🌟',semiRest:'Mit Rest dividiert! 🌟' }[state.today.mode];
     }
+    if (state.today.mode === 'smart' && !recoveryPending && !streakRecovered) doneSubtitle.textContent = 'Genau die richtige Mischung für dich! 🌟';
+    var before = state.journey.peak, climbed = learningOverview().share, gained = SummitJourney.metres(climbed) - SummitJourney.metres(Math.min(before, state.journey.day.start));
+    state.journey.missed = 0;saveState();
+    drawPet('donePet','happy',climbed);
+    text('doneHeight', gained > 0 ? 'Heute ' + gained + ' Höhenmeter geklettert!' : 'Ihr seid auf ' + SummitJourney.metres(climbed) + ' m.');
     doneCorrectVal.textContent = state.today.correct + "/" + state.today.queue.length;
     doneRewardGameBtn.style.display = state.reward.availablePlays > 0 ? 'block' : 'none';
     doneRewardGameBtn.style.marginBottom = state.reward.availablePlays > 0 ? '12px' : '';
@@ -3700,7 +4024,10 @@
   document.addEventListener('touchcancel',function(){edgeBackTouch=null;},{passive:true});
 
   bonusBtn.addEventListener('click', function(){ startSession(true, null); });
-  ['semiMultiply','numbers10000','wordProblems','numberTheory','columnAdd','columnSub','columnMul','columnDiv','quantities','time','numbersMillion','numberLine','estimate'].forEach(function(mode){el(mode+'Btn').addEventListener('click',function(){startSession(state.today.completed,null,mode);});});
+  ['semiMultiply','numbers10000','wordProblems','numberTheory','columnAdd','columnSub','columnMul','columnDiv','quantities','time','numbersMillion','numberLine','estimate'].concat(GRADE4_CHAPTERS,'smart').forEach(function(mode){el(mode+'Btn').addEventListener('click',function(){startSession(state.today.completed,null,mode);});});
+  el('lessonToggle').addEventListener('click',function(){openLesson(el('lessonPanel').hidden);});
+  ['path','theme'].forEach(function(order){el(order==='path'?'orderPathBtn':'orderThemeBtn').addEventListener('click',function(){state.config.topicOrder=order;saveState();renderHome();});});
+  el('doneJourneyBtn').addEventListener('click',function(){renderJourney();});
   doneBonusBtn.addEventListener('click', function(){ startSession(true, state.today.focusTable, state.today.mode); });
   doneNextStageBtn.addEventListener('click', function(){
     var stage = doneNextStageBtn.dataset.stage;
@@ -4120,7 +4447,7 @@
   }
 
   function renderLearningDashboard(){
-    renderCurriculumStatistics();
+    renderCurriculumStatistics();renderApproachStatistics();
     var today = todayStr();
     var pool = factsInRange().map(function(f){
       return practiceSkill(dashboardOperation === 'divide' ? divisionSkillKey(f.a, f.b) : factKey(f.a, f.b));
@@ -4268,7 +4595,10 @@
     numbers10000:'Stellenwerte, Zahlenstrahl (Einstieg)',numbersMillion:'Stellenwerte, Ergänzen, Ordnen',numberLine:'Luftballons am Zahlenstrahl finden und setzen',estimate:'Runden, Fehler finden, Probe',terms:'Summe, Differenz und Co.',
     columnAdd:'Kästchenform mit Übertrag',columnSub:'Abziehverfahren mit Entbündeln',columnMul:'Ein- und zweistellige Malnehmer',columnDiv:'Teiler bis 10, auch mit Rest',written:'Hunderter, Zehner, Einer einzeln',
     semiMultiply:'In Teilschritten malnehmen',semi:'Mit vorgeschlagenen Anteilen',semiFree:'Anteile selbst wählen',semiRest:'Anteile wählen, Rest angeben',
-    quantities:'m, kg, l, €, Komma, ½ und ¼',time:'Uhrzeiten und Dauer',wordProblems:'Textaufgaben',riddles:'Gesuchte Zahl finden',
+    quantities:'m, kg, l, €, Komma, ½ und ¼',time:'Uhrzeiten und Dauer',wordProblems:'Alle Arten durcheinander',smart:'Wählt Aufgaben nach dem Lernstand aus',mental:'Schlau rechnen, Rechenweg wählen',patterns:'Päckchen, Umkehraufgaben, ANNA-Zahlen',
+    shapes:'Flächen, Körper, Würfelnetze',symmetry:'Spiegeln, Vergrößern, Muster',area:'Außen herum oder innen drin',cubes:'Baupläne, Einheitswürfel',scale:'Pläne lesen, Strecken umrechnen',
+    data:'Säulen, Tabellen, Fahrpläne',chance:'Sicher, möglich, unmöglich',combi:'Wie viele Möglichkeiten?',storyDetect:'Nur den Rechenweg finden',storyPlus:'Zusammen, weg, Unterschied',storyTimes:'Gruppen, Verteilen, Rest',
+    storyMoney:'Preise, Rückgeld, Sparen',storyTime:'Anfang, Ende, Dauer',storySize:'Meter, Kilogramm, Liter',storyGeo:'Zaun, Fliesen, Schatzkarte',storyData:'Diagramm, Fahrplan, Glück',storyMulti:'Mehrere Schritte, Fallen, rückwärts',riddles:'Gesuchte Zahl finden',
     precedence:'Gymnasium Klasse 5',brackets:'Gymnasium Klasse 5',bracketSet:'Gymnasium Klasse 5',roman:'Zahlenbereich unter „Üben“',squares:'Weiterführend',numberTheory:'Mit Primzahlen und Quersumme'};
   function sameModes(a,b){return a.length === b.length && a.every(function(mode){return b.indexOf(mode) !== -1;});}
   function planPresetModes(level){

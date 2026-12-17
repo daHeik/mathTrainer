@@ -11,8 +11,8 @@
 <title>1×1 Trainer</title>
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="styles.css?v=101">
-<link rel="stylesheet" href="arcade/arcade.css?v=101">
+<link rel="stylesheet" href="styles.css?v=102">
+<link rel="stylesheet" href="arcade/arcade.css?v=102">
 </head>
 <body>
 
@@ -32,7 +32,22 @@
       </div></div>
       <p class="home-backup-hint" id="homeBackupHint" hidden>Für Eltern: Der Lernstand liegt nur auf diesem Gerät. Bitte im Elternbereich ein Backup speichern.</p>
 
-      <div class="home-featured single-feature" id="homeFeatured">
+      <section class="companion" aria-labelledby="homePetName">
+        <button class="companion-pet" id="homePet" type="button" aria-label="Wanderfreund streicheln"></button>
+        <div class="companion-text">
+          <h2 id="homePetName">Dein Wanderfreund</h2>
+          <p class="companion-speech" id="homePetText" role="status"></p>
+          <div class="height-bar" aria-hidden="true"><i id="homeHeightBar"></i></div>
+          <div class="companion-foot"><span id="homeHeight"></span><button class="secondary-btn" id="journeyBtn" type="button">Zum Gipfelweg</button></div>
+        </div>
+      </section>
+
+      <div class="home-featured" id="homeFeatured">
+        <section class="home-feature smart-feature" id="smartLearning" aria-labelledby="smartHomeTitle">
+          <h2 id="smartHomeTitle"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="icons.svg#check"/></svg> Schlau üben</h2>
+          <p id="smartHint"></p>
+          <button class="primary-btn" id="smartBtn" type="button">Los geht’s</button>
+        </section>
         <section class="home-feature" id="mixedLearning" aria-labelledby="mixedHomeTitle">
           <h2 id="mixedHomeTitle"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="icons.svg#play"/></svg> Deine 1×1-Runde</h2>
           <p id="mixedHomeDescription">Malaufgaben aus deinem Lernplan.</p>
@@ -51,7 +66,9 @@
         <h2 id="suggestionTitle">Vorschläge für dich</h2>
         <div class="suggestion-list" id="suggestionList"></div>
       </section>
-      <h2 class="home-all-title">Alle Themen</h2>
+      <div class="home-all-head"><h2 class="home-all-title">Alle Themen</h2>
+        <div class="order-switch" role="group" aria-label="Themen sortieren"><button type="button" id="orderPathBtn" aria-pressed="true">Lernweg</button><button type="button" id="orderThemeBtn" aria-pressed="false">Themen</button></div></div>
+      <div class="home-topic-groups" id="homePath"></div>
       <div class="home-topic-groups" id="homeTopicGroups">
         <details class="home-topic-group" id="homeGroupArithmetic">
           <summary><h2 id="homeTitleArithmetic"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="icons.svg#cards"/></svg> Einmaleins &amp; Kopfrechnen</h2></summary>
@@ -59,6 +76,7 @@
             <button class="secondary-btn" id="tablePracticeBtn">Einzelne Zahlenreihen</button>
             <button class="secondary-btn" id="hundredsBtn">Rechnen mit 100ern</button>
             <button class="secondary-btn" id="remainderBtn">Division mit Rest</button>
+            <button class="secondary-btn" id="mentalBtn">Kopfrechnen plus und minus</button>
           </div>
         </details>
         <details class="home-topic-group" id="homeGroupNumbers">
@@ -95,10 +113,43 @@
             <button class="secondary-btn" id="timeBtn">Zeit und Zeitspannen</button>
           </div>
         </details>
-        <details class="home-topic-group" id="homeGroupApplication">
-          <summary><h2 id="homeTitleApplication"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="icons.svg#chat"/></svg> Sachaufgaben &amp; Knobeln</h2></summary>
+        <details class="home-topic-group" id="homeGroupGeometry">
+          <summary><h2 id="homeTitleGeometry"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="icons.svg#cards"/></svg> Geometrie</h2></summary>
           <div class="home-actions">
-            <button class="secondary-btn" id="wordProblemsBtn">Sachaufgaben</button>
+            <button class="secondary-btn" id="shapesBtn">Formen und Körper</button>
+            <button class="secondary-btn" id="symmetryBtn">Symmetrie und Muster</button>
+            <button class="secondary-btn" id="areaBtn">Umfang und Flächeninhalt</button>
+            <button class="secondary-btn" id="cubesBtn">Würfelgebäude und Rauminhalt</button>
+            <button class="secondary-btn" id="scaleBtn">Maßstab und Pläne</button>
+          </div>
+        </details>
+        <details class="home-topic-group" id="homeGroupData">
+          <summary><h2 id="homeTitleData"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="icons.svg#book"/></svg> Daten &amp; Zufall</h2></summary>
+          <div class="home-actions">
+            <button class="secondary-btn" id="dataBtn">Tabellen, Diagramme, Fahrpläne</button>
+            <button class="secondary-btn" id="chanceBtn">Zufall und Wahrscheinlichkeit</button>
+            <button class="secondary-btn" id="combiBtn">Kombinieren</button>
+          </div>
+        </details>
+        <details class="home-topic-group" id="homeGroupApplication">
+          <summary><h2 id="homeTitleApplication"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="icons.svg#chat"/></svg> Sachaufgaben</h2></summary>
+          <div class="home-actions">
+            <button class="secondary-btn" id="storyDetectBtn">Rechenweg-Detektiv</button>
+            <button class="secondary-btn" id="storyPlusBtn">Plus und minus</button>
+            <button class="secondary-btn" id="storyTimesBtn">Mal und geteilt</button>
+            <button class="secondary-btn" id="storyMoneyBtn">Geld</button>
+            <button class="secondary-btn" id="storyTimeBtn">Zeit</button>
+            <button class="secondary-btn" id="storySizeBtn">Längen, Gewichte, Liter</button>
+            <button class="secondary-btn" id="storyGeoBtn">Geometrie</button>
+            <button class="secondary-btn" id="storyDataBtn">Daten und Zufall</button>
+            <button class="secondary-btn" id="storyMultiBtn">Knifflige Aufgaben</button>
+            <button class="secondary-btn" id="wordProblemsBtn">Alles gemischt</button>
+          </div>
+        </details>
+        <details class="home-topic-group" id="homeGroupPuzzles">
+          <summary><h2 id="homeTitlePuzzles"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="icons.svg#retry"/></svg> Knobeln</h2></summary>
+          <div class="home-actions">
+            <button class="secondary-btn" id="patternsBtn">Muster und Platzhalter</button>
             <button class="secondary-btn" id="riddlesBtn">Zahlenrätsel lösen</button>
           </div>
         </details>
@@ -115,7 +166,7 @@
         </details>
       </div>
       <button class="secondary-btn paper-entry" id="openPaper" type="button">Leeres Blatt</button>
-      <p class="app-version" id="appVersion">Version 101</p>
+      <p class="app-version" id="appVersion">Version 102</p>
     </div>
 
     <div class="screen" id="screen-paper">
@@ -194,10 +245,34 @@
       <button class="secondary-btn" id="tablePracticeBackBtn">Zurück <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="icons.svg#home"/></svg></button>
     </div>
 
+    <!-- SUMMIT TRAIL -->
+    <div class="screen journey-screen" id="screen-journey">
+      <h1>Dein Gipfelweg</h1>
+      <p class="journey-height" id="journeyHeight"></p>
+      <p class="subtitle" id="journeySummary"></p>
+      <div class="journey-layout">
+        <div class="journey-map"><div id="journeyScene"></div><div id="journeyCamps"></div><div class="journey-marker" id="journeyMarker" aria-hidden="true"></div></div>
+        <div class="journey-side">
+          <section class="journey-stage" id="journeyStage" aria-live="polite"></section>
+          <section class="journey-friend">
+            <button class="companion-pet" id="journeyPet" type="button" aria-label="Wanderfreund streicheln"></button>
+            <p class="companion-speech" id="journeyPetText" role="status"></p>
+          </section>
+          <button class="primary-btn" id="journeySmartBtn" type="button">Weiter klettern</button>
+          <details class="pet-settings" id="petSettings"><summary>Wanderfreund ändern</summary>
+            <div class="pet-choices" id="petChoices" role="group" aria-label="Tier aussuchen"></div>
+            <label class="curriculum-field" id="petNameField">Name<input type="text" id="petNameInput" maxlength="20" autocomplete="off"></label>
+          </details>
+        </div>
+      </div>
+      <button class="secondary-btn" id="journeyHomeBtn" type="button">Zurück zum Lernen</button>
+    </div>
+
     <!-- QUESTION SCREEN -->
     <div class="screen" id="screen-question">
 
       <div class="progress-dots" id="progressDots"></div>
+      <div class="lesson-box" id="lessonBox" hidden><button class="lesson-toggle" id="lessonToggle" type="button" aria-expanded="false" aria-controls="lessonPanel">Erklär mir das</button><div class="lesson-panel" id="lessonPanel" hidden></div></div>
       <p class="written-hint" id="precedenceHint" hidden>Klammer vor Punkt vor Strich. Bei gleichem Rang rechnest du von links nach rechts.</p>
       <p class="written-hint" id="bracketHint" hidden>Rechne bei verschachtelten Klammern zuerst ganz innen. Danach arbeitest du dich nach außen vor.</p>
       <div class="question" id="questionText">7 · 8</div>
@@ -241,6 +316,7 @@
           <div class="lbl">Richtig</div>
         </div>
       </div>
+      <div class="done-journey"><div class="done-pet" id="donePet" aria-hidden="true"></div><div><p id="doneHeight"></p><button class="secondary-btn" id="doneJourneyBtn" type="button">Gipfelweg ansehen</button></div></div>
       <p class="subtitle" id="doneReward" style="display:none; margin:0 0 20px;"></p>
       <button class="secondary-btn" id="doneRewardGameBtn" style="display:none;">Belohnungsspiel wählen <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="icons.svg#game"/></svg></button>
       <button class="primary-btn" id="doneBonusBtn">Noch einmal <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="icons.svg#retry"/></svg></button>
@@ -707,7 +783,7 @@
 
     <section class="admin-tab-panel" id="adminPanelOverview" role="tabpanel"
              aria-labelledby="adminTabOverview" tabindex="0" hidden>
-      <div id="curriculumStatistics"></div>
+      <div id="curriculumStatistics"></div><div id="approachStatistics"></div>
       <details class="fact-overview"><summary>Einmaleins im Detail</summary>
       <div class="operation-switch" id="operationSwitch" role="group" aria-label="Rechenart auswählen">
         <button type="button" class="active" data-operation="multiply" aria-pressed="true">Multiplikation ·</button>
@@ -885,15 +961,19 @@
 
 <div class="storage-notice" id="storageNotice" role="alert" hidden></div>
 
-<script src="arcade/records.js?v=101"></script>
-<script src="arcade/arcade-extra.js?v=101"></script>
-<script src="arcade/frog-punch.js?v=101"></script>
-<script src="arcade/chicken-shooter.js?v=101"></script>
-<script src="curriculum.js?v=101"></script>
-<script src="blank-paper.js?v=101"></script>
-<script src="arcade/kiosk.js?v=101"></script>
-<script src="arcade/kiosk-art.js?v=101"></script>
-<script src="arcade/runtime.js?v=101"></script>
-<script src="app.js?v=101"></script>
+<script src="arcade/records.js?v=102"></script>
+<script src="arcade/arcade-extra.js?v=102"></script>
+<script src="arcade/frog-punch.js?v=102"></script>
+<script src="arcade/chicken-shooter.js?v=102"></script>
+<script src="curriculum.js?v=102"></script>
+<script src="grade4.js?v=102"></script>
+<script src="lessons.js?v=102"></script>
+<script src="adaptive.js?v=102"></script>
+<script src="journey.js?v=102"></script>
+<script src="blank-paper.js?v=102"></script>
+<script src="arcade/kiosk.js?v=102"></script>
+<script src="arcade/kiosk-art.js?v=102"></script>
+<script src="arcade/runtime.js?v=102"></script>
+<script src="app.js?v=102"></script>
 </body>
 </html>

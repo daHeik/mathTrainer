@@ -7,7 +7,8 @@ var path = require('path');
 var ROOT = path.join(__dirname, '..');
 function read(file){ return fs.readFileSync(path.join(ROOT, file), 'utf8'); }
 
-var EXPORTS = 'state:function(){return state;},root:function(){return root;},save:saveState,' +
+var EXPORTS = 'normalizeProfile:normalizeProfile,defaultProfile:defaultProfile,renderHome:renderHome,renderCurriculum:renderCurriculumQuestion,' +
+  'state:function(){return state;},root:function(){return root;},save:saveState,' +
   'start:startArcadeGame,begin:beginArcadeAttempt,lose:loseArcadeAttempt,engine:extraArcade,drawGame:drawArcadeGame,games:arcadeGames,' +
   'startDino:startRewardGame,startFlappy:startFlappyGame,startTower:startTowerGame,startGravity:startGravityGame,' +
   'classic:function(){return {dino:rewardGame,flappy:flappyGame,tower:towerGame,gravity:gravityGame};},' +

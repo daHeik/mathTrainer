@@ -21,6 +21,15 @@
   };
   // The six older chapters use their own generator below.
   var baseChapters=['terms','multiply','divide','rest','numbers','stories'];
+  // grade4.js adds chapters and types here. Its generator answers first; null falls back to the one in this file.
+  var extensions={};
+  function extend(added,generator){
+    Object.keys(added).forEach(function(c){
+      if(!chapters[c])chapters[c]=added[c];
+      else added[c].types.forEach(function(t){if(chapters[c].types.indexOf(t)===-1)chapters[c].types.push(t);});
+      extensions[c]=generator;
+    });
+  }
   function number(a,b){return a+Math.floor(Math.random()*(b-a+1));}
   function pick(a){return a[number(0,a.length-1)];}
   function digitSum(n){return String(n).split('').reduce(function(s,d){return s+Number(d);},0);}
@@ -306,6 +315,7 @@
   // options.balloons (1..3): how many balloons a number-line task carries; each one counts as one task of the round.
   function question(chapter,type,options){
     if(!chapters[chapter] || chapters[chapter].types.indexOf(type) === -1)return null;
+    if(extensions[chapter]){var extended=extensions[chapter](chapter,type,options);if(extended)return extended;}
     if(baseChapters.indexOf(chapter)===-1)return gradeFour(chapter,type,options);
     var a=number(2,9),b=number(12,99),n=number(1000,9999),d=number(2,10),q=number(12,99),r=number(0,d-1);
     var prompt='',fields=[],explanation='',visual=null,placeTable=false;
@@ -374,5 +384,5 @@
     if(!explanation)explanation=fields.map(function(f){return f.label+': '+f.value;}).join('; ')+'.';
     return {prompt:prompt,fields:fields,explanation:explanation,visual:visual,placeTable:placeTable};
   }
-  root.TestCurriculum={coach:coach,chapters:chapters,baseChapters:baseChapters,divisionSteps:divisionSteps,format:show,retiredKeys:retiredKeys,keys:keys,allKeys:allKeys,question:question,word:word};
+  root.TestCurriculum={extend:extend,tools:{number:number,pick:pick,comma:comma,clock:clock,show:show,digitSum:digitSum},coach:coach,chapters:chapters,baseChapters:baseChapters,divisionSteps:divisionSteps,format:show,retiredKeys:retiredKeys,keys:keys,allKeys:allKeys,question:question,word:word};
 })(typeof window !== 'undefined' ? window : globalThis);
