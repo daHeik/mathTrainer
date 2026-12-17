@@ -311,7 +311,7 @@ test('the tap right after a crash does not restart (retry card)',function(){
     app.clock.now+=700;action();assert(game().running,kind+' continues on a later tap');
   });
 });
-test('Pac-Man starts on a tap',function(){
+test('Käsejagd starts on a tap',function(){
   var app=boot();app.api.startArcadeGame('maze',true);press(app,'mazeWrap',240,320);
   assert(app.api.games().arcade.maze.running);
 });
@@ -365,7 +365,7 @@ test('touch devices get no keyboard instructions',function(){
   var keys=/Leertaste|Pfeiltaste|Am Rechner|Tastatur|N wechselt/,app=boot();app.api.state().reward.availablePlays=3;
   var touch=overlayTexts(app);
   Object.keys(touch).forEach(function(kind){assert(!keys.test(touch[kind]),kind+': '+touch[kind]);});
-  assert(/Tippe/.test(touch.maze),'Pac-Man says how to start');
+  assert(/Tippe/.test(touch.maze),'Käsejagd says how to start');
   assert(/lass/i.test(touch.snow),'snowboard says to let go');
   var mouse=boot({matchMedia:function(q){return {matches:/pointer:fine/.test(q)};}});mouse.api.state().reward.availablePlays=3;
   var desk=overlayTexts(mouse);

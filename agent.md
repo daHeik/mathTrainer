@@ -206,7 +206,7 @@ mist and a slow distant lightning silhouette each 18s, never full-screen flashes
 Honor prefers-reduced-motion in seasonal scenery. Cleo food is `pumpkin`, drawn
 by `drawSnakePumpkin`; keep bomb outlines and snow HUD legible on dark skies.
 This art is a mathServer extension beyond the original Vocabulator UI 32 port.
-Doodle Jump, 2048, Pac-Man and Asteroids plus colored SVG icons were ported
+Wolkenhüpfer, 2048, Käsejagd and Meteorflug plus colored SVG icons were ported
 from Vocabulator `50f8292` (UI 35, MIT), including harder reachable Doodle
 platforms and long-press control fixes. There are now twelve games.
 `VocabArcade.create()` in arcade-extra.js plugs into the shared lifecycle;
@@ -223,7 +223,7 @@ Do not replace existing mathServer Halloween/physics changes when syncing.
 Run `node tests/arcade-extra.test.js` alongside learning-modes/offline tests;
 it checks 2048 merge rules, reachable Doodle routes, maze connectivity/power
 and inertial Asteroid collisions. Integration tests cover all twelve rewards.
-Asteroids finger-following controls synced from Vocabulator `117ea0c`
+Meteorflug finger-following controls synced from Vocabulator `117ea0c`
 (implementation `3e37848`): `touchTarget` aims and adds thrust without replacing
 velocity. Map pointer X/Y through canvas contain-letterboxing. First pointer
 owns the target; release/cancel/lost capture, pause, recovery and resize clear

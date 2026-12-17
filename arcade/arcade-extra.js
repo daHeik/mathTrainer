@@ -223,15 +223,19 @@
     }
     function drawDoodle(s){
       var c=s.ctx,h=viewHeight(s),xmas=xmasOn();
-      if(xmas)drawDoodleXmasSky(s,c,h);else{sky(s,'#685d96','#ead8b4');c.strokeStyle='rgba(255,255,255,.12)';c.lineWidth=1;
-      for(var x=0;x<480;x+=24){c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke();}
-      for(var y=(-s.cameraY%24+24)%24;y<h;y+=24){c.beginPath();c.moveTo(0,y);c.lineTo(480,y);c.stroke();}}
+      if(xmas)drawDoodleXmasSky(s,c,h);else{sky(s,'#4f8fd6','#cdeafd');
+      // Clouds drift past more slowly than the platforms.
+      for(var n=0;n<6;n++){var cx=(n*173+40)%480,cy=((n*211-s.cameraY*.35)%(h+80)+h+80)%(h+80)-40,z=.7+n%3*.22;c.globalAlpha=.75;oval(c,cx,cy,38*z,15*z,'#fff');dot(c,cx-14*z,cy-8*z,14*z,'#fff');dot(c,cx+10*z,cy-12*z,18*z,'#fff');c.globalAlpha=1;}}
       s.platforms.forEach(function(p){if(p.broken)return;var y=p.y-s.cameraY;if(y<-20||y>h)return;if(xmas){drawDoodleXmasPlatform(c,p,y,s.elapsed);return;}round(c,p.x,y,p.w,13,5,p.type==='crumb'?'#b28169':p.type==='moving'?'#64bfda':'#8ecd8b');round(c,p.x+3,y+2,p.w-6,3,1,'#e9f4bd');
         if(p.type==='spring'){c.strokeStyle='#f1ca7c';c.lineWidth=3;c.beginPath();c.moveTo(p.x+25,y);for(var k=0;k<5;k++)c.lineTo(p.x+25+(k%2?14:0),y-3-k*3);c.stroke();}if(p.type==='crumb'){c.strokeStyle='#644761';c.beginPath();c.moveTo(p.x+20,y);c.lineTo(p.x+27,y+7);c.lineTo(p.x+22,y+13);c.stroke();}});
       s.coins.forEach(function(p){if(xmas){xm.star(c,p.x,p.y-s.cameraY,11,'#e8b65a',.32,8);xm.star(c,p.x,p.y-s.cameraY,7,'#ffe3a1',.3,4);dot(c,p.x,p.y-s.cameraY,2,'#d23c4b');return;}dot(c,p.x,p.y-s.cameraY,8,'#ffd266');text(c,'★',p.x,p.y-s.cameraY+4,11,'#a36b35');});
       var p=s.player,y=p.y-s.cameraY,bob=s.running?Math.sin(s.elapsed*12)*2:0;
-      [-480,0,480].forEach(function(offset){var x=p.x+offset;if(x<-30||x>510)return;c.save();c.translate(x,y);c.strokeStyle='#42334e';c.lineWidth=4;c.lineCap='round';c.beginPath();c.moveTo(-7,27);c.lineTo(-10,35);c.moveTo(7,27);c.lineTo(11,35);c.stroke();
-        round(c,-17,2,34,29,12,'#b8d780');dot(c,-6,12,5,'#fff8de');dot(c,7,12,5,'#fff8de');dot(c,-5+s.axis,12,2,'#343749');dot(c,8+s.axis,12,2,'#343749');c.strokeStyle='#4b6047';c.lineWidth=2;c.beginPath();c.arc(1,19,5,0,Math.PI);c.stroke();var season=host.season?host.season():null;if(season==='halloween'){path(c,[[-20,4],[0,-18+bob],[16,4]],'#674979');round(c,-22,2,42,4,2,'#efa957');}else if(season==='christmas'){path(c,[[-18,3],[2,-17+bob],[21,-2]],'#cf4e63');round(c,-19,0,38,6,3,'#fff4df');dot(c,21,-2,5,'#fff4df');}c.restore();});
+      [-480,0,480].forEach(function(offset){var x=p.x+offset;if(x<-30||x>510)return;c.save();c.translate(x,y);var lift=p.vy<0?3:-1;
+        oval(c,-9,33,8,4,'#f4e9e1');oval(c,9,33,8,4,'#f4e9e1');dot(c,-15,23,6,'#fff');
+        [-1,1].forEach(function(side){c.save();c.translate(side*8,4);c.rotate(side*(.16+lift*.04)-s.axis*.12);oval(c,0,-12+bob*.5,5.5,14,'#f4e9e1');oval(c,0,-11+bob*.5,2.6,9,'#f0a9b8');c.restore();});
+        oval(c,0,17,16,17,'#f4e9e1');oval(c,0,24,9,8,'#fff');dot(c,-6+s.axis,12,2.6,'#343749');dot(c,6+s.axis,12,2.6,'#343749');dot(c,s.axis,18,2.4,'#e5758c');
+        c.strokeStyle='#8d6f66';c.lineWidth=1.3;c.beginPath();c.moveTo(s.axis-4,22);c.quadraticCurveTo(s.axis,25,s.axis+4,22);c.stroke();
+        var season=host.season?host.season():null;if(season==='halloween'){path(c,[[-16,4],[0,-20+bob],[13,4]],'#674979');round(c,-19,2,36,4,2,'#efa957');}else if(season==='christmas'){path(c,[[-13,5],[1,-14+bob],[17,0]],'#cf4e63');round(c,-15,2,30,6,3,'#fff4df');dot(c,17,0,4.5,'#fff4df');}c.restore();});
       text(c,Math.floor(s.height/10)+' m · '+s.coinCount+(xmas?' Sterne':' Münzen'),240,h-15,13,xmas?'#e6edff':'#46384f');banner(s);
     }
 
@@ -332,7 +336,7 @@
         if(mazeCell(s,p.x+p.dx,p.y+p.dy)){p.dx=0;p.dy=0;}
       });
       var p=s.player,index=p.y*MW+p.x;
-      if(s.pellets[index]){var power=s.pellets[index]===2;s.pellets[index]=0;s.eaten++;s.score+=power?50:10;if(power){s.powerUntil=s.elapsed+8;s.ghostChain=0;notice(s,'Geister fangen!');}}
+      if(s.pellets[index]){var power=s.pellets[index]===2;s.pellets[index]=0;s.eaten++;s.score+=power?50:10;if(power){s.powerUntil=s.elapsed+8;s.ghostChain=0;notice(s,'Katzen fangen!');}}
       var distances=mazeDistances(s,p.x,p.y),fright=s.elapsed<s.powerUntil;
       s.ghosts.forEach(function(ghost,i){
         if(s.elapsed<ghost.wait)return;
@@ -345,12 +349,12 @@
       var pos=mazePos(p);
       for(var i=0;i<s.ghosts.length;i++){var ghost=s.ghosts[i],q=mazePos(ghost);if(s.elapsed<ghost.wait||Math.hypot(delta(pos.x,q.x,MW),pos.y-q.y)>.65)continue;
         if(fright){s.ghostChain++;s.score+=200*Math.min(4,s.ghostChain);ghost.x=ghost.home%MW;ghost.y=Math.floor(ghost.home/MW);ghost.t=0;ghost.dx=0;ghost.dy=0;ghost.wait=s.elapsed+2;}
-        else if(s.elapsed>=s.grace){host.lose('maze','Ein Geist hat dich erwischt');return;}
+        else if(s.elapsed>=s.grace){host.lose('maze','Eine Katze hat dich erwischt');return;}
       }
       if(!s.pellets.some(function(v){return v>0;})){s.level++;s.score+=500;newMaze(s);notice(s,'Labyrinth '+s.level);}
     }
     // Christmas: "Lebkuchen-Labyrinth". Gingerbread walls piped with icing along every corridor
-    // edge, sugar pearls, peppermint power candies, ghosts in bobble hats.
+    // edge, sugar pearls, peppermint power candies, cats in bobble hats.
     function drawMazeXmasWalls(s,c,cell,left,top){
       s.grid.forEach(function(w,i){
         var gx=i%MW,gy=Math.floor(i/MW),x=left+gx*cell,y=top+gy*cell;
@@ -368,14 +372,24 @@
     function drawMaze(s){
       var c=s.ctx,h=viewHeight(s),xmas=xmasOn();if(xmas){c.fillStyle='#2a160c';c.fillRect(0,0,480,h);}else sky(s,'#151d3c','#2d234b');var cell=Math.min(23,(h-70)/MH),left=(480-MW*cell)/2,top=(h-MH*cell)/2+10;
       if(xmas)drawMazeXmasWalls(s,c,cell,left,top);else s.grid.forEach(function(w,i){var x=left+i%MW*cell,y=top+Math.floor(i/MW)*cell;if(w){round(c,x+1,y+1,cell-2,cell-2,4,'#465da7');round(c,x+3,y+3,cell-6,Math.max(1,cell*.17),2,'#819ce0');}else if(s.pellets[i])dot(c,x+cell/2,y+cell/2,s.pellets[i]===2?cell*(.22+Math.sin(s.elapsed*6)*.04):2,'#ffe6ac');});
+      // The big pieces are cheese wedges.
+      if(!xmas)s.grid.forEach(function(w,i){if(w||s.pellets[i]!==2)return;var x=left+(i%MW+.5)*cell,y=top+(Math.floor(i/MW)+.5)*cell,r=cell*(.36+Math.sin(s.elapsed*6)*.03);dot(c,x,y,r,'#151d3c');path(c,[[x-r,y+r*.6],[x+r,y+r*.6],[x+r,y-r*.15],[x-r,y+r*.2]],'#ffd34d');path(c,[[x-r,y+r*.2],[x+r,y-r*.15],[x+r*.35,y-r*.7]],'#ffe58a');dot(c,x+r*.35,y+r*.25,r*.16,'#d69b1f');dot(c,x-r*.3,y+r*.35,r*.11,'#d69b1f');});
       function at(p,draw){var q=mazePos(p);[-MW,0,MW].forEach(function(wrap){var x=left+(q.x+wrap+.5)*cell;if(x<left-cell||x>left+MW*cell+cell)return;c.save();c.translate(x,top+(q.y+.5)*cell);draw();c.restore();});}
-      at(s.player,function(){var mouth=.15+Math.abs(Math.sin(s.elapsed*10))*.4,angle=Math.atan2(s.player.dy,s.player.dx);c.rotate(angle);c.fillStyle='#ffdc60';c.beginPath();c.moveTo(0,0);c.arc(0,0,cell*.44,mouth,Math.PI*2-mouth);c.closePath();c.fill();if(xmas){c.rotate(-angle);xm.hat(c,-cell*.08,-cell*.3,cell*.3);}});
-      s.ghosts.forEach(function(p,i){at(p,function(){var r=cell*.43,fright=s.elapsed<s.powerUntil;c.fillStyle=fright?(s.powerUntil-s.elapsed<2&&Math.floor(s.elapsed*6)%2?'#ede7ce':'#496ec3'):['#ef7f8c','#8edbd4','#b39be6','#f6b97a'][i];c.beginPath();c.arc(0,-r*.1,r,Math.PI,0);c.lineTo(r,r);c.lineTo(r*.5,r*.6);c.lineTo(0,r);c.lineTo(-r*.5,r*.6);c.lineTo(-r,r);c.closePath();c.fill();dot(c,-r*.35,-r*.08,r*.25,'#fff');dot(c,r*.35,-r*.08,r*.25,'#fff');dot(c,-r*.35+p.dx,0,r*.12,'#26324d');dot(c,r*.35+p.dx,0,r*.12,'#26324d');
-        if(xmas&&!fright){c.fillStyle='#fff6e3';c.beginPath();c.arc(0,-r*.45,r*.78,Math.PI,0);c.fill();c.fillStyle='#d23c4b';c.fillRect(-r*.78,-r*.62,r*1.56,r*.16);dot(c,0,-r*1.28,r*.24,'#fff6e3');c.fillStyle='#d23c4b';c.fillRect(-r*.7,r*.28,r*1.4,r*.2);}});});
+      at(s.player,function(){var r=cell*.44,p=s.player,angle=Math.atan2(p.dy,p.dx),left=p.dx<0,wag=Math.sin(s.elapsed*12)*r*.25;
+        c.rotate(left?angle-Math.PI:angle);if(left)c.scale(-1,1);
+        c.strokeStyle='#e79aa8';c.lineWidth=1.8;c.lineCap='round';c.beginPath();c.moveTo(-r*.7,r*.1);c.quadraticCurveTo(-r*1.1,r*.1+wag,-r*1.35,-r*.2);c.stroke();
+        oval(c,-r*.08,r*.08,r*.82,r*.6,'#c9cfdc');path(c,[[r*.3,-r*.42],[r*1.15,r*.12],[r*.35,r*.58]],'#c9cfdc');
+        dot(c,-r*.12,-r*.52,r*.4,'#c9cfdc');dot(c,-r*.12,-r*.52,r*.22,'#f0a9b8');dot(c,r*.46,-r*.06,r*.13,'#26324d');dot(c,r*1.13,r*.12,r*.15,'#f0788c');
+        if(xmas)xm.hat(c,r*.2,-r*.55,cell*.24);});
+      s.ghosts.forEach(function(p,i){at(p,function(){var r=cell*.43,fright=s.elapsed<s.powerUntil,fur=fright?(s.powerUntil-s.elapsed<2&&Math.floor(s.elapsed*6)%2?'#ede7ce':'#496ec3'):['#e8934a','#9aa3b5','#8a6248','#e9dcc3'][i];
+        path(c,[[-r,-r*.05],[-r*.88,-r*1.05],[-r*.22,-r*.62]],fur);path(c,[[r,-r*.05],[r*.88,-r*1.05],[r*.22,-r*.62]],fur);oval(c,0,r*.1,r,r*.86,fur);
+        if(fright){dot(c,-r*.36,0,r*.13,'#fff');dot(c,r*.36,0,r*.13,'#fff');line(c,-r*.4,r*.55,0,r*.4,1.4,'#fff');line(c,0,r*.4,r*.4,r*.55,1.4,'#fff');}
+        else{[-1,1].forEach(function(side){oval(c,side*r*.38,-r*.04,r*.24,r*.28,'#c9f06a');dot(c,side*r*.38+p.dx*r*.08,-r*.04+p.dy*r*.08,r*.11,'#26324d');line(c,side*r*.35,r*.42,side*r*1.15,r*.28,1,'#fff6e3');line(c,side*r*.35,r*.52,side*r*1.1,r*.62,1,'#fff6e3');});path(c,[[-r*.14,r*.28],[r*.14,r*.28],[0,r*.46]],'#f0788c');}
+        if(xmas&&!fright)xm.hat(c,0,-r*.72,r*.62);});});
       text(c,'Labyrinth '+s.level+(s.elapsed<s.powerUntil?' · Kraft '+Math.ceil(s.powerUntil-s.elapsed)+' s':''),240,h-12,13,'#f9ddb4');banner(s);
     }
 
-    // ASTEROIDS: wrapped inertial flight, auto fire, splitting rocks and safe respawn.
+    // METEORS: wrapped inertial flight, auto fire, splitting rocks and safe respawn.
     function spawnRock(s,x,y,r,speed){
       var angle=Math.random()*Math.PI*2;s.rocks.push({x:x,y:y,r:r,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,angle:Math.random()*6,spin:(Math.random()-.5)*1.2,points:Array.from({length:10},function(){return .78+Math.random()*.22;})});
     }
@@ -399,7 +413,7 @@
         if(shot){shot.life=0;s.rocks.splice(i,1);s.score+=r.r>30?20:r.r>20?50:100;
           for(var j=0;j<8;j++){var angle=j*Math.PI/4;s.sparks.push({x:r.x,y:r.y,vx:Math.cos(angle)*65,vy:Math.sin(angle)*65,life:.45});}
           if(r.r>16){spawnRock(s,r.x,r.y,r.r*.6,Math.hypot(r.vx,r.vy)*1.25);spawnRock(s,r.x,r.y,r.r*.6,Math.hypot(r.vx,r.vy)*1.25);}
-        }else if(s.elapsed>=s.grace&&Math.hypot(delta(p.x,r.x,480),delta(p.y,r.y,h))<r.r*.85+8){host.lose('asteroid','Asteroid getroffen');return;}
+        }else if(s.elapsed>=s.grace&&Math.hypot(delta(p.x,r.x,480),delta(p.y,r.y,h))<r.r*.85+8){host.lose('asteroid','Meteor getroffen');return;}
       }
       s.shots=s.shots.filter(function(b){return b.life>0;});s.sparks.forEach(function(b){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;});s.sparks=s.sparks.filter(function(b){return b.life>0;}).slice(-80);
       if(!s.rocks.length){s.wave++;asteroidWave(s);}
@@ -437,10 +451,10 @@
     function drawAsteroid(s){
       if(xmasOn()){drawAsteroidXmas(s);return;}
       var c=s.ctx,h=viewHeight(s);sky(s,'#111a36','#30203e');for(var i=0;i<80;i++)dot(c,(i*137+19)%480,(i*193+47)%h,i%8===0?1.8:.8,i%3?'#a5c2d8':'#f0d39c');
-      s.rocks.forEach(function(r){[-480,0,480].forEach(function(xx){[-h,0,h].forEach(function(yy){var x=r.x+xx,y=r.y+yy;if(x+r.r<0||x-r.r>480||y+r.r<0||y-r.r>h)return;c.save();c.translate(x,y);c.rotate(r.angle);var points=r.points.map(function(v,i){var a=i/10*Math.PI*2;return [Math.cos(a)*r.r*v,Math.sin(a)*r.r*v];});path(c,points,'#695b73');c.strokeStyle='#ba94a1';c.lineWidth=2;c.stroke();dot(c,-r.r*.25,-r.r*.17,r.r*.17,'#4a415c');dot(c,r.r*.3,r.r*.26,r.r*.13,'#50445e');c.restore();});});});
+      s.rocks.forEach(function(r){[-480,0,480].forEach(function(xx){[-h,0,h].forEach(function(yy){var x=r.x+xx,y=r.y+yy;if(x+r.r<0||x-r.r>480||y+r.r<0||y-r.r>h)return;c.save();c.translate(x,y);c.rotate(r.angle);var points=r.points.map(function(v,i){var a=i/10*Math.PI*2;return [Math.cos(a)*r.r*v,Math.sin(a)*r.r*v];});c.globalAlpha=.28;dot(c,0,0,r.r*1.18,'#ff9a3d');c.globalAlpha=1;path(c,points,'#8a4b36');c.strokeStyle='#ffb45c';c.lineWidth=2.5;c.stroke();dot(c,-r.r*.25,-r.r*.17,r.r*.2,'#5f2f25');dot(c,r.r*.3,r.r*.26,r.r*.15,'#5f2f25');dot(c,r.r*.22,-r.r*.34,r.r*.09,'#ffd27a');c.restore();});});});
       s.shots.forEach(function(b){dot(c,b.x,b.y,3,'#ffe6a0');});s.sparks.forEach(function(b){c.globalAlpha=Math.max(0,b.life/.45);dot(c,b.x,b.y,2,'#f2b76b');});c.globalAlpha=1;
       if(s.touchTarget){c.strokeStyle='rgba(144,226,229,.65)';c.lineWidth=1.5;c.beginPath();c.arc(s.touchTarget.x,s.touchTarget.y,12,0,Math.PI*2);c.stroke();dot(c,s.touchTarget.x,s.touchTarget.y,2,'#b7eee8');}
-      var p=s.ship;c.save();c.translate(p.x,p.y);c.rotate(p.angle);if(s.touchTarget||s.keys.up)path(c,[[-12,-6],[-25-Math.sin(s.elapsed*35)*6,0],[-12,6]],'#f3aa65');path(c,[[17,0],[-12,-11],[-7,0],[-12,11]],'#c0ece8');c.strokeStyle='#688ba8';c.lineWidth=2;c.stroke();dot(c,2,0,3,'#8d82be');if(s.elapsed<s.grace){c.strokeStyle='#76d6dc';c.lineWidth=1.5;c.beginPath();c.arc(0,0,24,0,Math.PI*2);c.stroke();}c.restore();
+      var p=s.ship;c.save();c.translate(p.x,p.y);c.rotate(p.angle);if(s.touchTarget||s.keys.up)path(c,[[-13,-5],[-25-Math.sin(s.elapsed*35)*6,0],[-13,5]],'#ffb347');path(c,[[-6,-7],[-16,-14],[-13,-4]],'#e0525f');path(c,[[-6,7],[-16,14],[-13,4]],'#e0525f');round(c,-14,-7,23,14,6,'#f4f6fb');path(c,[[7,-7],[19,0],[7,7]],'#e0525f');dot(c,1,0,4.2,'#3d6fb4');dot(c,.2,-1,1.4,'#cfe8ff');if(s.elapsed<s.grace){c.strokeStyle='#76d6dc';c.lineWidth=1.5;c.beginPath();c.arc(0,0,24,0,Math.PI*2);c.stroke();}c.restore();
       caption(c,'Welle '+s.wave+' · Automatisches Feuer',240,h-15,13,'#d5d6e7');banner(s);
     }
     // The three tabletop games share a fixed 480 × 640 world.
@@ -2161,10 +2175,10 @@
           s.played=true;
           s.keys[a]=true;s.flips[a]=.12;sound('flip');
         }},
-      doodle:{title:'Doodle Jump',help:'Du springst automatisch. Halte links/rechts oder ziehe die Figur. Federn tragen dich höher.',init:initDoodle,update:updateDoodle,draw:drawDoodle,recover:recoverDoodle},
+      doodle:{title:'Wolkenhüpfer',help:'Du springst automatisch. Halte links/rechts oder ziehe die Figur. Federn tragen dich höher.',init:initDoodle,update:updateDoodle,draw:drawDoodle,recover:recoverDoodle},
       tiles:{title:'2048',help:'Wische in eine Richtung. Gleiche Zahlen verschmelzen. Erreiche 2048!',init:initTiles,update:updateTiles,draw:drawTiles,recover:recoverTiles},
-      maze:{title:'Pac-Man',help:'Tippe zum Starten. Sammle alle Punkte. Wische oder nutze die Pfeile. Große Punkte lassen dich Geister fangen.',init:initMaze,update:updateMaze,draw:drawMaze,recover:recoverMaze},
-      asteroid:{title:'Asteroids',help:'Halte und bewege deinen Finger im Spielfeld: Das Schiff dreht sich zum Finger und gibt Schub. Beim Loslassen gleitet es weiter. Es feuert automatisch.',init:initAsteroid,update:updateAsteroid,draw:drawAsteroid,recover:recoverAsteroid}
+      maze:{title:'Käsejagd',help:'Tippe zum Starten. Sammle alle Krümel. Wische oder nutze die Pfeile. Nach einem Stück Käse laufen die Katzen weg und du kannst sie fangen.',init:initMaze,update:updateMaze,draw:drawMaze,recover:recoverMaze},
+      asteroid:{title:'Meteorflug',help:'Halte und bewege deinen Finger im Spielfeld: Das Schiff dreht sich zum Finger und gibt Schub. Beim Loslassen gleitet es weiter. Es feuert automatisch.',init:initAsteroid,update:updateAsteroid,draw:drawAsteroid,recover:recoverAsteroid}
     };
     function action(kind,a,pressed){
       var s=g(kind);if(!s||s.pausedAt!=null||!s.active)return;

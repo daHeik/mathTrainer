@@ -55,7 +55,7 @@
 }
 .game-immersive :is(.classic-controls,.runner-controls,.snake-controls) button:active {background:var(--g-key-down);transform:scale(.95);}
 .game-immersive :is(.classic-controls,.runner-controls) small {font-size:.78rem;font-weight:600;color:var(--g-soft);}
-/* One cross for Cleo, 2048 and Pac-Man. */
+/* One cross for Cleo, 2048 and Käsejagd. */
 .game-immersive :is(.direction-pad,.snake-controls) {display:grid;grid-template-columns:repeat(3,76px);grid-template-rows:repeat(2,58px);gap:6px;width:auto;height:auto;align-self:center;margin:0;}
 #screen-snake.game-immersive .snake-controls button {position:static;inset:auto;width:auto;height:auto;clip-path:none;border:0;padding:4px;justify-content:center;align-items:center;}
 .game-immersive .snake-controls button::before {content:none;}

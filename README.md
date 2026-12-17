@@ -101,7 +101,7 @@ Technisch integriert `app.js` den Sitzungsmodus `squares` in Lernplan, Startseit
 
 ## Kapitel-Übungen und Aufgabengeneratoren
 
-**Test 11/26 entfällt:** Die Probe ist geschrieben, deshalb gibt es den Test mit Kapitelauswahl und Auswertung nicht mehr. Seine Übungsthemen bleiben als normale Lernrunden: Halbschriftlich multiplizieren, Zahlen bis 10.000, Sachaufgaben, Teiler und Rest verstehen (mit Division durch Zehnerzahlen) und Rechenbegriffe (mit Operandenrollen). Lernstände, Statistik und verdiente Spiele aus dem Test bleiben erhalten; alte Testberichte (`examReports`) bleiben ungenutzt in den Profildaten. Ein gespeicherter, unfertiger Testdurchlauf wird beim Laden verworfen. Die [Analyse der Buchfotos](docs/test-11-26-analyse.md) bleibt als Hintergrund liegen und beschreibt den früheren Stand.
+**Früherer Test-Modus entfällt:** Den Test mit Kapitelauswahl und Auswertung gibt es nicht mehr. Seine Übungsthemen bleiben als normale Lernrunden: Halbschriftlich multiplizieren, Zahlen bis 10.000, Sachaufgaben, Teiler und Rest verstehen (mit Division durch Zehnerzahlen) und Rechenbegriffe (mit Operandenrollen). Lernstände, Statistik und verdiente Spiele aus dem Test bleiben erhalten; alte Testberichte (`examReports`) bleiben ungenutzt in den Profildaten. Ein gespeicherter, unfertiger Testdurchlauf wird beim Laden verworfen. Die [Analyse der Buchfotos](docs/test-11-26-analyse.md) bleibt als Hintergrund liegen und beschreibt den früheren Stand.
 
 Die Aufgabenart „Welche Einheit passt?“ ist auf Nutzerwunsch ausgeschlossen. Sie erscheint auch nicht aus gespeicherten Aufgabenlisten; bereits verdiente Belohnungen bleiben erhalten.
 
@@ -311,7 +311,7 @@ Backups sind lokal erzeugte JSON-Dateien und werden vor Übernahme geprüft. Neu
 
 ## Technischer Deep-Dive – Belohnungen, Canvas und Spielphysik
 
-Die ursprünglichen zwölf Canvas-Spiele teilen Lebenszyklus, Pause, erste-Spielaktion-Buchung, Profilrekorde und Touchabbildung. Das dreizehnte Spiel, Frog Punch, verwendet SVG-/DOM-Ziele und drei Zeitrunden; es ist in dieselbe Auswahl, Pause und Kontingentbuchung integriert. Als vierzehntes Spiel ergänzt Chicken Shooter eine eigenständige 90-Sekunden-Partie mit saisonalem Hühnerhof und eigener Top-5-Liste. Die ursprünglichen Spiele liegen in `app.js`, Doodle/2048/Pac-Man/Asteroids in `arcade-extra.js` mit `VocabArcade.create()` als Schnittstelle. Ein Spiel auf der Auswahlseite zu öffnen bucht noch nichts ab. Aktive Spielzeit und Versuchszahl werden unabhängig vom Öffnen der Spielauswahl geführt. Eine Verlängerung derselben Welt wie in Vocabulator ist hier nicht implementiert.
+Die ursprünglichen zwölf Canvas-Spiele teilen Lebenszyklus, Pause, erste-Spielaktion-Buchung, Profilrekorde und Touchabbildung. Das dreizehnte Spiel, Frog Punch, verwendet SVG-/DOM-Ziele und drei Zeitrunden; es ist in dieselbe Auswahl, Pause und Kontingentbuchung integriert. Als vierzehntes Spiel ergänzt Chicken Shooter eine eigenständige 90-Sekunden-Partie mit saisonalem Hühnerhof und eigener Top-5-Liste. Die ursprünglichen Spiele liegen in `app.js`, Doodle/2048/Käsejagd/Meteorflug in `arcade-extra.js` mit `VocabArcade.create()` als Schnittstelle. Ein Spiel auf der Auswahlseite zu öffnen bucht noch nichts ab. Aktive Spielzeit und Versuchszahl werden unabhängig vom Öffnen der Spielauswahl geführt. Eine Verlängerung derselben Welt wie in Vocabulator ist hier nicht implementiert.
 
 Hat ein Lauf mit angebuchtem Kontingent begonnen, fragt der Zurück-Pfeil zuvor „Spiel beenden?“ (Weiterspielen oder Beenden); das Spiel ist währenddessen pausiert, Demos und beendete Spiele fragen nicht. Auf hohen Bildschirmen zeigt Gravity Run nur den Teil der Welt ab 190 Einheiten von links (hinter der Figur); Hindernisse, Tempo und Kollisionen bleiben unverändert. Die Pfeiltasten von Cleo reagieren beim Drücken, nicht erst beim Loslassen.
 
@@ -379,7 +379,7 @@ Die drei Spiele stammen aus Vocabulator `dd849bd` (Version 66, MIT). Sie verwend
 
 ### Nachrichtenkarten für Start, Fehlversuch und Endstand
 
-Die zwölf Canvas-Spiele von Dino bis Asteroids zeigen Hinweise, Fehlversuche und Ergebnisse in einer mittigen Karte. Tippen auf die Karte oder daneben erreicht dieselbe Spielsteuerung. Während des Spiels verschwindet die Karte. Lange Ergebnisse brechen um und lassen sich bei Platzmangel in der Karte scrollen. Der vorhandene Button für ein weiteres Spiel bleibt außerhalb des Feldes. Frog Punch und Chicken Shooter nutzen ihre eigenen Anzeigen.
+Die zwölf Canvas-Spiele von Dino bis Meteorflug zeigen Hinweise, Fehlversuche und Ergebnisse in einer mittigen Karte. Tippen auf die Karte oder daneben erreicht dieselbe Spielsteuerung. Während des Spiels verschwindet die Karte. Lange Ergebnisse brechen um und lassen sich bei Platzmangel in der Karte scrollen. Der vorhandene Button für ein weiteres Spiel bleibt außerhalb des Feldes. Frog Punch und Chicken Shooter nutzen ihre eigenen Anzeigen.
 
 In `index.html` gruppiert `.game-message-card` die vorhandenen Titel- und Textknoten innerhalb der Live-Region `.game-overlay`. Die Zustandsfunktionen in `app.js` setzen weiterhin Texte und `hidden` über die vorhandenen IDs. Eingaben erreichen den bestehenden Listener des Spielfelds. `styles.css` begrenzt die Kartenbreite auf 320 CSS-Pixel, dimmt die Spielfläche leicht und reduziert die Kartenpolsterung im niedrigen Querformat. Die bestehende Pauseebene deckt auch die Nachrichtenkarte ab.
 
@@ -422,7 +422,7 @@ Die übrigen Spiele behalten ihre Versuchszahl.
 
 Canvas-Zeichenauflösung folgt Anzeige und Pixeldichte, logische Weltkoordinaten und Kollisionen bleiben davon getrennt. Physik darf nicht von Retina-Pixelmaßen abhängen. Pause und versteckte Ansichten stoppen aktive Zeit. `gameDurationMs()` liefert die Sonderdauer für Bricks/2048 und muss in HUD, Zeitende und Versuchswiederaufnahme konsistent verwendet werden.
 
-Bricks nutzt `351 * 1.25^(level-1)` als Grundtempo; Extras multiplizieren dieses zusätzlich. Das goldene Extra **Mehrfachball** verdreifacht alle aktiven Bälle: Jeder Ball bleibt bestehen und erhält zwei Kopien mit ±0,35 rad Abweichung (vorher entstanden höchstens drei Bälle insgesamt). Nur die Sicherheitsgrenze `BRICK_MAX_BALLS = 120` begrenzt die Gesamtzahl; bei Erreichen werden keine weiteren Kopien erzeugt, und das Extra fällt dann nicht mehr. Tower speichert unveränderliche Welt-Y-Positionen und verschiebt nur die Kamera einschließlich Boden und Kulisse. Cleo kollidiert rasterbasiert, zeichnet interpoliert und puffert höchstens einen nächsten Richtungswechsel. Schneefahrt startet mit 286 px/s, verwendet 100–200 % mit +20 Prozentpunkten pro gelandetem Flip und aktivem Abbau von einem Punkt pro Sekunde. Der Verfolger hält sein beim Start festgelegtes Tempo und stürzt nach mindestens 20 aktiven Sekunden an der nächsten Schlucht ab. Asteroids behält Geschwindigkeit als Vektor; Fingerkontakt richtet und beschleunigt, setzt die Geschwindigkeit aber nicht direkt.
+Bricks nutzt `351 * 1.25^(level-1)` als Grundtempo; Extras multiplizieren dieses zusätzlich. Das goldene Extra **Mehrfachball** verdreifacht alle aktiven Bälle: Jeder Ball bleibt bestehen und erhält zwei Kopien mit ±0,35 rad Abweichung (vorher entstanden höchstens drei Bälle insgesamt). Nur die Sicherheitsgrenze `BRICK_MAX_BALLS = 120` begrenzt die Gesamtzahl; bei Erreichen werden keine weiteren Kopien erzeugt, und das Extra fällt dann nicht mehr. Tower speichert unveränderliche Welt-Y-Positionen und verschiebt nur die Kamera einschließlich Boden und Kulisse. Cleo kollidiert rasterbasiert, zeichnet interpoliert und puffert höchstens einen nächsten Richtungswechsel. Schneefahrt startet mit 286 px/s, verwendet 100–200 % mit +20 Prozentpunkten pro gelandetem Flip und aktivem Abbau von einem Punkt pro Sekunde. Der Verfolger hält sein beim Start festgelegtes Tempo und stürzt nach mindestens 20 aktiven Sekunden an der nächsten Schlucht ab. Meteorflug behält Geschwindigkeit als Vektor; Fingerkontakt richtet und beschleunigt, setzt die Geschwindigkeit aber nicht direkt.
 
 Automatische Saisons stammen aus einer gemeinsamen lokalen Kalendersteuerung. Dekoration und reduzierte Bewegung ändern keine Trefferflächen oder Level-Zufallswerte. Konfetti erscheint beim Lernabschluss und bei einer perfekten Frog-Punch-Runde; beim Ansichtswechsel und vor der nächsten Frog-Punch-Runde wird es entfernt. Herkunft und bewusst abweichende Regeln gegenüber Vocabulator sind in `agent.md` dokumentiert.
 
@@ -430,7 +430,7 @@ Für einen möglichen Ausbau des Taschen-Flippers auf vier wählbare Tische lieg
 
 ## Mathematik 4. Klasse Bayern
 
-Grundlage ist eine [Recherche zum LehrplanPLUS](docs/research/mathe-klasse4-bayern.md) (Stand 2026-12-08) mit Quellen und Abgleich. Umgesetzt sind daraus die Voreinstellung „Klasse 4 Bayern“, die vier schriftlichen Verfahren, Größen und Zeit sowie Zahlen bis 1 Million mit Überschlag und Kontrolle. Version 102 ergänzt Geometrie, Daten und Zufall, Kombinatorik, Kopfrechnen, Muster und Sachaufgaben je Themengebiet (siehe unten).
+Grundlage ist der LehrplanPLUS Grundschule Bayern. Umgesetzt sind daraus die Voreinstellung „Klasse 4 Bayern“, die vier schriftlichen Verfahren, Größen und Zeit sowie Zahlen bis 1 Million mit Überschlag und Kontrolle. Version 102 ergänzt Geometrie, Daten und Zufall, Kombinatorik, Kopfrechnen, Muster und Sachaufgaben je Themengebiet (siehe unten).
 
 ### Schriftlich rechnen
 
@@ -543,10 +543,10 @@ Statische Bereitstellung benötigt keinen Appprozess. Für einen dauerhaft laufe
 ## Spielbedienung – versehentliche Eingaben und Querformat
 
 - Nach einem Fehlversuch zählt der nächste Tipp erst nach 0,6 Sekunden.
-- Pac-Man startet auch durch Antippen. In Blockhafen und Kugel-Merge schließt der erste Tipp nur die Hinweiskarte. Mini-Golf lässt sich auch von der Karte aus ziehen.
+- Käsejagd startet auch durch Antippen. In Blockhafen und Kugel-Merge schließt der erste Tipp nur die Hinweiskarte. Mini-Golf lässt sich auch von der Karte aus ziehen.
 - Hinweise zur Tastatur erscheinen nur bei Geräten mit Maus/Trackpad.
 - Auf dem Jahrmarkt-Flippertisch nimmt eine Achterbahn die Kugel erst nach einem neuen Flipperdruck seit der letzten Fahrt an; ohne Eingaben läuft die Kugel ab.
-- Im Querformat bleibt das Feld von Metro Run, Doodle Jump und Flipper hochkant. Der Flipper füllt den ganzen Bildschirm: Oben bleibt nur eine schmale Leiste, die Flippertasten liegen halbtransparent in den unteren Ecken; im Querformat nutzt der Tisch die ganze Höhe und die Tasten die Flächen links und rechts. Bei niedriger Höhe stehen Anzeige und Tasten neben dem Feld. Beim Drehen des Geräts pausiert ein laufendes Spiel.
+- Im Querformat bleibt das Feld von Metro Run, Wolkenhüpfer und Flipper hochkant. Der Flipper füllt den ganzen Bildschirm: Oben bleibt nur eine schmale Leiste, die Flippertasten liegen halbtransparent in den unteren Ecken; im Querformat nutzt der Tisch die ganze Höhe und die Tasten die Flächen links und rechts. Bei niedriger Höhe stehen Anzeige und Tasten neben dem Feld. Beim Drehen des Geräts pausiert ein laufendes Spiel.
 
 ## Gemeinsamer Spielekern (`arcade/`)
 
@@ -644,10 +644,10 @@ In der Weihnachtszeit bekommt jedes der 20 Spiele ein eigenes Thema statt einer 
 | Cleo | **Lichterkette auf dem Strickpulli:** die Raupe leuchtet als Lichterkette auf Norwegermuster. |
 | Schneefahrt | **Nachtabfahrt zur Bergweihnacht:** Nachthimmel mit Nordlicht, Berghütten mit Kranz, Zuckerstangen-Schanzen, ein Schneemann auf dem Schlitten als Verfolger. |
 | Metro Run | **Weihnachtsmarkt-Express:** Buden („Maronen“, „Lebkuchen“), Schneemänner, Lichterketten an den Fassaden, rote Tram mit Kranz. |
-| Doodle Jump | **Himmelsleiter:** Nachthimmel mit hängenden Kugeln, verschneite Bretter, Schlitten als bewegte, Lebkuchen als bröckelnde Plattformen, Geschenk-Sprungfedern, Strohsterne. |
+| Wolkenhüpfer | **Himmelsleiter:** Nachthimmel mit hängenden Kugeln, verschneite Bretter, Schlitten als bewegte, Lebkuchen als bröckelnde Plattformen, Geschenk-Sprungfedern, Strohsterne. |
 | 2048 | **Adventskalender:** leere Felder sind geschlossene Türchen, Zahlen geöffnete Türchen in Winterfarben mit kleinen Motiven; 2048 leuchtet golden. |
-| Pac-Man | **Lebkuchen-Labyrinth:** Lebkuchenwände mit Zuckerguss, Zuckerperlen, Pfefferminz-Kraftbonbons, Geister mit Bommelmützen. |
-| Asteroids | **Schneeball-Sturm im All:** Schneebälle statt Felsen, Rentierschlitten als Schiff, Sterne als Schüsse, ein Christbaumkugel-Planet. |
+| Käsejagd | **Lebkuchen-Labyrinth:** Lebkuchenwände mit Zuckerguss, Zuckerperlen, Pfefferminz-Kraftbonbons, Geister mit Bommelmützen. |
+| Meteorflug | **Schneeball-Sturm im All:** Schneebälle statt Felsen, Rentierschlitten als Schiff, Sterne als Schüsse, ein Christbaumkugel-Planet. |
 | Mini-Golf | **Eisbahn-Golf bei Nacht:** Eisfläche, Schneehaufen statt Sand, Zuckerstangen-Banden, Kugeln als Hindernisse, roter Ball, Fahne mit Stern. |
 | Schatzgreifer | **Winterhafen:** Sternenhimmel, Eisschollen, Kutter mit Lichterkette, versunkene Geschenke, ein Tang-Tannenbaum, die Krabbe mit Mütze. |
 | Taschen-Flipper | Alle vier Tische: Kugelkappen auf den Bumpern, Lichterketten an den Banden, Zuckerstangen-Flipper, Schnee und Tannen am Rahmen. |
@@ -826,8 +826,8 @@ Bilder oder Videos werden eingebunden.
   verfügbar. Ein Abbruch zählt nicht als Rundenabschluss für Sticker und Serie;
   die nächste Runde beginnt neu.
 - Zwanzig Lernbelohnungen zur Auswahl: Dino-Sprung, Flattervogel, Turmbauer,
-  Gravity Run, Bricks, Cleo, Schneefahrt, Metro Run, Doodle Jump, 2048,
-  Pac-Man, Asteroids, Frog Punch, Chicken Shooter, Mini-Golf, Schatzgreifer, Taschen-Flipper, Kugel-Merge, Blockhafen und Tierische Leckerbude. Die benötigte
+  Gravity Run, Bricks, Cleo, Schneefahrt, Metro Run, Wolkenhüpfer, 2048,
+  Käsejagd, Meteorflug, Frog Punch, Chicken Shooter, Mini-Golf, Schatzgreifer, Taschen-Flipper, Kugel-Merge, Blockhafen und Tierische Leckerbude. Die benötigte
   Anzahl richtiger Antworten pro Spiel ist im Eltern-Bereich konfigurierbar
   (Standard: 10); die Startseite zeigt, wie viele richtige Antworten bis zum
   nächsten Spiel fehlen. Bricks, 2048, Kugel-Merge und Blockhafen enden nach höchstens fünf aktiven Minuten,
@@ -863,23 +863,23 @@ Bilder oder Videos werden eingebunden.
   pro Profil und verbrauchen erst beim Spielstart ein Kontingent (2048 auch durch bloßes Tippen auf das Spielfeld).
 - Die aktuelle App-Version steht dezent in Hellgrau unten auf der Startseite.
 - Die Spieleauswahl nutzt die eingefärbten SVG-Icons aus dem Vocabulator.
-- Vier weitere Spiele aus dem Vocabulator: Doodle Jump mit automatischen
+- Vier weitere Spiele aus dem Vocabulator: Wolkenhüpfer mit automatischen
   Sprüngen, schmaler werdenden beweglichen/brüchigen Plattformen und Federn;
-  2048 mit animierten Zahlenverschmelzungen; Pac-Man mit wechselnden Labyrinthen,
-  vier Geistern und acht Sekunden Kraftpunkten; Asteroids mit trägem Raumflug,
+  2048 mit animierten Zahlenverschmelzungen; Käsejagd mit wechselnden Labyrinthen,
+  vier Geistern und acht Sekunden Kraftpunkten; Meteorflug mit trägem Raumflug,
   automatischem Feuer und zerfallenden Asteroiden. Alle haben Touch-/Tastensteuerung,
   Pause, Vollbild und eigene Profilrekorde. Fehlversuche erhalten Welt und Punkte;
   2048 ist die Ausnahme mit nur einem Versuch: Ein vollständig belegtes Feld
   ohne mögliche Verschmelzung beendet das Spiel. Es werden keine Steine entfernt
   und keine weiteren Eingaben angenommen. Langes Halten der Bildschirmtasten löst keine Textauswahl aus.
-  Doodle Jump steigert die Schwierigkeit nur mit aktiver Spielzeit und erreicht
+  Wolkenhüpfer steigert die Schwierigkeit nur mit aktiver Spielzeit und erreicht
   das Maximum frühestens nach 120 Sekunden. Plattformen werden von 84 auf 48
   Pixel schmaler, seitliche Abstände wachsen von 86–110 auf 102–136,
   Höhenabstände von 70–82 auf 94–106 Pixel. Die erreichte Höhe beschleunigt
   diesen Verlauf nicht. Brüchige Plattformen verschwinden nach dem Absprung und kehren nach
   vier aktiven Spielsekunden zurück. Pause und Wartezeit frieren diese Zeit ein;
   nach einem Fehlversuch startet die Figur nur auf einer intakten Plattform.
-  Asteroids lässt sich direkt mit dem Finger im Spielfeld steuern: Halten und
+  Meteorflug lässt sich direkt mit dem Finger im Spielfeld steuern: Halten und
   Bewegen richtet das Schiff zum Finger aus und gibt Schub. Die bisherige
   Bewegung bleibt durch Trägheit erhalten; beim Loslassen gleitet es weiter.
   Tastensteuerung und automatisches Feuer bleiben verfügbar.
@@ -1142,6 +1142,9 @@ an GitHub. Weitere Informationen enthält die
 [GitHub-Datenschutzerklärung](https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement).
 
 ## Lizenz und Assets
+
+Es werden keine fremden Bibliotheken, Schriften, Bild- oder Tondateien ausgeliefert. Die Idee des Zahlenspiels
+„2048“ stammt von Gabriele Cirulli.
 
 Der Quellcode und die mitgelieferten Projekt-Assets stehen unter der
 [MIT-Lizenz](LICENSE). Die Herkunft der Bilddateien und die Erzeugung des
